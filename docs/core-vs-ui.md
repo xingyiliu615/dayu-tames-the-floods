@@ -1,153 +1,139 @@
 # CORE vs UI 文件分类（会话 0 勘察产物）
 
-> 本清单是后续所有会话划分「复制 / 不复制 / 桥接」的唯一权威依据。任何后续会话不得凭记忆重划。
-> 勘察方法：逐一阅读 `src/main/java` 与 `src/main/kotlin` 下全部 59 个源文件（含 `ui/` 子包），依据 import 与顶层声明归类。
+> 本清单是后续所有会话划分「复制 / 不复制 / 桥接」的唯一权威依据。勘察方法：逐一阅读 `src/main/java` 与 `src/main/kotlin` 下全部 59 个源文件（含 `ui/` 子包）。
+> 「UI 框架 import」列标注该文件是否 import 了 Compose / miuix / Quickie（Quickie=io.github.g00fy2.quickie，扫码库）。
 
 ## 1. 分类标准
 
-| 类别 | 定义 | 会话 1 处置 |
-|---|---|---|
-| **CORE** | 网络、签名、账号、任务、存储、桌面小部件、快捷设置磁贴、前台服务、通知、解析等纯业务/非 UI 逻辑；不 import Compose / miuix / Quickie，也不是 ComponentActivity/ViewModel | 原样复制到 `flutter_app/android/app/src/main/`，包名与内容不变 |
-| **CORE 依赖（ui 包纯逻辑）** | 位于 `com.water.widget.ui` 包，但无任何 Compose/miuix/quickie import，且被 CORE 文件硬引用（不复制则 CORE 无法编译） | 原样复制（保持 `ui` 包名），内容不变 |
-| **UI** | import Compose / miuix / Quickie，或 ComponentActivity 子类，或含 `@Composable`，或纯系统栏工具 | 不复制 |
-| **BOUNDARY** | 纯逻辑但本质是「核心数据 → UI 呈现」的桥接：AndroidX ViewModel、UiState 数据类/工厂、格式化器 | 会话 1 不复制，登记后留给会话 2 |
+| 类别 | 定义 |
+|---|---|
+| **CORE** | 纯逻辑：API、签名、存储、任务规划与执行、解析、格式化等，无界面依赖 |
+| **UI** | Activity 的界面部分、@Composable、ui 包的纯界面、主题、通用组件 |
+| **ANDROID-COMPONENT** | Service、TileService、AppWidgetProvider、Receiver、通知 |
+| **BOUNDARY** | 混合文件：Activity 里夹杂业务逻辑、ViewModel、含业务映射的 UiState 工厂 |
 
-## 2. 分类统计
+## 2. 统计
 
-- CORE（复制）：30 个（Java 9 + 根包 Kotlin 21）
-- CORE 依赖（ui 包纯逻辑，必须随 CORE 复制）：3 个
-- CORE 依赖（根包 formatter，被前台服务硬引用）：1 个
-- UI（不复制）：19 个
-- BOUNDARY（不复制，会话 2）：6 个
+- CORE：27 个
+- UI：11 个
+- ANDROID-COMPONENT：6 个
+- BOUNDARY：15 个
 - 合计 59 个 ✓
 
 ## 3. 逐文件分类
 
 ### 3.1 Java（src/main/java/com/water/widget/）— 10 个
 
-| 文件 | 类别 | 说明 |
-|---|---|---|
-| Account.java | CORE | 账户数据模型（token/设备/别名 JSON 序列化） |
-| AccountStore.java | CORE | 多账户 SharedPreferences 存储 + 旧版迁移 |
-| AppNotifications.java | CORE ⚠️ | 通知渠道与通知构建；**引用 Compose 的 `ConfigActivity`**（见 §4） |
-| IlifeApi.java | CORE | 服务端 API 封装（登录/任务/设备/钱包/充值）；引用 `ScoreExchangeParser`(WalletModels)、`TokenValidity`（均为 CORE） |
-| Signer.java | CORE | 签名算法（依赖 BuildConfig 盐值） |
-| UI.java | UI | 系统栏工具（状态栏/导航栏颜色），仅被 Compose Activity 调用 |
-| WaterApi.java | CORE | 出水逻辑门面（委托 IlifeApi + AccountStore） |
-| WaterService.java | CORE ⚠️ | 接水前台服务；**import `ui.UsageHistoryStore`**（见 §4） |
-| WaterTileService.java | CORE ⚠️ | 快捷设置磁贴；**引用 Compose 的 `ConfigActivity`**（见 §4） |
-| WaterWidgetProvider.java | CORE ⚠️ | 桌面小部件 Provider；**引用 Compose 的 `ConfigActivity`**（见 §4） |
+| 文件 | 分类 | UI 框架 import | 理由 |
+|---|---|---|---|
+| Account.java | CORE | — | 账户数据模型（token/设备/别名 JSON 序列化） |
+| AccountStore.java | CORE | — | 多账户 SharedPreferences 存储 + 旧版迁移 |
+| AppNotifications.java | ANDROID-COMPONENT | — | 通知渠道 + 通知构建；持有指向 `ConfigActivity` 的 PendingIntent |
+| IlifeApi.java | CORE | — | 服务端 API 封装（登录/任务/设备/钱包/充值/积分） |
+| Signer.java | CORE | — | 签名算法（依赖 BuildConfig 盐值） |
+| UI.java | UI | — | 系统栏工具（状态栏/导航栏颜色），仅被 Activity 调用 |
+| WaterApi.java | CORE | — | 出水逻辑门面（委托 IlifeApi + AccountStore） |
+| WaterService.java | ANDROID-COMPONENT | — | 接水前台 Service（轮询消费流水）；import `ui.UsageHistoryStore` |
+| WaterTileService.java | ANDROID-COMPONENT | — | 快捷设置磁贴 TileService；持有 `ConfigActivity` 引用 |
+| WaterWidgetProvider.java | ANDROID-COMPONENT | — | 桌面小部件 AppWidgetProvider；持有 `ConfigActivity` 引用 |
 
 ### 3.2 根包 Kotlin（src/main/kotlin/com/water/widget/）— 29 个
 
-**UI（6 个 Activity，不复制）**：AccountsActivity、ConfigActivity、DeviceAddActivity、LoginActivity、ScoreActivity、WalletActivity。
-
-**CORE（21 个，复制）**：
-
-| 文件 | 说明 |
-|---|---|
-| AccountExecutionPlanner.kt | 账户任务并发分通道规划（并查集） |
-| AppUpdates.kt | 版本更新检查（网络+解析）；引用 `BuildConfig.VERSION_NAME` |
-| AutoTasks.kt | 自动任务编排 + `AutoTaskReceiver`（manifest 已注册）；经 `AppNotifications.openApp` 间接引用 `ConfigActivity` |
-| AutoTaskSchedule.kt | 下次自动任务时间计算（java.time） |
-| DailySignInPlanner.kt | 每日签到规划 |
-| DeviceIdParser.kt | 设备 ID 解析 |
-| LoginStatusStore.kt | 登录状态内存态（coroutines flow） |
-| TaskExecutionCoordinator.kt | 任务执行协调（并发租约） |
-| TaskForegroundService.kt | 积分任务前台服务；引用 `TaskNotificationTextFormatter` + `AppNotifications` |
-| TaskMissionPlanner.kt | 任务清单规划 |
-| TaskRiskConsent.kt | 任务风险同意存储（SharedPreferences） |
-| TaskRunRepository.kt | 任务运行仓库/归约器；**import `ui.TaskLogFormatter`**（见 §4） |
-| ThemeSettings.kt | 主题偏好存储 + isDark 纯计算（无 Compose） |
-| TokenImportResolver.kt | Token 导入解析 |
-| TokenTaskRateLimiter.kt | Token 任务限流 |
-| TokenValidity.kt | Token 有效性枚举 |
-| WalletModels.kt | 钱包/积分模型 + `ScoreExchangeParser`（被 IlifeApi 引用） |
-| WaterConsumptionParser.kt | 消费流水解析 + `WaterBillParser` + `WaterConsumption` |
-| WaterControlState.kt | 接水会话进程内状态（coroutines flow） |
-| WaterEstimate.kt | 水量估算数据类 |
-| WaterUsageSettings.kt | 用水量估算设置存储 |
-
-**CORE 依赖（根包 formatter，1 个，复制）**：
-
-| 文件 | 说明 |
-|---|---|
-| TaskNotificationTextFormatter.kt | 通知文本格式化器；被 CORE `TaskForegroundService` 硬调用，必须随 CORE 复制；**import `ui.TaskLogFormatter`** |
-
-**BOUNDARY（1 个，不复制，会话 2）**：
-
-| 文件 | 说明 |
-|---|---|
-| AppUpdateViewModel.kt | `AndroidViewModel` + UiState；引用 `BuildConfig.VERSION_NAME`、`AppUpdates` |
+| 文件 | 分类 | UI 框架 import | 理由 |
+|---|---|---|---|
+| AccountsActivity.kt | BOUNDARY | Compose | 账户管理 Activity，含网络探测/状态映射/剪贴板写（见 §4） |
+| AccountExecutionPlanner.kt | CORE | — | 账户任务并发分通道规划 |
+| AppUpdates.kt | CORE | — | 更新检查（HttpURLConnection + JSON 解析），无 UI |
+| AppUpdateViewModel.kt | BOUNDARY | — | ViewModel：策略写 prefs + 网络检查映射（见 §4） |
+| AutoTasks.kt | ANDROID-COMPONENT | — | 含 `AutoTaskReceiver`（BOOT_COMPLETED 等）+ 自动任务调度 |
+| AutoTaskSchedule.kt | CORE | — | 下次自动任务时间计算（java.time） |
+| ConfigActivity.kt | BOUNDARY | Compose | 主页 Activity，承载任务/积分/账单/设备等大量业务（见 §4） |
+| DailySignInPlanner.kt | CORE | — | 每日签到规划 |
+| DeviceAddActivity.kt | BOUNDARY | Compose+Quickie | 添加设备：内联 Compose 屏 + 扫码 + 保存校验（见 §4） |
+| DeviceIdParser.kt | CORE | — | 设备编号解析/归一化 |
+| LoginActivity.kt | BOUNDARY | Compose | 登录 Activity，网络登录/状态映射全在 Activity（见 §4） |
+| LoginStatusStore.kt | CORE | — | 登录状态内存态（coroutines flow） |
+| ScoreActivity.kt | BOUNDARY | Compose | 积分/账单页 Activity，网络与状态映射全在 Activity（见 §4） |
+| TaskExecutionCoordinator.kt | CORE | — | 任务执行并发协调（租约） |
+| TaskForegroundService.kt | ANDROID-COMPONENT | — | 积分任务前台 Service |
+| TaskMissionPlanner.kt | CORE | — | 任务清单规划 |
+| TaskNotificationTextFormatter.kt | CORE | — | 通知文本格式化；import `ui.TaskLogFormatter` |
+| TaskRiskConsent.kt | CORE | — | 风险同意存储（SharedPreferences） |
+| TaskRunRepository.kt | CORE | — | 任务运行仓库/归约器；import `ui.TaskLogFormatter` |
+| ThemeSettings.kt | CORE | — | 主题偏好 SharedPreferences 存储 + isDark 纯计算 |
+| TokenImportResolver.kt | CORE | — | Token 导入解析（inspect/resolve） |
+| TokenTaskRateLimiter.kt | CORE | — | Token 任务限流 |
+| TokenValidity.kt | CORE | — | Token 有效性枚举 |
+| WalletActivity.kt | BOUNDARY | Compose+alipay | 钱包 Activity，内联 WalletScreen + 钱包/充值/兑换/支付宝（见 §4） |
+| WalletModels.kt | CORE | — | 钱包/积分模型 + `ScoreExchangeParser`/`WalletResponseParser` |
+| WaterConsumptionParser.kt | CORE | — | 消费流水解析 + `WaterBillParser` + `WaterConsumption` |
+| WaterControlState.kt | CORE | — | 接水会话进程内状态（coroutines flow） |
+| WaterEstimate.kt | CORE | — | 水量估算数据类 |
+| WaterUsageSettings.kt | CORE | — | 用水量估算设置存储 |
 
 ### 3.3 ui/ 包 Kotlin（src/main/kotlin/com/water/widget/ui/）— 20 个
 
-**UI（12 个，不复制）**：AccountsScreen、AppUpdateDialogs、AutoTaskSettings、DashboardScreen、LoginScreen、ScoreDashboardScreen、TaskRiskDialog、TaskScreen、WaterAdaptive、WaterPullRefresh、WaterTheme、WaterUsageSettings。
+| 文件 | 分类 | UI 框架 import | 理由 |
+|---|---|---|---|
+| AccountsScreen.kt | UI | Compose | 纯 @Composable 账户屏 + DTO/maskToken 纯格式化 |
+| AppUpdateDialogs.kt | UI | Compose | 纯 @Composable 更新设置/结果对话框 |
+| AutoTaskSettings.kt | BOUNDARY | Compose | @Composable 内直接调度系统闹钟/权限（见 §4） |
+| DashboardScreen.kt | UI | Compose | 纯 @Composable 主页三页签（仅风险确认门控写一次 prefs） |
+| DashboardUiState.kt | BOUNDARY | — | UiState 工厂含业务聚合映射；其中 `WaterUsageUiState` 被 CORE 引用（见 §4） |
+| DashboardViewModel.kt | BOUNDARY | — | ViewModel：stopDevice 网络 + selectAccount + publish 聚合（见 §4） |
+| LoginScreen.kt | UI | Compose | 纯 @Composable 登录屏 |
+| LoginUiState.kt | BOUNDARY | — | UiState 工厂：手机号校验/可发送/可登录（见 §4） |
+| ScoreDashboardScreen.kt | UI | Compose | 纯 @Composable 积分/消费列表屏 |
+| ScoreUiState.kt | BOUNDARY | — | UiState 工厂：JSON→UI 启发式解析（见 §4） |
+| TaskLogFormatter.kt | CORE | — | 纯字符串/正则格式化（虽在 ui 包，被 CORE 引用） |
+| TaskRiskDialog.kt | UI | Compose | 纯 @Composable 风险提示对话框 |
+| TaskScreen.kt | UI | Compose | 纯 @Composable 任务屏 |
+| TaskUiState.kt | BOUNDARY | — | UiState 工厂：可运行/双通道/汇总计算（见 §4） |
+| UsageHistoryStore.kt | CORE | — | 用水历史 SharedPreferences 存储（虽在 ui 包，被 WaterService 引用） |
+| WaterAdaptive.kt | UI | Compose | 通用响应式布局组件 |
+| WaterBillUiState.kt | BOUNDARY | — | UiState 工厂：账单/消费 JSON 解析与过滤（见 §4） |
+| WaterPullRefresh.kt | UI | Compose+miuix | 通用下拉刷新组件（包装 miuix PullToRefresh） |
+| WaterTheme.kt | UI | Compose | 主题 tokens（配色/形状/间距/字体/动效） |
+| WaterUsageSettings.kt（ui） | BOUNDARY | Compose | UI 组件内夹比例校验 + 核心 save（见 §4） |
 
-**CORE 依赖（ui 包纯逻辑，3 个，必须随 CORE 复制，保持 `ui` 包名）**：
+## 4. BOUNDARY 文件业务逻辑行号明细
 
-| 文件 | 说明 | 被谁引用 |
-|---|---|---|
-| TaskLogFormatter.kt | 纯字符串/正则格式化器，零 Compose import | `TaskRunRepository`（CORE）、`TaskNotificationTextFormatter` |
-| UsageHistoryStore.kt | 用水历史存储（SharedPreferences 合并）；零 Compose import | `WaterService`（CORE） |
-| DashboardUiState.kt | 定义 `WaterUsageUiState`（被 UsageHistoryStore 引用）等 UiState 数据类 + 工厂；零 Compose import | `UsageHistoryStore` |
-
-**BOUNDARY（5 个，不复制，会话 2）**：
-
-| 文件 | 说明 |
+| 文件 | 业务逻辑位置 |
 |---|---|
-| DashboardViewModel.kt | `AndroidViewModel` |
-| LoginUiState.kt | UiState 数据类 + 工厂 |
-| ScoreUiState.kt | UiState 数据类 + 工厂 |
-| TaskUiState.kt | UiState 数据类 + 工厂 |
-| WaterBillUiState.kt | UiState 工厂 |
+| AccountsActivity.kt | L93-110 refresh 映射；L112-133 checkLogins 网络探测 + LoginStatusStore.record；L135-140 凭据写剪贴板 |
+| AppUpdateViewModel.kt | L30-33 setPolicy 写 prefs；L39-67 check 网络 + 失败映射 |
+| AutoTaskSettings.kt | L31-46 AutoTasks 读/调度；L55-59 setTime+schedule；L68-72 setEnabled+schedule+通知权限；L79-89 精确闹钟/电池优化 Intent |
+| ConfigActivity.kt | L132-138 恢复意图；L140-149 onResume 拉取；L169-204 任务启动与通知权限；L206-234 任务完成/切账号；L236-305 积分/钱包刷新；L307-375 账单同步；L381-423 设备编辑/移除/默认；L425-508 设备同步；L510-549 启停与 Widget 刷新 |
+| DashboardUiState.kt | L51-110 `DashboardUiStateFactory.from`（账户/积分/钱包聚合）；L112-148 usageFrom 消费汇总；L150-170 金额/类型/登录态映射 |
+| DashboardViewModel.kt | L107-135 stopDevice 网络 + WaterService 查询；L137-143 selectAccount；L145-189 publish 聚合映射 |
+| DeviceAddActivity.kt | L72-88 saveDevice 校验 + AccountStore 写入；L121-129 扫码结果经 DeviceIdParser 映射 |
+| LoginActivity.kt | L78-103 loadCaptcha；L105-134 sendSms；L136-204 doLogin/handleLoginResult/fetchUidAsync；L211 手机号校验 |
+| LoginUiState.kt | L28-43 nextHint、`phone.matches(Regex("^1\\d{10}$"))`、canSendSms/canLogin |
+| ScoreActivity.kt | L39-129 refreshScores/loadBillPage/loadBill/loadMoreBills 网络与状态映射 |
+| ScoreUiState.kt | L38-69 from；L83-175 parseLogs/readScore/readIncome/readTitle 启发式解析 |
+| TaskUiState.kt | L22-51 runnable/dual/canRun/summary 计算 |
+| WalletActivity.kt | L112-465 钱包/充值/兑换/支付宝网络与状态；L533-538 SHA-256 账户键（L544-890 为内联 WalletScreen 界面） |
+| WaterBillUiState.kt | L24-68 records/payment/consumption 的 JSON 解析、type=91/cata=6/status=3 过滤与金额校验 |
+| WaterUsageSettings.kt（ui） | L70-74 金额/水量/比例校验；L51-52 WaterUsageSettings.save |
 
-## 4. 关键交叉依赖（会话 1 必须处理的决策点）
+## 5. 关键交叉依赖（改造时的决策点）
 
-以下 CORE 文件引用了「UI 层 / ui 包」内容。**这些不是 `import Compose/miuix/Quickie`，但会阻碍「只复制 CORE 即可编译」，需在进入会话 1 前确定处置方案。**
+- `WaterService.java`（ANDROID-COMPONENT）→ `ui.UsageHistoryStore`（CORE，ui 包内）→ `ui.DashboardUiState` 的 `WaterUsageUiState`。
+- `TaskRunRepository.kt` / `TaskNotificationTextFormatter.kt`（CORE）→ `ui.TaskLogFormatter`（CORE，ui 包内）。
+- `AppNotifications.java` / `WaterTileService.java` / `WaterWidgetProvider.java`（ANDROID-COMPONENT）→ `ConfigActivity.class` + `ConfigActivity.EXTRA_OPEN_WATER_RECOVERY`（BOUNDARY/UI）。
 
-### 4.1 CORE → `ui` 包纯逻辑类（无 Compose，可直接复制解决）
+## 6. 资源清单（随核心/组件复制的资源）
 
-| CORE 文件 | 引用目标（ui 包） | 传递依赖 |
-|---|---|---|
-| WaterService.java | `ui.UsageHistoryStore` | → `ui.DashboardUiState`（`WaterUsageUiState`）+ `WaterEstimate` + `WaterUsageSettings`（后两者为 CORE） |
-| TaskRunRepository.kt | `ui.TaskLogFormatter` | 无 |
-| TaskNotificationTextFormatter.kt（随 CORE 复制） | `ui.TaskLogFormatter` | 无 |
+| 路径 | 用途 |
+|---|---|
+| res/drawable/ic_launcher.xml | 应用图标 |
+| res/drawable/ic_water_drop.xml | 通知 smallIcon、磁贴 icon、小部件布局 |
+| res/drawable/widget_card_bg.xml | 小部件卡片背景 |
+| res/drawable/btn_start_gradient.xml | 小部件按钮背景 |
+| res/layout/widget_water.xml | 小部件布局（WaterWidgetProvider） |
+| res/xml/widget_info.xml | 小部件配置（manifest appwidget.provider） |
+| res/values/strings.xml | app_name「出水小部件」等 |
+| res/values/colors.xml、system_bars.xml、styles.xml | widget 配色 / AppTheme |
+| res/values-night/{colors,styles,system_bars}.xml、values-v27/styles.xml、values-night-v27/styles.xml | 夜间与版本化主题 |
 
-> **结论**：`TaskLogFormatter.kt`、`UsageHistoryStore.kt`、`DashboardUiState.kt` 三个「ui 包纯逻辑」文件必须随 CORE 一起复制（保持 `com.water.widget.ui` 包名与内容不变），CORE 才能编译。它们不含任何 Compose/miuix/quickie。
-
-### 4.2 CORE → Compose Activity（`ConfigActivity`，需 stub/桥接）
-
-| CORE 文件 | 引用点 | 用途 |
-|---|---|---|
-| AppNotifications.java | `new Intent(context, ConfigActivity.class)` + `ConfigActivity.EXTRA_OPEN_WATER_RECOVERY` | 通知点击「打开 App」 |
-| WaterTileService.java | `new Intent(this, ConfigActivity.class)` + `ConfigActivity.EXTRA_OPEN_WATER_RECOVERY` | 磁贴未配置时「打开 App」 |
-| WaterWidgetProvider.java | `new Intent(context, ConfigActivity.class)` | 小部件未配置时「打开 App」 |
-| AutoTasks.kt / TaskForegroundService.kt | 经 `AppNotifications.openApp()` 间接 | 任务通知点击「打开 App」 |
-
-- `ConfigActivity.EXTRA_OPEN_WATER_RECOVERY = "com.water.widget.EXTRA_OPEN_WATER_RECOVERY"`（`const val`，Java 侧可 `ConfigActivity.EXTRA_OPEN_WATER_RECOVERY` 直接访问）。
-- `ConfigActivity` 是 Compose 启动 Activity，按任务要求**会话 1 不复制、manifest 不声明**。但 CORE 有 3 个文件直接持有 `ConfigActivity.class` 字面量，没有该类则无法编译。
-- **需要决策**（见下方「需你确认」）：会话 1 是否新增一个最小占位 `ConfigActivity`（纯 `Activity` 空实现 + 同名常量，不写 manifest，仅保证编译；真实「打开 App → Flutter 页」路由留会话 8）。这会在 `bridge` 包之外新增一个 `com.water.widget.ConfigActivity` 占位类。
-
-## 5. 随 CORE 复制的资源清单
-
-| 路径 | 用途 | 引用方 |
-|---|---|---|
-| res/drawable/ic_launcher.xml | 应用图标 | manifest `android:icon` |
-| res/drawable/ic_water_drop.xml | 水滴图标 | 通知 smallIcon、磁贴 icon、小部件布局 |
-| res/drawable/widget_card_bg.xml | 小部件卡片背景 | widget_water.xml |
-| res/drawable/btn_start_gradient.xml | 小部件按钮背景 | widget_water.xml |
-| res/layout/widget_water.xml | 小部件布局 | `R.layout.widget_water`（WaterWidgetProvider） |
-| res/xml/widget_info.xml | 小部件配置 | manifest `android:appwidget.provider` |
-| res/values/strings.xml | `app_name` 等 | manifest `android:label` |
-| res/values/colors.xml | widget 配色 | widget 布局/主题 |
-| res/values/system_bars.xml | `system_bar` 颜色 | styles.xml |
-| res/values/styles.xml | `AppTheme` | manifest `android:theme` |
-| res/values-night/{colors,styles,system_bars}.xml | 夜间配色/主题 | 同上 |
-| res/values-v27/styles.xml、res/values-night-v27/styles.xml | 版本化主题 | 同上 |
-
-**不复制**：`drawable/ic_scan_device.xml`、`drawable-nodpi/reward_afdian.jpg`（仅被 Compose UI 引用）。
-
-## 6. 单元测试对应关系
-
-随 CORE 复制、需要在新工程运行通过的单元测试（`src/test/kotlin/com/water/widget/`）将在会话 1 按「CORE 对应测试」原则筛选；UI 层测试（`ui/*FactoryTest`、androidTest）不复制。
+不复制：`drawable/ic_scan_device.xml`、`drawable-nodpi/reward_afdian.jpg`（仅 UI 引用）。
