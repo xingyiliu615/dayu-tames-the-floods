@@ -1,0 +1,97 @@
+import 'package:water_widget/data/fake/fake_data.dart';
+import 'package:water_widget/data/fake/fake_scenario.dart';
+import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:water_widget/data/result.dart';
+
+/// 账户域 repository。
+abstract class AccountRepository {
+  Future<Result<List<AccountSummary>>> listAccounts();
+
+  Future<Result<DashboardSummary>> dashboardSummary();
+
+  Future<Result<void>> setCurrentAccount(String accountId);
+
+  Future<Result<void>> checkLoginStatus(String accountId);
+
+  Future<Result<void>> deleteAccount(String accountId);
+
+  Future<Result<void>> copyTokenToClipboard(String accountId, bool app);
+}
+
+/// 通过 Pigeon 通道调用 Kotlin 原生核心。
+class PigeonAccountRepository implements AccountRepository {
+  PigeonAccountRepository({AccountApi? api}) : _api = api ?? AccountApi();
+
+  final AccountApi _api;
+
+  @override
+  Future<Result<List<AccountSummary>>> listAccounts() =>
+      guard(() => _api.listAccounts());
+
+  @override
+  Future<Result<DashboardSummary>> dashboardSummary() =>
+      guard(() => _api.dashboardSummary());
+
+  @override
+  Future<Result<void>> setCurrentAccount(String accountId) =>
+      guardUnit(() => _api.setCurrentAccount(accountId));
+
+  @override
+  Future<Result<void>> checkLoginStatus(String accountId) =>
+      guardUnit(() => _api.checkLoginStatus(accountId));
+
+  @override
+  Future<Result<void>> deleteAccount(String accountId) =>
+      guardUnit(() => _api.deleteAccount(accountId));
+
+  @override
+  Future<Result<void>> copyTokenToClipboard(String accountId, bool app) =>
+      guardUnit(() => _api.copyTokenToClipboard(accountId, app));
+}
+
+/// 内存假数据实现，用于契约测试与 debug。
+class FakeAccountRepository implements AccountRepository {
+  FakeAccountRepository(
+    this.scenario, {
+    this.accounts,
+    this.dashboard,
+  });
+
+  final FakeScenario scenario;
+  final List<AccountSummary>? accounts;
+  final DashboardSummary? dashboard;
+
+  @override
+  Future<Result<List<AccountSummary>>> listAccounts() => guard(
+        () => resolveFake(
+          scenario,
+          data: () => accounts ?? fakeAccounts(),
+          empty: () => const <AccountSummary>[],
+        ),
+      );
+
+  @override
+  Future<Result<DashboardSummary>> dashboardSummary() => guard(
+        () => resolveFake(
+          scenario,
+          data: () => dashboard ?? fakeDashboard(),
+          empty: () => dashboard ?? fakeDashboard(),
+        ),
+      );
+
+  @override
+  Future<Result<void>> setCurrentAccount(String accountId) =>
+      guardUnit(() => resolveFakeUnit(scenario));
+
+  @override
+  Future<Result<void>> checkLoginStatus(String accountId) =>
+      guardUnit(() => resolveFakeUnit(scenario));
+
+  @override
+  Future<Result<void>> deleteAccount(String accountId) =>
+      guardUnit(() => resolveFakeUnit(scenario));
+
+  @override
+  Future<Result<void>> copyTokenToClipboard(String accountId, bool app) =>
+      guardUnit(() => resolveFakeUnit(scenario));
+}

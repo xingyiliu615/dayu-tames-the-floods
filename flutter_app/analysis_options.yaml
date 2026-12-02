@@ -13,6 +13,8 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    # Pigeon 输入文件是声明式契约源（非可编译 Dart），不参与静态分析。
+    - pigeons/**
 
 linter:
   # The lint rules applied to this project can be customized in the

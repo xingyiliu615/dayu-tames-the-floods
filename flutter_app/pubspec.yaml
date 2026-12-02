@@ -31,6 +31,10 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  # 状态管理（会话 3 确认，默认 Riverpod）；本会话仅用于 repository 的 Pigeon/Fake 切换。
+  flutter_riverpod: ^3.0.0
+  # Pigeon 生成的 bridge_api.g.dart 直接 import package:meta（@immutable 等注解）。
+  meta: ^1.19.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -39,6 +43,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # Pigeon：类型安全的平台通道代码生成器（pub.dev 当前稳定版 30.0.4，2026-12-02 确认）。
+  pigeon: ^30.0.4
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

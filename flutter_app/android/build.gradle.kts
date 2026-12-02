@@ -5,6 +5,8 @@ allprojects {
         maven { url = uri("https://maven.aliyun.com/repository/central") }
         google()
         mavenCentral()
+        // 原工程 Quickie 扫码库（com.github.T8RIN.QuickieExtended）依赖 JitPack。
+        maven { url = uri("https://jitpack.io") }
     }
 }
 

@@ -1,0 +1,81 @@
+# bridge 覆盖清单（会话 2 产物）
+
+> 逐行对应 `docs/bridge-inventory.md` 的 B-001~B-032。状态只有「已实现」与「不需要」（附理由），无「未实现」。
+> 通道方法列给出 Dart 调用入口（Pigeon 生成的 `XxxApi` 客户端）；Kotlin 适配类在 `com.water.widget.bridge` 包。
+> 事件流类在 `com.water.widget.bridge.pigeon`（由 Pigeon 从单一 `@EventChannelApi` 类 `BridgeEventStream` 生成）。
+
+## 1. 覆盖总表
+
+| 编号 | 通道方法 | Kotlin 适配类 | 状态 | 说明 / 不需要理由 |
+|---|---|---|---|---|
+| B-001 | `LoginApi.loadCaptcha(phone)` | `LoginApiImpl` | 已实现 | 返回验证码图片字节（`Uint8List`）+ captchaKey；手机号非法抛 `INVALID_INPUT`。Bitmap 解码校验随界面移到 Dart。 |
+| B-002 | `LoginApi.sendSms(phone, graphCode, captchaKey)` | `LoginApiImpl` | 已实现 | 走 App 通道（asApp=true）；失败文案逐字搬运。 |
+| B-003 | `LoginApi.login(phone, smsCode, platform)` | `LoginApiImpl` | 已实现 | 写入 `AccountStore`，后台补全 uid；成功文案按入口（app/alipay）逐字搬运。 |
+| B-004 | `LoginApi.inspectToken(token, expectedPhone)` | `LoginApiImpl` | 已实现（只读探测） | `probeToken` + `TokenImportResolver.inspect` 只读探测；`resolve` 写回 `AccountStore` 的入口按 PROGRESS 风险 #4 由会话 5 决定。 |
+| B-005 | `AccountApi.listAccounts / setCurrentAccount / checkLoginStatus / deleteAccount / copyTokenToClipboard` | `AccountApiImpl` | 已实现 | 登录状态、切换/删除、敏感凭据复制均在 Kotlin 侧（token 不进 DTO）。 |
+| B-006 | `AccountApi.dashboardSummary()` | `AccountApiImpl` | 已实现 | 复用 `DashboardUiStateFactory.from` 聚合积分/钱包/用量/登录态；手机号脱敏。 |
+| B-007 | `DeviceApi.syncFavoriteDevices()` | `DeviceApiImpl` | 已实现 | `masterWithToken` + 收藏设备合并；返回脱敏设备列表。 |
+| B-008 | `DeviceApi.addDevice(raw)` | `DeviceApiImpl` | 已实现 | `DeviceIdParser.normalize` + `AccountStore.updateCurrent`。 |
+| B-009 | `DeviceApi.editDeviceAlias(deviceId, alias)` | `DeviceApiImpl` | 已实现 | `setDeviceAlias` + 保存。 |
+| B-010 | `DeviceApi.removeDevice(deviceId)` | `DeviceApiImpl` | 已实现 | 本地移除 + `deviceFavorite(remove=true)`；接水中拦截；服务器失败文案逐字搬运。 |
+| B-011 | `DeviceApi.selectControlCenterDevice(deviceId)` | `DeviceApiImpl` | 已实现 | `selectDevice` + 保存；已是默认抛 `INVALID_INPUT`。 |
+| B-012 | `DeviceApi.startDevice(deviceId)` | `DeviceApiImpl` | 已实现 | `WaterService.start`（主线程）；前置校验与失败文案逐字搬运。 |
+| B-013 | `DeviceApi.stopDevice(deviceId)` | `DeviceApiImpl` | 已实现 | `devEndWithToken` + `queryAfterManualStop`；返回错误文案（成功为空串）。 |
+| B-014 | `ScanApi.scanDevice()` | `ScanApiImpl` | 已实现 | Quickie 扫码（主线程 ActivityResult）+ `DeviceIdParser.normalize`；相机权限与失败文案逐字搬运。 |
+| B-015 | `WalletApi.loadWallets()` | `WalletApiImpl` | 已实现 | `walletOwnerWithToken` + `parseWallets`；余额金额以字符串（沿用 `%.2f` 元）返回。 |
+| B-016 | `WalletApi.loadRechargeProducts(endpointId)` | `WalletApiImpl` | 已实现 | `rechargeProductsWithToken` + `parseProducts`；价格字符串。 |
+| B-017 | `WalletApi.startRecharge(endpointId, ownerId, productId)` | `WalletApiImpl` | 已实现 | 建单→预支付→`PayTask.payV2`（Kotlin 侧）→订单核对，Dart 只拿 `AlipayResultData`。 |
+| B-018 | `WalletApi.checkRecharge(orderId)` | `WalletApiImpl` | 已实现 | `exchangeBillWithToken` + `rechargeStatus`；状态文案逐字搬运。 |
+| B-019 | `WalletApi.loadAvailableScore / exchangeScore(endpointId, score)` | `WalletApiImpl` | 已实现 | 兑换 + 账单核对；份数/积分校验与文案逐字搬运。 |
+| B-020 | `TaskApi.isRiskConfirmed / confirmRisk` | `TaskApiImpl` | 已实现 | `TaskRiskConsent` 读写。 |
+| B-021 | `TaskApi.startTasks()` | `TaskApiImpl` | 已实现 | `TaskForegroundService.start`（主线程）；各 `StartResult` 文案逐字搬运。 |
+| B-022 | `TaskApi.currentTaskRun()` + `TaskRunStream`（事件流） | `TaskApiImpl` / `EventStreams` | 已实现 | 执行/通知链路留在核心 `TaskForegroundService` 不变；Dart 经快照与事件流订阅进度（日志手机号脱敏）。 |
+| B-023 | `StatsApi.refreshRecentWaterBills()` | `StatsApiImpl` | 已实现 | 近期账单逐笔补全到 `UsageHistoryStore`；同步文案逐字搬运。 |
+| B-024 | `StatsApi.loadBills(accountId, page)` | `StatsApiImpl` | 已实现 | `billListWithToken` 翻页 + `WaterBillUiStateFactory.records` 过滤。 |
+| B-025 | `StatsApi.loadBillPayment(accountId, billId)` | `StatsApiImpl` | 已实现 | `exchangeBillWithToken` + `WaterBillUiStateFactory.payment`。 |
+| B-026 | `SettingsApi.readWaterUsageSettings / saveWaterUsageSettings` | `SettingsApiImpl` | 已实现 | `WaterUsageSettings` 读写 + 比例校验（文案逐字搬运）。 |
+| B-027 | `UpdateApi.checkUpdate()` | `UpdateApiImpl` | 已实现 | `AppUpdateClient.latest`；仅「前往下载」跳浏览器，无进程内安装。 |
+| B-028 | `UpdateApi.readUpdatePolicy / setUpdatePolicy` | `UpdateApiImpl` | 已实现 | `app_updates` 的 `policy` 读写。 |
+| B-029 | `SettingsApi.readAppearanceSettings / setThemeMode / setDynamicColor` | `SettingsApiImpl` | 已实现 | `ThemeSettings` 读写；`recreate()` 由 Flutter 外壳处理。 |
+| B-030 | — | 不需要 | 桌面小部件 `WaterWidgetProvider` 直接调 `WaterService.start`，属原生组件，逻辑不变；Flutter 不参与。 |
+| B-031 | — | 不需要 | 快捷设置磁贴 `WaterTileService` 原生触发，逻辑不变；Flutter 不参与。 |
+| B-032 | `SettingsApi.readAutoTaskSettings / setAutoTaskEnabled / setAutoTaskTime` | `SettingsApiImpl` | 已实现（自动任务部分） | 共享状态键名由核心持有；`auto_tasks` 经 SettingsApi 暴露；其余键名经各 API 暴露；Intent 为原生组件内部。 |
+
+## 2. 事件流
+
+| 事件流 | 通道方法 | Kotlin 类 | 数据源 | 脱敏 |
+|---|---|---|---|---|
+| 设备运行状态 | `BridgeEventStream.watchDeviceState` | `DeviceStateStreamHandler` | `WaterControlState.state` | 仅 deviceId/starting/active，不含 accountKey |
+| 任务进度与结果 | `BridgeEventStream.watchTaskRun` | `TaskRunStreamHandler` | `TaskRunRepository.state` | 日志与通道账号标签手机号脱敏 |
+| 登录状态变化 | `BridgeEventStream.watchLoginStatus` | `LoginStatusStreamHandler` | `LoginStatusStore.changes` | 仅 accountId + 枚举，不含手机号 |
+| 应用更新结果 | `BridgeEventStream.watchUpdateStatus` | `UpdateStatusStreamHandler` | `UpdateStatusBus`（checkUpdate 发出） | 无敏感信息 |
+
+## 3. 稳定错误码
+
+桥接层所有错误经 `FlutterError` 抛给 Pigeon，转成 `PlatformException(code, message)`。code 与 Dart `AppErrorCode` 对应：
+
+| code | Dart AppErrorCode | 触发示例 |
+|---|---|---|
+| `NETWORK` | network | 网络/解析失败（json==null） |
+| `AUTH_EXPIRED` | authExpired | 服务端 `code==-99` / `TokenValidity.EXPIRED` |
+| `RISK_CONSENT_REQUIRED` | riskConsentRequired | 保留（任务风险未确认由 `TaskStartResult` 表达，暂不抛此码） |
+| `RATE_LIMITED` | rateLimited | 保留（签到/任务频率限制在核心链路内处理，暂不抛此码） |
+| `INVALID_INPUT` | invalidInput | 校验失败（手机号非法、设备号无效等） |
+| `UNKNOWN` | unknown | 其它业务失败（code!=0 等） |
+
+## 4. BOUNDARY 纯逻辑文件的去向
+
+| 原文件 | 去向 |
+|---|---|
+| `ui/LoginUiState.kt` | `bridge/LoginUiState.kt`（逐字复制，仅改包名） |
+| `ui/ScoreUiState.kt` | `bridge/ScoreUiState.kt`（逐字复制，仅改包名） |
+| `ui/TaskUiState.kt` | `bridge/TaskUiState.kt`（逐字复制，仅改包名） |
+| `ui/WaterBillUiState.kt` | `bridge/WaterBillUiState.kt`（逐字复制，仅改包名） |
+| `ui/DashboardUiState.kt` | 已在 flutter_app（CORE 依赖，会话 1 复制） |
+| `AppUpdateViewModel.kt` | `bridge/UpdateApiImpl.kt`（setPolicy/check 逻辑逐字搬运，去掉 ViewModel 外壳） |
+
+其余 BOUNDARY Activity 里的业务逻辑（ConfigActivity/LoginActivity/AccountsActivity/DeviceAddActivity/WalletActivity/ScoreActivity/DashboardViewModel）已逐条搬运到对应的 `XxxApiImpl`，并在代码内注释来源文件与行号。
+
+## 5. 需要真机验证的项
+
+见 PROGRESS.md 本会话「你需要手动验证的清单」。

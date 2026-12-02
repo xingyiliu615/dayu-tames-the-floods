@@ -1,0 +1,450 @@
+// 会话 2：Pigeon 通道接口定义（Dart <-> Kotlin bridge 的单一契约源）。
+//
+// 规则：
+// - 本文件只做声明，不写实现。
+// - DTO 只带展示所需字段：脱敏手机号、不透明 accountId、金额字符串（沿用核心单位与精度）、
+//   水量、状态枚举、时间戳。禁止 token/盐值/完整手机号。
+// - 所有 @HostApi 方法用 @async，Kotlin 侧生成 suspend 函数，可在 Dispatchers.IO 内执行。
+// - 事件流用 @EventChannelApi。
+// - 错误统一通过抛 FlutterError -> PlatformException(code, message)，code 稳定：
+//   NETWORK / AUTH_EXPIRED / RISK_CONSENT_REQUIRED / RATE_LIMITED / INVALID_INPUT / UNKNOWN。
+
+import 'package:pigeon/pigeon.dart';
+
+// ============================ 枚举 ============================
+
+enum TokenValidityEnum {
+  unchecked,
+  checking,
+  valid,
+  expired,
+  failed,
+}
+
+enum WaterStartResultEnum {
+  started,
+  alreadyRunning,
+  failed,
+}
+
+enum TaskStartResultEnum {
+  started,
+  alreadyRunning,
+  riskNotConfirmed,
+  noAccounts,
+  failed,
+}
+
+enum TaskLanePhaseEnum {
+  preparing,
+  loading,
+  signingIn,
+  loadingMissions,
+  runningMission,
+  waiting,
+  completed,
+  failed,
+}
+
+enum TaskRunResultEnum {
+  none,
+  completed,
+  partial,
+  cancelled,
+  failed,
+}
+
+enum AlipayResultKindEnum {
+  success,
+  processing,
+  cancelled,
+  failed,
+}
+
+enum RechargeStatusEnum {
+  paid,
+  failed,
+  cancelled,
+  pending,
+  unavailable,
+}
+
+enum AppThemeModeEnum {
+  system,
+  light,
+  dark,
+}
+
+enum AutoUpdateCheckEnum {
+  off,
+  onOpen,
+  daily,
+  weekly,
+}
+
+enum LoginPlatformEnum {
+  app,
+  alipay,
+}
+
+// ============================ 登录 ============================
+
+class Captcha {
+  Uint8List bytes;
+  String captchaKey;
+}
+
+class LoginResult {
+  String message;
+}
+
+class TokenInspection {
+  bool valid;
+  String platform;
+  String maskedPhone;
+  String error;
+  List<String> notices;
+}
+
+// ============================ 账户 ============================
+
+class DeviceInfo {
+  String id;
+  String name;
+  bool isControlCenterDevice;
+}
+
+class UsageSummary {
+  String todayCostText;
+  String monthCostText;
+  String yearCostText;
+  String todayWaterText;
+  String monthWaterText;
+  String yearWaterText;
+  String syncNote;
+  bool showWaterEstimate;
+}
+
+class DashboardSummary {
+  String accountTitle;
+  String accountSubtitle;
+  String scoreTitle;
+  String scoreSubtitle;
+  bool hasAccount;
+  bool hasAppToken;
+  bool hasDevices;
+  int accountCount;
+  List<DeviceInfo> devices;
+  UsageSummary usage;
+  String appLoginStatusText;
+  String alipayLoginStatusText;
+}
+
+class AccountSummary {
+  String accountId;
+  String maskedPhone;
+  String title;
+  bool isCurrent;
+  String appLoginStatus;
+  String alipayLoginStatus;
+  String deviceSummary;
+}
+
+class AccountLoginStatus {
+  String accountId;
+  TokenValidityEnum appStatus;
+  TokenValidityEnum alipayStatus;
+}
+
+// ============================ 设备 ============================
+
+class DeviceStartResult {
+  WaterStartResultEnum result;
+  String message;
+}
+
+class DeviceControlState {
+  bool active;
+  String deviceId;
+  bool starting;
+}
+
+// ============================ 扫码 ============================
+
+class ScanResult {
+  String deviceId;
+  String error;
+  bool cancelled;
+}
+
+// ============================ 钱包 ============================
+
+class WalletInfo {
+  String endpointId;
+  String name;
+  String ownerId;
+  String balanceText;
+}
+
+class RechargeProductInfo {
+  String id;
+  String name;
+  String priceText;
+  String originalPriceText;
+  String description;
+  bool hasDiscount;
+}
+
+class AlipayResultData {
+  AlipayResultKindEnum kind;
+  String message;
+}
+
+class ExchangeResult {
+  String message;
+  bool completed;
+}
+
+// ============================ 任务 ============================
+
+class TaskLaneSnapshot {
+  int laneId;
+  int laneCount;
+  int accountIndex;
+  int accountCount;
+  String accountLabel;
+  String currentTask;
+  TaskLanePhaseEnum phase;
+  int gained;
+}
+
+class TaskRunSnapshot {
+  bool running;
+  int totalGained;
+  List<String> logs;
+  List<TaskLaneSnapshot> lanes;
+  TaskRunResultEnum result;
+}
+
+class TaskStartResult {
+  TaskStartResultEnum result;
+  String message;
+}
+
+// ============================ 统计 / 账单 ============================
+
+class BillRecord {
+  String id;
+  String timeText;
+  String title;
+  String paymentText;
+  bool paymentLoaded;
+  String error;
+}
+
+class BillPage {
+  List<BillRecord> records;
+  bool hasMore;
+  String message;
+}
+
+// ============================ 设置 ============================
+
+class WaterUsageSettingsData {
+  bool visible;
+  String amountYuan;
+  String volumeMl;
+}
+
+class AppearanceSettings {
+  AppThemeModeEnum mode;
+  bool dynamicColor;
+  bool isDark;
+}
+
+class AutoTaskSettingsData {
+  bool enabled;
+  int hour;
+  int minute;
+  bool canScheduleExactAlarms;
+  bool ignoringBatteryOptimizations;
+}
+
+// ============================ 更新 ============================
+
+class UpdateCheckResult {
+  String status;
+  String message;
+  String availableVersion;
+  String notes;
+  String url;
+}
+
+// ============================ Host API（Dart 调 Kotlin） ============================
+
+@HostApi()
+abstract class LoginApi {
+  @async
+  Captcha loadCaptcha(String phone);
+
+  @async
+  void sendSms(String phone, String graphCode, String captchaKey);
+
+  @async
+  LoginResult login(String phone, String smsCode, LoginPlatformEnum platform);
+
+  @async
+  TokenInspection inspectToken(String token, String expectedPhone);
+}
+
+@HostApi()
+abstract class AccountApi {
+  @async
+  List<AccountSummary> listAccounts();
+
+  @async
+  DashboardSummary dashboardSummary();
+
+  @async
+  void setCurrentAccount(String accountId);
+
+  @async
+  void checkLoginStatus(String accountId);
+
+  @async
+  void deleteAccount(String accountId);
+
+  @async
+  void copyTokenToClipboard(String accountId, bool app);
+}
+
+@HostApi()
+abstract class DeviceApi {
+  @async
+  List<DeviceInfo> syncFavoriteDevices();
+
+  @async
+  void addDevice(String rawDeviceId);
+
+  @async
+  void editDeviceAlias(String deviceId, String alias);
+
+  @async
+  String removeDevice(String deviceId);
+
+  @async
+  void selectControlCenterDevice(String deviceId);
+
+  @async
+  DeviceStartResult startDevice(String deviceId);
+
+  @async
+  String stopDevice(String deviceId);
+}
+
+@HostApi()
+abstract class ScanApi {
+  @async
+  ScanResult scanDevice();
+}
+
+@HostApi()
+abstract class WalletApi {
+  @async
+  List<WalletInfo> loadWallets();
+
+  @async
+  List<RechargeProductInfo> loadRechargeProducts(String endpointId);
+
+  @async
+  int loadAvailableScore();
+
+  @async
+  ExchangeResult exchangeScore(String endpointId, int score);
+
+  @async
+  AlipayResultData startRecharge(String endpointId, String ownerId, String productId);
+
+  @async
+  ExchangeResult checkRecharge(String orderId);
+}
+
+@HostApi()
+abstract class TaskApi {
+  @async
+  bool isRiskConfirmed();
+
+  @async
+  void confirmRisk();
+
+  @async
+  TaskStartResult startTasks();
+
+  @async
+  TaskRunSnapshot currentTaskRun();
+}
+
+@HostApi()
+abstract class StatsApi {
+  @async
+  String refreshRecentWaterBills();
+
+  @async
+  BillPage loadBills(String accountId, int page);
+
+  @async
+  BillRecord loadBillPayment(String accountId, String billId);
+}
+
+@HostApi()
+abstract class SettingsApi {
+  @async
+  WaterUsageSettingsData readWaterUsageSettings();
+
+  @async
+  void saveWaterUsageSettings(String amountYuan, String volumeMl, bool visible);
+
+  @async
+  AppearanceSettings readAppearanceSettings();
+
+  @async
+  void setThemeMode(AppThemeModeEnum mode);
+
+  @async
+  void setDynamicColor(bool enabled);
+
+  @async
+  AutoTaskSettingsData readAutoTaskSettings();
+
+  @async
+  void setAutoTaskEnabled(bool enabled);
+
+  @async
+  void setAutoTaskTime(int hour, int minute);
+}
+
+@HostApi()
+abstract class UpdateApi {
+  @async
+  UpdateCheckResult checkUpdate();
+
+  @async
+  AutoUpdateCheckEnum readUpdatePolicy();
+
+  @async
+  void setUpdatePolicy(AutoUpdateCheckEnum policy);
+}
+
+// ============================ 事件流（Kotlin 推送到 Dart） ============================
+// 注意：pigeon 要求所有事件流方法集中在同一个 @EventChannelApi 类中。
+
+@EventChannelApi()
+abstract class BridgeEventStream {
+  DeviceControlState watchDeviceState();
+
+  TaskRunSnapshot watchTaskRun();
+
+  List<AccountLoginStatus> watchLoginStatus();
+
+  UpdateCheckResult watchUpdateStatus();
+}

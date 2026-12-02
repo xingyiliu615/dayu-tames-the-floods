@@ -104,9 +104,15 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
-    // CORE 所需的非 UI 依赖（不含 Compose / miuix / Quickie）。
+    // CORE 所需的非 UI 依赖。
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    // bridge 所需的 Android 能力依赖（会话 2 新增，原工程 UI 层使用，迁移到 bridge 的 Kotlin 侧）：
+    // - 支付宝充值（B-017）：Dart 只拿结果，SDK 调用留在 Kotlin。
+    // - 扫码添加设备（B-014）：Quickie 摄像头扫码，结果归一化后返回 Dart。
+    implementation("com.alipay.sdk:alipaysdk-android:15.8.16")
+    implementation("com.github.T8RIN.QuickieExtended:quickie-bundled:1.18.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")

@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 原工程权限（逐项保留） -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -100,6 +101,13 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
+        <!-- 原工程：Quickie 扫码页（CameraX + ML Kit），保证设备扫码页始终竖屏。 -->
+        <activity
+            android:name="io.github.g00fy2.quickie.QRScannerActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:replace="android:screenOrientation" />
 
         <!-- Flutter 引擎元数据（由 Flutter 工具生成 GeneratedPluginRegistrant.java 使用） -->
         <meta-data
