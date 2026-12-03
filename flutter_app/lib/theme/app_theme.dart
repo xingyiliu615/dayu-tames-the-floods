@@ -2,6 +2,7 @@
 // Portions derived from FlClash (GPL-3.0) theme defaults. See NOTICE.
 import 'package:material_ui/material_ui.dart';
 
+import 'package:water_widget/app/shared_axis_page_transitions.dart';
 import 'package:water_widget/theme/app_color_scheme.dart';
 import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/theme/app_typography.dart';
@@ -167,7 +168,9 @@ abstract final class AppTheme {
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          // F4：二级页进入用官方 SharedAxis（300ms），预测性返回手势由 builder
+          // 内的转发器保留（见 lib/app/shared_axis_page_transitions.dart）。
+          TargetPlatform.android: AppSharedAxisPageTransitionsBuilder(),
         },
       ),
       filledButtonTheme: FilledButtonThemeData(

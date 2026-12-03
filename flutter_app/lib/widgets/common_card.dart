@@ -40,7 +40,8 @@ class CommonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final background = color ??
+    final background =
+        color ??
         (selected ? scheme.secondaryContainer : scheme.surfaceContainer);
     final shape = RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(radius),
@@ -57,30 +58,39 @@ class CommonCard extends StatelessWidget {
       onLongPress: _interactive ? onLongPress : null,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: minHeight),
-        child: Material(
-          color: enabled ? background : scheme.surfaceContainerLow,
-          shape: shape,
+        // F4：默认设备切换等选中态用隐式动画（颜色 + 连续圆角形状），
+        // 200ms / emphasized；系统「移除动画」时立即切换。
+        child: AnimatedContainer(
+          duration: AppMotion.resolve(context, AppMotion.mid),
+          curve: AppMotion.emphasized,
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _interactive ? onTap : null,
-            onLongPress: _interactive ? onLongPress : null,
-            excludeFromSemantics: true,
-            customBorder: shape,
-            child: Stack(
-              children: [
-                Padding(padding: padding, child: child),
-                if (selected && showSelectedMark)
-                  PositionedDirectional(
-                    top: AppSpacing.md,
-                    end: AppSpacing.md,
-                    child: ExcludeSemantics(
-                      child: _SelectedMark(
-                        background: scheme.primary,
-                        foreground: scheme.onPrimary,
+          decoration: ShapeDecoration(
+            color: enabled ? background : scheme.surfaceContainerLow,
+            shape: shape,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: _interactive ? onTap : null,
+              onLongPress: _interactive ? onLongPress : null,
+              excludeFromSemantics: true,
+              customBorder: shape,
+              child: Stack(
+                children: [
+                  Padding(padding: padding, child: child),
+                  if (selected && showSelectedMark)
+                    PositionedDirectional(
+                      top: AppSpacing.md,
+                      end: AppSpacing.md,
+                      child: ExcludeSemantics(
+                        child: _SelectedMark(
+                          background: scheme.primary,
+                          foreground: scheme.onPrimary,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

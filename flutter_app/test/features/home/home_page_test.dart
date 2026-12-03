@@ -18,6 +18,7 @@ import 'package:water_widget/data/repositories/stats_repository.dart';
 import 'package:water_widget/data/repositories/wallet_repository.dart';
 import 'package:water_widget/data/result.dart';
 import 'package:water_widget/features/home/home_page.dart';
+import 'package:water_widget/features/home/widgets/home_device_tile.dart';
 import 'package:water_widget/features/home/widgets/home_quota_card.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/l10n/strings_consumption.dart';
@@ -70,6 +71,49 @@ void main() {
 
       expect(find.text(AppStrings.loadFailedTitle), findsNothing);
       expect(find.byType(HomeQuotaCard), findsOneWidget);
+      expect(account.calls, 2);
+    });
+
+    testWidgets('加载超时后骨架屏停止并显示可重试错误', (tester) async {
+      _setPhoneSize(tester);
+      final account = _TimeoutAccountRepository();
+      await tester.pumpWidget(_app(account: account));
+      await tester.pump();
+
+      expect(find.byType(LoadingSkeleton), findsWidgets);
+      // 加载中骨架屏脉冲是唯一在跑的动画。
+      expect(tester.binding.transientCallbackCount, greaterThan(0));
+
+      account.completer.complete(
+        const Err<DashboardSummary>(
+          AppError(AppErrorCode.network, '请求超时', 'NETWORK'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(LoadingSkeleton), findsNothing);
+      expect(find.text(AppStrings.loadFailedTitle), findsOneWidget);
+      expect(find.text(AppStrings.retry), findsOneWidget);
+      // 超时后没有残留的无限循环动画。
+      expect(tester.binding.transientCallbackCount, 0);
+    });
+
+    testWidgets('下拉刷新是首页唯一刷新入口，并触发一次刷新', (tester) async {
+      _setPhoneSize(tester);
+      final account = _CountingAccountRepository();
+      await tester.pumpWidget(_app(account: account));
+      await tester.pumpAndSettle();
+      expect(account.calls, 1);
+
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      expect(find.byIcon(Icons.refresh), findsNothing);
+
+      await tester.fling(find.byType(ListView).first, const Offset(0, 320), 1200);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
       expect(account.calls, 2);
     });
 
@@ -130,18 +174,29 @@ void main() {
       await tester.pumpWidget(_app(devices: devices));
       await tester.pumpAndSettle();
 
-      final startButton = find
-          .widgetWithText(FilledButton, AppStrings.deviceStart)
-          .first;
-      await tester.tap(startButton);
+      final tile = find.byType(HomeDeviceTile).first;
+      await tester.tap(
+        find.descendant(
+          of: tile,
+          matching: find.widgetWithText(FilledButton, AppStrings.deviceStart),
+        ),
+      );
       await tester.pump();
 
-      final busyButton = find.widgetWithText(
-        FilledButton,
-        AppStrings.deviceStarting,
+      // F4：进行中按钮文字仍是「启动」（保持两字宽度不挤动布局），
+      // 图标位置换成加载圈，无障碍标签是「启动中」。
+      final busyButton = find.descendant(
+        of: tile,
+        matching: find.byType(FilledButton),
       );
-      expect(busyButton, findsOneWidget);
       expect(tester.widget<FilledButton>(busyButton).onPressed, isNull);
+      expect(
+        find.descendant(
+          of: tile,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(busyButton, warnIfMissed: false);
       await tester.pump();
@@ -347,8 +402,29 @@ class _AuthExpiredAccountRepository extends FakeAccountRepository {
       );
 }
 
-class _HangingStartRepository extends FakeDeviceRepository {
-  _HangingStartRepository() : super(FakeScenario.data, stateful: true);
+class _TimeoutAccountRepository extends FakeAccountRepository {
+  _TimeoutAccountRepository() : super(FakeScenario.data);
+
+  final Completer<Result<DashboardSummary>> completer =
+      Completer<Result<DashboardSummary>>();
+
+  @override
+  Future<Result<DashboardSummary>> dashboardSummary() => completer.future;
+}
+
+class _CountingAccountRepository extends FakeAccountRepository {
+  _CountingAccountRepository() : super(FakeScenario.data);
+
+  int calls = 0;
+
+  @override
+  Future<Result<DashboardSummary>> dashboardSummary() async {
+    calls++;
+    return super.dashboardSummary();
+  }
+}
+
+class _HangingStartRepository extends FakeDeviceRepository {  _HangingStartRepository() : super(FakeScenario.data, stateful: true);
 
   final Completer<Result<DeviceStartResult>> completer =
       Completer<Result<DeviceStartResult>>();

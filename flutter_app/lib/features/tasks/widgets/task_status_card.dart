@@ -3,17 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/features/tasks/tasks_state.dart';
+import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/l10n/strings_tasks.dart';
 import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/theme/app_typography.dart';
 import 'package:water_widget/widgets/widgets.dart';
 
 class TaskStatusCard extends StatelessWidget {
-  const TaskStatusCard({
-    super.key,
-    required this.state,
-    required this.onRun,
-  });
+  const TaskStatusCard({super.key, required this.state, required this.onRun});
 
   final TasksState state;
   final VoidCallback onRun;
@@ -26,9 +23,10 @@ class TaskStatusCard extends StatelessWidget {
     final muted = content.withValues(alpha: 0.72);
     final text = theme.textTheme;
     final bodySmall = text.bodySmall!.copyWith(color: muted);
-    final showGained = state.totalGained > 0 ||
-        state.result == TaskRunResultEnum.completed;
-    final showNoGain = !showGained &&
+    final showGained =
+        state.totalGained > 0 || state.result == TaskRunResultEnum.completed;
+    final showNoGain =
+        !showGained &&
         (state.isRunning ||
             (state.result != TaskRunResultEnum.none &&
                 state.result != TaskRunResultEnum.completed));
@@ -44,20 +42,11 @@ class TaskStatusCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: AppSizes.iconXl + AppSpacing.md,
-                height: AppSizes.iconXl + AppSpacing.md,
-                decoration: ShapeDecoration(
-                  color: scheme.primary,
-                  shape: const RoundedSuperellipseBorder(
-                    borderRadius: AppRadius.full,
-                  ),
-                ),
-                child: Icon(
-                  _statusIcon(state),
-                  size: AppSizes.iconLg,
-                  color: scheme.onPrimary,
-                ),
+              // F4：成功/失败图标用轻微缩放 + 颜色过渡表达状态变化。
+              AnimatedStatusIcon(
+                icon: _statusIcon(state),
+                background: scheme.primary,
+                foreground: scheme.onPrimary,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -105,11 +94,13 @@ class TaskStatusCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             _laneProgress(text, content),
             const SizedBox(height: AppSpacing.sm),
-            LinearProgressIndicator(
-              minHeight: AppSizes.progressStroke,
+            // F4：不知道总进度 → 不确定模式波浪进度；只在任务页可见且运行中
+            // 播放，离开页面/切后台/系统移除动画时变静帧。
+            WavyProgressIndicator(
               color: content,
-              backgroundColor: content.withValues(alpha: 0.2),
+              trackColor: content.withValues(alpha: 0.2),
               semanticsLabel: TasksStrings.progressSemantics,
+              semanticsValue: AppStrings.progressIndeterminate,
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(TasksStrings.rateLimitHint, style: bodySmall),
@@ -192,8 +183,7 @@ class TaskStatusCard extends StatelessWidget {
     return switch (state.result) {
       TaskRunResultEnum.failed => Icons.error_outline,
       TaskRunResultEnum.partial ||
-      TaskRunResultEnum.cancelled =>
-        Icons.info_outline,
+      TaskRunResultEnum.cancelled => Icons.info_outline,
       _ => Icons.check_circle_outline,
     };
   }

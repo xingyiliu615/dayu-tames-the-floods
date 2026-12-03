@@ -14,6 +14,7 @@ import 'package:water_widget/features/home/widgets/home_metrics_section.dart';
 import 'package:water_widget/features/home/widgets/home_quota_card.dart';
 import 'package:water_widget/features/home/widgets/home_skeleton.dart';
 import 'package:water_widget/l10n/strings.dart';
+import 'package:water_widget/theme/app_haptics.dart';
 import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/widgets/widgets.dart';
 
@@ -72,6 +73,13 @@ class _HomePageState extends ConsumerState<HomePage>
           ),
           child: RefreshIndicator(
             onRefresh: controller.refresh,
+            // F4：M3 官方刷新指示器的当前形态（圆形进度 + 主题色容器）；
+            // 首页仍然只有下拉刷新这一个入口，不新增刷新按钮。
+            color: Theme.of(context).colorScheme.primary,
+            backgroundColor:
+                Theme.of(context).colorScheme.surfaceContainerHigh,
+            strokeWidth: 2.5,
+            elevation: 0,
             child: switch (state.status) {
               HomeStatus.loading => const HomeSkeleton(),
               HomeStatus.error => _statusScroll(
@@ -216,6 +224,7 @@ class _HomePageState extends ConsumerState<HomePage>
         .read(homeControllerProvider.notifier)
         .startDevice(device.id);
     if (!mounted) return;
+    _feedback(result);
     _showResult(result);
   }
 
@@ -224,7 +233,14 @@ class _HomePageState extends ConsumerState<HomePage>
         .read(homeControllerProvider.notifier)
         .stopDevice(device.id);
     if (!mounted) return;
+    _feedback(result);
     _showResult(result);
+  }
+
+  /// F4：启动/停止成功或失败给一次轻触觉；被忽略的空结果不震动。
+  void _feedback(HomeActionResult result) {
+    if (result.message.isEmpty) return;
+    unawaited(result.isError ? AppHaptics.failure() : AppHaptics.success());
   }
 
   Future<void> _setDefault(DeviceInfo device) async {

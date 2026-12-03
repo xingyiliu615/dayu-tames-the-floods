@@ -15,6 +15,7 @@
 - [x] F1（阶段二）去掉「积分登录」，统一为单一「登录」
 - [x] F2（阶段二）首次启动免责声明与协议 + 可跳过的登录引导
 - [x] F3（阶段二）悬浮底栏 + 页面切换动画
+- [x] F4（阶段二）Material 3 动效体系（按钮形变、波浪进度、刷新指示器、状态过渡）
 
 ## 已确认的环境与命令
 
@@ -128,6 +129,17 @@
 - D86（F3）：页签转场用 `animations` 包（3.0.0，flutter/packages 官方）的 `FadeThroughTransition`，但**不**用其 `PageTransitionSwitcher`：后者按 key 替换子树，切换会重建页面、丢 State 并触发重新请求。改为自写 `TabFadeThrough`（`lib/app/tab_fade_through.dart`）：旧内容淡出到 0 → 中点换 `IndexedStack` 下标 → 新内容淡入并放大，总时长 300ms；`MediaQuery.disableAnimations` 时 0ms 直接切换。不用左右滑 `PageView`，避免与页面内手势冲突；返回栈与预测性返回不受影响（仍走 `MaterialPageRoute`/`PopScope`）。（2026-12-03）
 - D87（F3）：无障碍直接复用 M3 的语义，不自造一套：`NavigationBar` 已给每个目的地 `role: tab` + 选中状态，位置说明由 `MaterialLocalizations.tabLabel` 生成（zh_CN 为「第 1 个标签，共 3 个」）。先前自写的 `Semantics(value: 「第 x 个，共 N 个」)` 会被合并语义覆盖、还会与官方文案不一致，已删除；`AppStrings.navBarLabel`/`navTabPosition` 随之移除。宽屏 `NavigationRail` 用 `NavigationRailLabelType.all`。（2026-12-03）
 - D88（F3）：实现过程中发现本机 `flutter test` 曾用**过期的增量 dill**（`build/test_cache/**/*.cache.dill.track.dill`）编译，导致「改了源码但测试仍按旧代码跑」。确认方法是临时写入未定义符号（立即报编译错）与改名副本对照；清理 `build/`、`.dart_tool/` 后恢复。后续若遇到「改动不生效」先删这两个目录，再怀疑代码。另：Flutter 的 Vulkan/Impeller 渲染不走 Android hwui，`dumpsys gfxinfo` 统计为 0 帧，帧耗时只能靠 VM Service timeline / DevTools 读取。（2026-12-03）
+- D89（F4/SDK 查证）：Flutter 3.50.1 的 Material 库由 `material_ui` 1.12.0（flutter/packages 官方包）提供。**已有** M3 Expressive 的动效 token（`lib/src/generated/motion_defaults_m3e.g.dart`、`Springs`）、形状 morph（`MaterialShapeBorder` + `MaterialShapes`，`material_shape_border.dart:16-130`）、M3E 按钮样式（`button_style.dart` 的 `StyleVariant.material3Expressive`，`elevated_button_defaults_m3e.g.dart:247-305` 给出胶囊↔12/16dp 的选中形状）；**没有**波浪进度指示器和 M3E loading 指示器（`progress_indicator.dart` 只有 Classic，跟踪 issue：https://github.com/flutter/flutter/issues/184945 、https://github.com/flutter/flutter/issues/184089 、https://github.com/flutter/flutter/issues/168813）；`RefreshIndicator` 仍是官方当前形态（M3 配色/尺寸，尚未变成 M3E loading 形状）。结论：形状变形用 SDK 官方 token（1000dp 胶囊 ↔ 16dp 连续圆角），波浪进度自写；刷新继续用官方 `RefreshIndicator`。（2026-12-03）
+- D90（F4/波浪实现选型）：按要求评估 pub.dev 候选（2026-12-03 查询 pub.dev API）：`material3_expressive_loading_indicator` 0.1.2（MIT，1,245 下载/30 天，3 版本，依赖 `material_new_shapes`，**发布包 28.6 MB**）；`m3e_core` 1.1.6（MIT，4,383 下载，19 版本，但依赖 7 个：meta/motor/material_ui/vector_math/path_drawing/material_color_utilities，体积与职责都超出「一个小进度条」）；`m3e_progress_indicator` 1.0.1（MIT，275 下载，5 版本，依赖 `material_ui`，0.09 MB）；`progress_indicator_m3e` 0.1.1（MIT，1,900 下载，2 版本，依赖 `m3e_design`）；`expressive_loading_indicator` 0.0.1（MIT，13,829 下载，但单版本 0.0.1、无仓库地址）；其余 `expressive_m3`/`expressive_wavy_progress`/`m3xpressive_indicators` 均 <60 下载、单人维护。没有同时满足「维护活跃、成熟、体积小、许可证宽松」的候选（按用户优先级：SDK > Flutter 团队 > 成熟第三方 > 自写）。故自写 `WavyProgressIndicator`（约 300 行含语义与省电），**未复制任何第三方代码**；规格取 Material Design 3 Progress indicators（https://m3.material.io/components/progress-indicators/overview）与 Compose `LinearWavyProgressIndicator` 的行为描述。（2026-12-03）
+- D91（F4/token）：动效时长、曲线、降级规则统一到 `lib/theme/motion.dart` 的 `AppMotion`；`AppDurations`/`AppCurves` 保留为转发别名，`app_tokens.dart` 用 `export` 继续暴露，避免改 20 处 import。页面/组件不得写死 `Duration`/`Curve`。`AppMotion.resolve(context, token)` 在 `MediaQuery.disableAnimations` 时返回 0；`AppMotion.enabled` 同时要求 `TickerMode` 开启。（2026-12-03）
+- D92（F4/按钮形变）：设备主按钮用显式 `TweenAnimationBuilder`，胶囊（`AppCorner.full`）↔ 16dp（`AppCorner.md`，取自 SDK M3E 中等按钮选中态形状），300ms、`AppMotion.emphasized`；请求进行中只在图标位换成同尺寸加载圈，可见文案始终两字（启动/停止），`minimumSize 104×48`，因此形变与状态切换都不改变按钮宽度、不挤动同一行控件；进行中的「启动中/停止中」只进无障碍标签（`Semantics.label`），不改变可见文案。动画期间不禁用点击，防重复点击仍由 HomeController 的 pending 集合决定（D24）。（2026-12-03）
+- D93（F4/设备运行进度）：原生 `DeviceControlState`/`WaterControlSession` 只有 active/starting/deviceId，没有可用的进度或 ETA（已读 `WaterControlState.kt`、`bridge/EventStreams.kt`、`DeviceApiImpl.kt`），故设备运行用**不确定波浪进度**，放在设备号同一行的下方；行高由右侧 48dp 按钮决定（文案/进度总高 <48dp），进度出现或消失不会移动按钮。故意不做「已运行时长」计时：会引入每秒定时器，违反 AGENTS §F「静止页面无定时器」且收益低。（2026-12-03）
+- D94（F4/任务进度）：任务页原来的 `LinearProgressIndicator` 换成不确定波浪进度，语义 label=「任务执行进度」、value=「进行中」。`WavyProgressIndicator` 支持确定模式（传入 value 即静态波形 + `n%` 语义），但当前通道没有可信的总量字段（`TaskLaneSnapshot.accountIndex/accountCount` 的语义未经核心确认，不猜测），因此应用内暂无确定进度调用点。（2026-12-03）
+- D95（F4/刷新）：保留首页「下拉刷新」唯一入口，按 M3 当前形态配置 `RefreshIndicator`（primary / surfaceContainerHigh / 2.5dp / elevation 0 / 无按钮）；测试断言首页无 `Icons.refresh` 且下拉会触发一次 `dashboardSummary`。任务页的刷新保持不变，不与首页共用入口。（2026-12-03）
+- D96（F4/二级页转场）：用官方 `animations` 3.0.0 的 `SharedAxisTransition`（horizontal，300ms）包成 `AppSharedAxisPageTransitionsBuilder` 注册到 Android 的 `PageTransitionsTheme`。预测性返回**不丢**：Flutter 的跟手预览只由 `PredictiveBackPageTransitionsBuilder` 的私有 observer 提供，这里用**公开 API**（`WidgetsBindingObserver.handleStartBackGesture/handleUpdateBackGestureProgress/handleCancelBackGesture/handleCommitBackGesture` → `PageRoute.handle*`，见 `flutter/lib/src/widgets/binding.dart:1162-1250` 与 `routes.dart:566-600`）写了一个 60 行的转发器，让 route.animation 跟手，从而 SharedAxis 跟手滑动；**未复制 framework 私有代码**。代价：跟手视觉是 SharedAxis 而非 Android 16 的 shared-element 规范（已在 widget 测试覆盖 start/update/cancel/commit）。（2026-12-03）
+- D97（F4/其余动效）：设备增删用 `AnimatedList`（按 id 差分，插入展开/移除收起，250ms）；默认设备切换与选中态用 `CommonCard` 的隐式颜色+连续圆角动画（200ms）；额度/统计数字只在数值变化时播放一次 250ms 过渡（`AmountText`，非数值文案与首次出现不播）；任务状态图标用 200ms 缩放+淡入+底色过渡；骨架屏仍只在 loading 时脉冲，native OkHttp 15s 超时保证错误态替换骨架；二级页/弹窗/菜单等既有动画不变。（2026-12-03）
+- D98（F4/触觉）：新增 `AppHaptics`（selection/lightImpact）；设备启动/停止成功与失败各一次 lightImpact，账号切换一次 selectionClick；通过平台 `HapticFeedback` 发送，系统关闭触觉时由平台忽略，不新增权限，也不额外读系统设置（Flutter 无跨平台查询 API，F3 风险 5）。（2026-12-03）
+- D99（F4/性能取证）：按要求做了 profile 取证：`flutter build apk --profile --dart-define=USE_FAKE_DATA=true`（arm64，安装在 x86_64 模拟器的 native-bridge 上），用 VM Service timeline 的 `Frame` begin/end 取 UI 帧耗时、`PipelineItem` b→e 取 raster 帧耗时、`ext.flutter.profileWidgetBuilds/profileUserWidgetBuilds` 取重建次数（与 DevTools 帧图/重建统计同一数据源，DevTools UI 未在无头环境打开）。结果见 F4 第 5 节；**raster 在模拟器上 p50≈19–21ms，不能代表真机**，真机需另测。3 秒静止首页：0 帧、0 次重建；设备运行中退后台 3 秒：0 帧。（2026-12-03）
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -380,6 +392,8 @@
 - 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。会话 8 删除未声明的 `ConfigActivity` 占位，未新增任何组件。
 - 会话 9 未新增依赖/权限/导出组件。bridge 新增：`SettingsApi.openExactAlarmSettings/openBatteryOptimizationSettings`（B-047）、`BridgePermissions` 通知权限适配（B-048）、`BridgePermissions` 注入 Device/Task/Settings 三个 Impl；Pigeon 契约随之重新生成。删除 Flutter 依赖 `cupertino_icons`（未使用）。`flutter_localizations` 未引入（`material_ui` 已自带 `GlobalMaterialLocalizations`）。
 - **F2 未新增依赖、权限、组件或 bridge 通道**。新增内容仅为 Dart 代码、l10n 文案、`assets/legal/*.md` 三份静态资源（`pubspec.yaml` 的 `assets: - assets/legal/`），以及 Flutter 本地键 `flutter.legal.consent_version` / `flutter.legal.consent_at`（独立新键，不改任何旧 Kotlin 键名与存储文件名）。
+- **F3 新增 1 个 Flutter 依赖**：`animations: 3.0.0`（BSD-3-Clause，flutter/packages 官方；理由与查证见 F3 §4）。未新增权限/组件/bridge 通道。
+- **F4 未新增依赖、权限、组件或 bridge 通道**。新增 Dart 文件仅 `lib/theme/motion.dart`、`lib/theme/app_haptics.dart`、`lib/app/shared_axis_page_transitions.dart`、`lib/widgets/{wavy_progress_indicator,morph_action_button,animated_item_list,animated_status_icon}.dart` 与测试；未改 `pubspec.yaml`/`pubspec.lock`/manifest/Gradle 配置（性能取证时的临时 ABI 修改已还原，`git status` 中无该文件）。
 
 ## 转换的前 10 大风险（按严重程度排序，附缓解）
 
@@ -921,3 +935,153 @@
 - 悬浮底栏的 token 全部在 `app_tokens.dart`（`floatingNav*`），改尺寸/间距只改这里；设计对照在 `docs/design-spec.md` §5。
 - 若要把 `TabFadeThrough` 换回 `PageTransitionSwitcher`，会**重建页面并丢状态**（D86），不要这么做。
 - F 节要求的 profile + DevTools 帧耗时取证仍未做（本会话按你的要求跳过），建议下次与 F5/F6 的性能验证合并做。
+
+
+
+## F4（阶段二）：Material 3 动效体系（按钮形变、波浪进度、刷新指示器、状态过渡）
+
+> 会话性质：只改 Dart UI / token / 测试 / 文档。**未修改任何 CORE 文件**（两个 check 脚本均 OK），
+> 未改 Pigeon 契约，未新增依赖、权限或导出组件。分支 `feature/v2-polish`，tag `f4-done`。
+> 动效 token 的查证与取舍见 D89–D99；本节记录实现、验证、性能取证与遗留风险。
+
+### 1. 查证（先查证再使用，AGENTS §E）
+
+| 能力 | 结论 | 证据 |
+|---|---|---|
+| SDK 的 Material 库 | Flutter 3.50.1 通过官方 `material_ui` 1.12.0 提供 Material 组件；`pubspec.yaml` 已依赖 `^1.1.0`（解析 1.12.0） | `flutter pub deps` / pub cache `material_ui-1.12.0/pubspec.yaml` |
+| M3 Expressive 动效 token | **有**：`generated/motion_defaults_m3e.g.dart`、`Springs`、`MotionScheme`（SDK 标注 “under development”） | `material_ui-1.12.0/lib/src/motion.dart`、`theme_data.dart:204-213` |
+| 形状变形（shape morph） | **有**：`MaterialShapes`（35 个形状）+ `MaterialShapeBorder`（形状间 morph，带 LRU 缓存）；M3E 按钮选中态形状值在 `elevated_button_defaults_m3e.g.dart:247-305`（胶囊 ↔ 12/16dp） | `material_shapes.dart:39-380`、`material_shape_border.dart:28-130`、`button_style.dart:492-515` |
+| 波浪进度 / M3E loading | **没有**：`progress_indicator.dart` 仍只有 Classic 的 determinate/indeterminate，无 wave 参数；flutter/flutter#184945（Linear progress 的 wavy）、#184089（loading indicator）、#168813（M3E 总跟踪）均未落地 | `progress_indicator.dart:428-520`；issue 链接见 D89 |
+| 官方刷新指示器 | `RefreshIndicator` 仍是当前官方形态（圆形进度 + M3 配色/高度），没有 M3E loading 形状；本项目沿用并主题化 | `refresh_indicator.dart:194-250`；https://m3.material.io/components/progress-indicators/overview |
+| pub.dev 第三方波浪实现 | 见 D90：候选均不满足「维护活跃 + 成熟 + 体积小」；28.6 MB 的包直接违反体积规则，其余为 0.x/1.x 单人维护、月下载 <1.3k。按优先级降到自写 CustomPainter | D90 列出的 pub.dev API 数据 |
+
+### 2. 实现（需求 → 落点）
+
+| 需求 | 实现 | 落点 |
+|---|---|---|
+| 动效 token 统一、页面只用 token | `AppMotion`：fast 150 / mid 200 / number 250 / common 300 / page 300 / dialog 404 / skeleton 1600 / morph 300 / wave 1500 / list 250；标准与 emphasized 曲线；`resolve()` 在减少动画时归零；`AppDurations`/`AppCurves` 转发兼容 | `lib/theme/motion.dart`；`lib/theme/app_tokens.dart`（export） |
+| 启动/停止按钮形变 | 胶囊 1000dp ↔ 16dp 连续圆角；300ms emphasized；图标/文案 AnimatedSwitcher 同步；`minimumSize 104×48`、可见文案固定两字 → 宽度不变；进行中加载圈 + 语义「启动中/停止中」 | `lib/widgets/morph_action_button.dart`；`home_device_tile.dart` |
+| 失败/超时回弹并提示 | 失败时运行态不成立 → 形状按同一 300ms 曲线回弹为胶囊；现有 Snackbar 文案不变；超时由 native OkHttp 15s 超时映射为 network 错误 | `home_controller.dart`（未改语义）+ `home_page.dart` 提示路径 |
+| 设备运行中进度 | 设备号下方 8dp 不确定波浪（行高由 48dp 按钮决定，不挤动布局）；native 无进度/ETA，故不显示假进度、不加计时器 | `home_device_tile.dart`；D93 |
+| 任务页进度 | 不确定波浪替换 `LinearProgressIndicator`，Semantics label=「任务执行进度」/value=「进行中」；确定模式已实现但无数据来源 | `task_status_card.dart`；D94 |
+| 波浪只在可见且进行中播放 | 同时要求：`MediaQuery.disableAnimations == false` + `TickerMode.enabled` + 所在 `ModalRoute.isCurrent` + `AppLifecycleState.resumed`；否则停 Ticker，画静态波形（不确定模式停在 35%） | `wavy_progress_indicator.dart` |
+| 下拉刷新单一入口 | 首页唯一入口仍是 `RefreshIndicator`；M3 配色（primary / surfaceContainerHigh）、2.5dp、elevation 0；页面无刷新按钮 | `home_page.dart` |
+| 二级页 SharedAxis（≤300ms） | 官方 `SharedAxisTransition`（horizontal）+ 自写 `AppSharedAxisPageTransitionsBuilder`（300ms）；预测性返回用公开 API 的 back-gesture 转发器保留跟手 | `lib/app/shared_axis_page_transitions.dart`；`app_theme.dart` |
+| 设备增删 | 按 id 差分的 `AnimatedList`（插入展开 / 移除收起，250ms）；内容就地更新不重播 | `lib/widgets/animated_item_list.dart`；`home_device_section.dart` |
+| 默认设备切换 | `CommonCard` 颜色 + 连续圆角隐式动画 200ms；勾选标记保留 | `lib/widgets/common_card.dart` |
+| 额度/统计数值 | 只有数值变化且可解析为数字时播放一次 250ms 过渡；首次出现、相同值、`--`/带千分位等非纯数值不播；减少动画时立即 | `lib/widgets/amount_text.dart` |
+| 成功/失败状态 | 任务状态图标 200ms 缩放+淡入 + 底色过渡，尺寸不变 | `lib/widgets/animated_status_icon.dart`；`task_status_card.dart` |
+| 骨架 shimmer | 保持 1600ms 脉冲，仅在 loading；错误/超时后组件被替换 → controller dispose；新增「超时后 0 帧」测试 | `loading_skeleton.dart`（未改）；`home_page_test.dart` |
+| 触觉 | `AppHaptics.success/failure`（lightImpact：启动/停止成功与失败）、`selection`（账号切换，沿用底栏的 selectionClick）；系统关闭触觉由平台忽略 | `lib/theme/app_haptics.dart`；`home_page.dart`；`me_page.dart` |
+
+### 3. 验证（本机实测，2026-12-03）
+
+| 命令 | 结果 |
+|---|---|
+| `cd flutter_app && flutter pub get` | OK（无新增依赖；lock 只解析既有 `animations 3.0.0`） |
+| `flutter analyze` | **No issues found!** |
+| `flutter test` | **346 通过**（基线 325 + 新增 21；其中 3 条既有测试因实现变化更新断言） |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（96 tasks；8 executed，其余 up-to-date） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（33.2s；产物 `build/app/outputs/flutter-apk/app-debug.apk`） |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE 文件一致；4 个仅 Intent/颜色差异） |
+| `bash flutter_app/tool/check_core_vs_tag.sh` | **OK**（与 pre-flutter 的差异仅 3 个基线文件） |
+| `git check-ignore -v secrets.properties` / `git log --all -- secrets.properties` | 有输出（`.gitignore:37`）/ 为空 |
+
+新增/更新的测试：
+
+| 文件 | 覆盖 |
+|---|---|
+| `test/features/home/device_control_motion_test.dart`（7） | idle→running→idle 形状 1000→16→1000 与中间态；形变前后按钮矩形不变、第二台设备不位移；失败回弹+提示；形变进行中仍可点、停止 pending 防重复；按钮语义（启动/停止 + tap 动作）；启动成功 lightImpact；减少动画时立即到位且 0 持续帧 |
+| `test/widgets/wavy_progress_indicator_test.dart`（4） | 确定模式静态 + 语义百分比；不确定模式启停与 TickerMode 恢复；减少动画 0 Ticker；被二级页覆盖后停止、返回恢复 |
+| `test/widgets/animated_amount_text_test.dart`（3） | 变化只播一次、首次/相同值不播；非数值直接替换；减少动画立即 |
+| `test/widgets/animated_item_list_test.dart`（2） | 插入/移除动画与就地更新；减少动画立即完成 |
+| `test/app/shared_axis_page_transitions_test.dart`（3） | builder 类型/时长 ≤300ms；进入页使用 SharedAxis；预测性返回 start/update/cancel/commit 跟手与回位 |
+| `test/features/home/home_page_test.dart`（+2） | 超时后骨架停止、错误可重试且 0 残留帧；下拉刷新唯一入口并触发一次刷新 |
+| `test/features/tasks/tasks_page_test.dart`（改 1） | 运行中显示 `WavyProgressIndicator`（不再是 Linear） |
+| `test/app/floating_nav_bar_test.dart`（改 1） | 设备列表改为嵌套 AnimatedList 后，外层 Scrollable 的取法 |
+
+### 4. 性能与省电（profile + VM Service，2026-12-03）
+
+**方法**：`flutter build apk --profile --dart-define=USE_FAKE_DATA=true`（arm64；模拟器为 x86_64 + native-bridge）；
+`flutter run --use-application-binary` 启动后用 VM Service：
+`setVMTimelineFlags(["Dart","Embedder","GC"])`，`Frame`（cat=Dart）begin/end 取 UI 帧耗时，
+`PipelineItem`（cat=Embedder）b→e 取 raster 帧耗时，
+`ext.flutter.profileWidgetBuilds` + `ext.flutter.profileUserWidgetBuilds` 取重建次数（与 DevTools 帧图 / Rebuild Stats 同源）。
+两轮采集：帧耗时轮（关闭 build profiling，避免插桩开销）、重建轮（开启）。脚本在 `%TEMP%\f4perf`，未进仓库。
+真机数据仍缺（见手动清单 91）；**模拟器 raster 只能作相对参考**。
+
+| 场景 | 帧数 | UI p50 / p90 / max | raster p50 / p90 / max | 用户组件重建（B 事件） |
+|---|---|---|---|---|
+| 首页静止 3s | **0** | — | — | **0**（0 帧 0 重建） |
+| 首页滚动 5 次 | 201 | 3.00 / 3.98 / 19.65 ms | 19.38 / 20.94 / 28.36 ms | HomePage 1、HomeDeviceTile 2、MorphActionButton 2、额度/统计卡各 1 |
+| 首页下拉刷新 | 40 | 3.39 / 4.60 / 10.84 ms | 19.73 / 21.42 / 29.65 ms | HomePage 1、设备卡 2、按钮 2 |
+| 设备启动（形变+运行波浪 2.6s） | 174 | 2.73 / 4.22 / 49.29 ms | 19.39 / 21.08 / 53.47 ms | HomePage 1、设备区 1、设备卡 2、Morph 2、**Wavy 1**；波浪每帧只重建 CustomPaint（AnimatedBuilder 180） |
+| 页签往返（首页→任务→我的→首页） | 61 | 2.88 / 7.32 / 99.98 ms | 20.30 / 50.13 / 102.35 ms | TasksPage 4、TaskStatusCard 4、TaskAccountRecordCard 12、HomePage 3（TickerMode 切换 + 首次渲染） |
+| 任务页滚动 | 121 | 2.77 / 3.47 / 5.10 ms | 19.25 / 20.76 / 22.18 ms | 0 页面级重建 |
+| 任务运行中（波浪 2.6s） | 119 | 2.68 / 4.51 / 44.76 ms | 19.30 / 20.81 / 60.65 ms | TasksPage 3、TaskStatusCard 3、**Wavy 2**、记录卡 7 |
+| 进入额度详情（首次 push） | 13 | 1.85 / 40.12 / 85.91 ms | 20.68 / 64.88 / 89.49 ms | QuotaPage 2（其余为转场框架） |
+| 我的页滚动 | 82 | 2.68 / 3.50 / 5.62 ms | 19.30 / 20.87 / 21.61 ms | 0 页面级重建 |
+| 设备运行中退后台 3s | **0** | — | — | — |
+
+结论：
+- UI 线程全部场景 p90 ≤ 7.4ms（除首次 push 的一次性 shader/glyph 抖动与页签首发），远低于 16.7ms 预算。
+- **模拟器 raster p50≈19–21ms，超过 16.7ms**；即使静止后滚动也如此，说明瓶颈在模拟器 GLES/native-bridge，而非动画逻辑；页签/首次 push 的 50–102ms raster 峰值是首次绘制（shader 编译/字形图集）的一次性开销。真机必须复测（手动清单 91）。
+- 首页/任务/我的在滚动时**不重建页面级组件**；运行中只有波浪 `CustomPaint` 每帧重建，且包在 `RepaintBoundary` 内。
+- 静止首页 3 秒 **0 帧 0 重建**；设备运行中退后台 3 秒 **0 帧** —— 满足 AGENTS §F。
+
+**AnimationController 清单（证明停止/释放）**
+
+| 组件 | 控制器 | 运行时机 | 停止/释放 |
+|---|---|---|---|
+| `TabFadeThrough` | 显式 `AnimationController`（F3） | 仅页签切换的 300ms | `dispose()`；减少动画时 0ms；结束无 Ticker |
+| `LoadingSkeleton` | 显式 `AnimationController.repeat`（F3/会话 3） | 仅加载骨架在树上时 | `dispose()`；`disableAnimations` 时 stop + 静态；隐藏页 TickerMode 静音 |
+| `WavyProgressIndicator` | 显式 `AnimationController.repeat`（新） | 不确定 + 系统允许动画 + TickerMode + 路由可见 + 前台 | `_applyMotion` 停止；`dispose()`；post-frame 回调带 `mounted` 守卫；测试断言隐藏/后台/减少动画时 0 Ticker |
+| `AmountText` | 显式 `AnimationController`（新） | 数值变化后 250ms 单次 | `dispose()`；减少动画/相同值直接置 1；不可解析不启动 |
+| `MorphActionButton` | `TweenAnimationBuilder` 内部 | 目标形状变化后 300ms | 框架在 widget 更新/销毁时释放；减少动画 0ms |
+| `AnimatedStatusIcon` | `AnimatedSwitcher`/`AnimatedContainer` 内部 | 图标/底色变化 200ms | 框架释放；尺寸固定 |
+| `CommonCard` | `AnimatedContainer` 内部 | 选中/禁用颜色变化 200ms | 框架释放；减少动画 0ms |
+| `AnimatedItemList` | `AnimatedList` 内部 | 插入/移除 250ms | 框架释放；减少动画 0ms |
+| `MaterialApp` | `AnimatedTheme` 内部 | 主题切换 200ms | 框架释放；静态页不跑 |
+| `RefreshIndicator` | 内部 | 仅下拉/刷新期间 | 框架释放；首页唯一入口 |
+| `NavigationBar` | 内部指示器 | 仅选中变化 200ms | 框架释放；静止不跑 |
+
+### 5. 风险与已知问题
+
+1. **模拟器 raster 超标**：p50 19–21ms（>16.7ms），无法据此判断真机流畅度；需按手动清单 91 在真机 profile + DevTools 复测。
+2. **预测性返回的视觉与 Android 16 规范不同**：本实现让 SharedAxis 跟手滑动（可取消、可提交，widget 测试已覆盖），而非 shared-element/scale 规范。功能不丢，但外观与系统默认不同；需 Android 14+ 真机确认手感。
+3. **波浪是 M3E 的工程近似**：不确定段为 32% 宽波形平移（1500ms/周期），波幅/波长按 8dp 高、40dp 波长取值；确定模式静态。规格允许调 token，若视觉验收要求更接近 Compose，只需改 painter/token。
+4. **确定进度无处可用**：bridge 没有可信总量（lane 的 `accountIndex/accountCount` 语义未核实，按规则不猜），因此应用内只有不确定模式；后续若核心补字段，给 `WavyProgressIndicator(value:)` 传值即可（会自动静态）。
+5. **设备运行无计时**：故意不加每秒定时器（AGENTS §F）；用户看不到「已运行多久」，只有波浪与「接水中」。
+6. **页签切换会重建任务页组件**（4 次/趟）：来自 `TasksPage.isActive`/TickerMode 与运行记录分组；可在 F5/F6 若发现卡顿再优化，但不要在 build 里加网络/排序。
+7. **`AnimatedList` 嵌 `ListView`（shrinkWrap）**：设备数量少时无问题；若未来设备列表很长，应换成 `SliverAnimatedList`。
+8. **数字过渡的格式边界**：`AmountText` 只对「前缀 + 纯数字 + 后缀」做过渡；带千分位、百分号混排等字符串会直接替换（当前 native 格式化不含千分位）。
+9. **触觉无系统开关查询**：依赖平台忽略；无声明的“触觉设置”读法。
+10. **测量脚本与截图未入库**：性能脚本在 `%TEMP%`（可复现步骤见 §4），仓库只保留结论；如需要可后续把脚本整理进 `tool/`。
+
+### 6. 你需要手动验证的清单（真机，F4 新增）
+
+78. **启动形变**：首页点设备「启动」→ 按钮在大约 0.3 秒内从胶囊变成 16dp 圆角、图标变停止、文字变「停止」；同一行设备号与卡片高度不跳、按钮左右边缘不移动；第二台设备按钮不受影响。
+79. **停止回弹**：运行中点「停止」→ 形状回到胶囊；若原生拒绝/超时 → 形状回弹、弹出错误 Snackbar，按钮不卡在运行态。
+80. **运行中波浪**：设备运行中，设备号下方出现细波浪进度；约 1.5 秒一个周期；停止后立即消失；卡片高度与按钮位置不变。
+81. **任务页波浪**：任务运行中，状态卡出现波浪进度；切到别的页签/返回桌面/锁屏 → 动画停止（不耗电），回来后继续；任务结束后消失。
+82. **刷新入口**：首页只有下拉刷新，没有任何刷新按钮/图标；下拉出现 M3 圆形指示器（主题色），松手刷新额度/统计/设备；失败时保留旧数据并提示。
+83. **减少动画**：设置 → 无障碍 → 移除动画；再走 78–82：形状立即切换（无过渡）、波浪变静帧、页签与二级页转场立即完成、骨架屏静止。
+84. **前后台**：设备运行中按 Home 退后台 → 通知栏仍显示前台服务（原生），但界面不再出帧；回前台波浪继续、数据刷新。
+85. **预测性返回（Android 14+，开发者选项开启预测性返回动画）**：从额度详情/消费记录/添加设备页左侧边缘右滑 → 页面跟手横移、可取消回位、松手返回；不出现黑屏/闪白/双动画。
+86. **二级页进入**：点额度卡/统计卡/添加设备 → 新页从右侧轻微滑入并淡入（SharedAxis，≤300ms），无缩放弹跳。
+87. **数字过渡**：下拉刷新后额度/今日/本月/本年数字变化时有一次约 0.25 秒的滚动式过渡；数字没变时不播放；首次进入不播放；`--` 不播放。
+88. **设备增删与默认切换**：删除设备 → 卡片收起、Snackbar 可撤销；撤销/添加 → 卡片展开；点「设为默认」→ 卡片底色/勾选标记平滑过渡，不超过 0.2 秒。
+89. **触觉**：启动成功、启动失败、切换账号各震动一次（轻）；关闭系统「触觉反馈」后不再震；切页签仍有 selectionClick。
+90. **主题与字体**：浅色/深色/纯黑/动态取色下按钮、波浪、刷新指示器对比度正常；字体 200% 时设备按钮两字不截断、不溢出，形变前后尺寸不变；窄屏/宽屏不破版。
+91. **真机性能**：真机 `flutter build apk --profile` 后用 DevTools Performance 录制首页滚动、下拉刷新、设备启动、任务运行、二级页进入各 3 次，确认 UI/Raster 帧耗时 p90 < 16.7ms；若 Raster 偏高，记录设备型号与是否 Impeller。
+
+### 7. 下一会话需知
+
+- 任何新动效一律走 `AppMotion`（时长/曲线/`resolve`），不要写死 `Duration`/`Curve`；页面测试可引用 `AppMotion.morph` 等 token 断言。
+- 需要“长时间运行”的进度条用 `WavyProgressIndicator`，它自己会在 TickerMode/路由覆盖/后台/减少动画时停 Ticker；不要再直接 `repeat()` 一个 Controller。
+- 设备按钮的布局契约：可见文案固定两字（启动/停止），`minimumSize 104×48`；加长文案会破坏「形变不挤动布局」。
+- 二级页转场由 `AppTheme.pageTransitionsTheme` 统一注入；不要再单独给某个 `MaterialPageRoute` 设 `PredictiveBackPageTransitionsBuilder`（会绕过 SharedAxis 或造成双动画）。
+- 设备列表用 `AnimatedItemList`（不重建整页）；若改成长列表请换 `SliverAnimatedList` 并保留 id 差分。
+- 性能取证方法在 §4；模拟器 raster 不可当真机结论，真机复测后把数据补进本节。
+- 若后续接入确定进度（任务/接水有总量），给 `WavyProgressIndicator(value: 0..1, semanticsValue: 'n%')`；不要自己画。
+

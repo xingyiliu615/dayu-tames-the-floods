@@ -13,6 +13,7 @@ import 'package:water_widget/features/tasks/widgets/task_risk_dialog.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/l10n/strings_tasks.dart';
 import 'package:water_widget/theme/app_theme.dart';
+import 'package:water_widget/widgets/widgets.dart';
 
 import '../../support/scripted_task_repository.dart';
 
@@ -61,7 +62,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text(TasksStrings.runningSubtitle), findsWidgets);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    // F4：不确定进度用 M3 波浪进度指示器（不再是 LinearProgressIndicator）。
+    expect(find.byType(WavyProgressIndicator), findsOneWidget);
     expect(find.text('每日签到'), findsOneWidget);
     expect(find.text(TasksStrings.rateLimitHint), findsOneWidget);
 

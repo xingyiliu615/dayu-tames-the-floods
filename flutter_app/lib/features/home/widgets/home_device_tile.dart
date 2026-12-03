@@ -152,39 +152,44 @@ class HomeDeviceTile extends StatelessWidget {
             children: [
               Expanded(
                 child: ExcludeSemantics(
-                  child: Text(
-                    device.id,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                  // 运行中在设备号下方显示波浪进度（M3 Expressive）；行高由右侧
+                  // 48dp 按钮决定，进度出现/消失不会挤动按钮（AGENTS §G）。
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        device.id,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (running) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        WavyProgressIndicator(
+                          color: scheme.primary,
+                          trackColor: scheme.surfaceContainerHighest,
+                          height: AppSpacing.sm,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              FilledButton(
+              MorphActionButton(
+                morphed: running,
+                busy: busy,
+                busyLabel: stopping
+                    ? AppStrings.deviceStopping
+                    : AppStrings.deviceStarting,
+                idleLabel: AppStrings.deviceStart,
+                morphedLabel: AppStrings.deviceStop,
+                idleIcon: Icons.play_arrow_rounded,
+                morphedIcon: Icons.stop_rounded,
                 onPressed: busy ? null : (running ? onStop : onStart),
-                child: busy
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const SizedBox(
-                            width: AppSizes.iconSm,
-                            height: AppSizes.iconSm,
-                            child: CircularProgressIndicator(
-                              strokeWidth: AppSizes.progressStroke,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            stopping
-                                ? AppStrings.deviceStopping
-                                : AppStrings.deviceStarting,
-                          ),
-                        ],
-                      )
-                    : Text(
-                        running ? AppStrings.deviceStop : AppStrings.deviceStart,
-                      ),
               ),
             ],
           ),

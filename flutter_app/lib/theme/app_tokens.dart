@@ -3,6 +3,10 @@
 // and its prism_ui design system. See NOTICE.
 import 'package:material_ui/material_ui.dart';
 
+// F4：动效时长/曲线统一在 lib/theme/motion.dart，这里只做转发导出，保证
+// 既有 `import 'app_tokens.dart'` 的页面不用改 import 就能拿到 AppDurations/AppCurves。
+export 'package:water_widget/theme/motion.dart';
+
 /// 间距刻度：4dp 网格（FlClash `prism_ui/lib/metrics.dart`）。
 abstract final class AppSpacing {
   static const double none = 0;
@@ -165,29 +169,8 @@ abstract final class AppShape {
       RoundedSuperellipseBorder(borderRadius: radius);
 }
 
-/// 动效时长（FlClash `metrics.dart` / `motion.dart`）。
-abstract final class AppDurations {
-  static const Duration instant = Duration.zero;
-  static const Duration fast = Duration(milliseconds: 150);
-  static const Duration mid = Duration(milliseconds: 200);
-  static const Duration tab = Duration(milliseconds: 220);
-
-  /// 同级目的地（底部导航）的 FadeThrough 转场：M3 推荐 300ms，不超出预算。
-  static const Duration page = Duration(milliseconds: 300);
-  static const Duration common = Duration(milliseconds: 300);
-  static const Duration dialog = Duration(milliseconds: 404);
-  static const Duration skeleton = Duration(milliseconds: 1600);
-}
-
-/// MD3 标准曲线 + 本文档使用的单条曲线。
-abstract final class AppCurves {
-  static const Curve standard = Cubic(0.2, 0, 0, 1);
-  static const Curve emphasizedDecelerate = Cubic(0.05, 0.7, 0.1, 1);
-  static const Curve emphasizedAccelerate = Cubic(0.3, 0, 0.8, 0.15);
-  static const Curve easeOutCubic = Curves.easeOutCubic;
-  static const Curve easeInOut = Curves.easeInOut;
-  static const Curve overshoot = Curves.easeOutBack;
-}
+// 动效时长/曲线见 lib/theme/motion.dart（F4）：AppMotion + AppDurations/AppCurves
+// 兼容别名。页面只能使用 token，不得写死时长或曲线。
 
 /// 透明度 token（FlClash 状态层/分隔线/遮罩）。
 abstract final class AppOpacity {

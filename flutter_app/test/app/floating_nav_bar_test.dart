@@ -184,10 +184,14 @@ void main() {
     expect(scaffold.extendBody, isTrue);
 
     // 滚到底：列表内容下沿（扣除底部内边距）停在悬浮底栏上沿之上。
-    final scrollFinder = find.descendant(
-      of: find.byType(HomePage),
-      matching: find.byType(Scrollable),
-    );
+    // F4：设备列表改成嵌套的 AnimatedList 后，页面内会有多个 Scrollable；
+    // 外层（页面 ListView）的 Scrollable 在遍历顺序里排第一。
+    final scrollFinder = find
+        .descendant(
+          of: find.byType(HomePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
     final position = tester.state<ScrollableState>(scrollFinder).position;
     expect(position.maxScrollExtent, greaterThan(0));
     position.jumpTo(position.maxScrollExtent);

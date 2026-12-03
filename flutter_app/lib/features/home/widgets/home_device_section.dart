@@ -80,18 +80,22 @@ class HomeDeviceSection extends StatelessWidget {
                   message: AppStrings.devicesEmptyMessage,
                 )
               else
-                for (var index = 0; index < devices.length; index++) ...[
-                  if (index > 0) const SizedBox(height: AppSpacing.md),
-                  HomeDeviceTile(
-                    device: devices[index],
+                // F4：设备增删用 AnimatedList（插入展开、移除收起），
+                // 默认设备切换由 CommonCard 的隐式颜色/形状动画表达。
+                AnimatedItemList<DeviceInfo>(
+                  items: devices,
+                  idOf: (device) => device.id,
+                  spacing: AppSpacing.md,
+                  itemBuilder: (context, device, animation) => HomeDeviceTile(
+                    device: device,
                     state: state,
-                    onStart: () => onStart(devices[index]),
-                    onStop: () => onStop(devices[index]),
-                    onSetDefault: () => onSetDefault(devices[index]),
-                    onRename: () => onRename(devices[index]),
-                    onDelete: () => onDelete(devices[index]),
+                    onStart: () => onStart(device),
+                    onStop: () => onStop(device),
+                    onSetDefault: () => onSetDefault(device),
+                    onRename: () => onRename(device),
+                    onDelete: () => onDelete(device),
                   ),
-                ],
+                ),
             ],
           ),
         ),

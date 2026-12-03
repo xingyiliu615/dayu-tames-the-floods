@@ -96,3 +96,32 @@
 | 触觉 | `HapticFeedback.selectionClick` | 无 | `AppShell._select` |
 | 模糊 | **禁止**（`BackdropFilter` 会持续合成耗电） | 无 | 测试断言 `find.byType(BackdropFilter)` 为 0 |
 
+## 6. 动效（F4）：按钮形变、波浪进度、刷新与状态过渡
+
+> 查证与取舍见 `docs/PROGRESS.md` D89–D99；规则见 AGENTS §F/G。
+> token 全部在 `flutter_app/lib/theme/motion.dart`（`AppMotion`），页面不得写死时长/曲线。
+> 本节的形状/曲线来自 Flutter SDK `material_ui` 1.12.0 的 M3 Expressive 默认值（BSD-3-Clause）；
+> **未复制任何第三方动效代码**，波浪为按 M3 规格自写。
+
+| 项目 | 取值 / 实现 | 落点 |
+|---|---|---|
+| 时长 token | `fast` 150、`mid` 200、`number` 250、`common` 300、`page` 300、`dialog` 404、`skeleton` 1600、`morph` 300、`wave` 1500、`list` 250（ms） | `motion.dart` |
+| 曲线 | `standard` = `Cubic(0.2,0,0,1)`；`emphasized` = `Cubic(0.05,0.7,0.1,1)`（M3 emphasized decelerate）；`emphasizedAccelerate` = `Cubic(0.3,0,0.8,0.15)` | 同上 |
+| 减少动画 | `AppMotion.resolve(context, d)` → `disableAnimations` 时 0；`AppMotion.enabled` 另要求 TickerMode 开启；所有新组件都走这两个入口 | 同上 |
+| 启动/停止按钮形变 | 胶囊 **1000dp** ↔ 运行中 **16dp** 连续圆角（M3E 中等按钮选中态值），**300ms emphasized**；图标/文案 AnimatedSwitcher 150–200ms；可见文案固定两字、`minimumSize 104×48`，宽度不变 | `lib/widgets/morph_action_button.dart` |
+| 按钮进行中 | 图标位换 18dp 加载圈（文案不变），语义标签「启动中/停止中」；`onPressed` 只在 pending 时为 null（防重复点击不变） | 同上 + `home_device_tile.dart` |
+| 波浪进度 | 自写 CustomPainter：线宽 2.5dp、高 8dp、波长 40dp、末端停止点；确定模式静态，不确定模式 32% 波形以 1500ms 周期平移；两端振幅收 0 | `lib/widgets/wavy_progress_indicator.dart` |
+| 波浪省电 | 仅在「不确定 + 无减少动画 + TickerMode 开启 + 所在路由 current + 前台」时 repeat；否则停 Ticker、画 35% 处静帧；`RepaintBoundary` 包裹 | 同上 |
+| 波浪语义 | `Semantics(label:, value:)`：确定模式 `n%`，不确定模式由调用方给「进行中」；视觉子节点 ExcludeSemantics | 同上 |
+| 任务页进度 | 不确定波浪（label「任务执行进度」/value「进行中」），替换原 LinearProgressIndicator | `task_status_card.dart` |
+| 设备运行进度 | 设备号下方 8dp 不确定波浪；行高由 48dp 按钮决定，不挤动按钮；不加计时器 | `home_device_tile.dart` |
+| 下拉刷新 | M3 当前形态 `RefreshIndicator`：primary / surfaceContainerHigh、stroke 2.5、elevation 0；首页唯一刷新入口 | `home_page.dart` |
+| 二级页转场 | 官方 `SharedAxisTransition`（horizontal）300ms；`AppSharedAxisPageTransitionsBuilder` + 公开 API back-gesture 转发器保留预测性返回跟手 | `lib/app/shared_axis_page_transitions.dart`、`app_theme.dart` |
+| 设备增删 | `AnimatedList` 按 id 差分：插入 SizeTransition+Fade 250ms、移除收起；内容变化就地更新 | `lib/widgets/animated_item_list.dart` |
+| 默认设备切换 | `CommonCard` 的 AnimatedContainer：底色 + 连续圆角 200ms emphasized；勾选/图钉保留 | `common_card.dart` |
+| 数字过渡 | 只在数值变化且可解析时播放一次 250ms；首次/相同/非纯数字不播；tabular figures 不变 | `amount_text.dart` |
+| 状态图标 | AnimatedSwitcher 缩放 0.85→1 + 淡入 + 底色 AnimatedContainer，200ms；尺寸固定 | `animated_status_icon.dart` |
+| 触觉 | success/failure = `lightImpact`；选择 = `selectionClick`；系统关闭时由平台忽略 | `lib/theme/app_haptics.dart` |
+| 性能预算 | UI p90 ≤ 7.4ms（模拟器实测）；静止首页 0 帧/0 重建；运行中只有波浪每帧重绘；raster 真机待测 | `docs/PROGRESS.md` F4 §4 |
+
+

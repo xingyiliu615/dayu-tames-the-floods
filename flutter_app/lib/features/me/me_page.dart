@@ -1,4 +1,6 @@
 // 我的：当前账号卡 + 账号管理（唯一切换入口）+ 设置分组。
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +21,7 @@ import 'package:water_widget/features/me/widgets/me_settings_section.dart';
 import 'package:water_widget/features/me/widgets/me_skeleton.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/l10n/strings_me.dart';
+import 'package:water_widget/theme/app_haptics.dart';
 import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/widgets/widgets.dart';
 
@@ -222,6 +225,10 @@ class _MePageState extends ConsumerState<MePage> {
     final result =
         await ref.read(meControllerProvider.notifier).switchAccount(account);
     if (!mounted) return;
+    // F4：切换账号成功的轻触觉；失败不震动（错误提示已足够明确）。
+    if (!result.isError && result.message.isNotEmpty) {
+      unawaited(AppHaptics.selection());
+    }
     _show(result);
   }
 

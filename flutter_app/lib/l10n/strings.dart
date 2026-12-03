@@ -8,6 +8,9 @@ abstract final class AppStrings {
   static const String close = '关闭';
   static const String loading = '加载中';
   static const String retry = '重试';
+
+  /// 不确定进度（波浪进度条）的语义值。
+  static const String progressIndeterminate = '进行中';
   static const String undo = '撤销';
   static const String save = '保存';
 
