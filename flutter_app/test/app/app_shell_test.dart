@@ -23,6 +23,21 @@ import 'package:water_widget/theme/app_theme.dart';
 
 import '../support/fake_native_entry_source.dart';
 
+/// 点按悬浮底栏的目的地：取该目的地在底栏中的 1/3 区域中心。
+/// 图标/文字被 `IgnorePointer` 包住（只负责显示），直接点它们不会命中点击目标。
+Future<void> _tapNav(WidgetTester tester, String label) async {
+  final bar = tester.getRect(find.byType(NavigationBar));
+  final index = switch (label) {
+    AppStrings.navHome => 0,
+    AppStrings.navTasks => 1,
+    _ => 2,
+  };
+  final cellWidth = bar.width / 3;
+  await tester.tapAt(
+    Offset(bar.left + cellWidth * (index + 0.5), bar.center.dy),
+  );
+}
+
 void main() {
   testWidgets('窄屏使用 NavigationBar 并切换三个页面', (tester) async {
     _setSize(tester, const Size(400, 900));
@@ -32,11 +47,11 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
 
-    await tester.tap(find.text(AppStrings.navTasks));
+    await _tapNav(tester, AppStrings.navTasks);
     await tester.pumpAndSettle();
     expect(find.text(TasksStrings.statusTitle), findsOneWidget);
 
-    await tester.tap(find.text(AppStrings.navMe));
+    await _tapNav(tester, AppStrings.navMe);
     await tester.pumpAndSettle();
     expect(find.text('默认账户'), findsWidgets);
     expect(find.text('138****8000'), findsWidgets);
@@ -60,7 +75,7 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pump();
 
-    await tester.tap(find.text(AppStrings.navTasks));
+    await _tapNav(tester, AppStrings.navTasks);
     await tester.pumpAndSettle();
     expect(find.text(TasksStrings.statusTitle), findsOneWidget);
 
@@ -131,7 +146,7 @@ void main() {
     await tester.pumpWidget(_app(nativeEntries: entries));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(AppStrings.navMe));
+    await _tapNav(tester, AppStrings.navMe);
     await tester.pumpAndSettle();
 
     final entry = NativeEntry.fromMap({'route': 'not-a-page'});

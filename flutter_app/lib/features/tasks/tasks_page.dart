@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:water_widget/app/nav_bar_scope.dart';
 import 'package:water_widget/features/tasks/tasks_controller.dart';
 import 'package:water_widget/features/tasks/tasks_state.dart';
 import 'package:water_widget/features/tasks/widgets/task_record_card.dart';
@@ -140,9 +141,10 @@ class _TasksPageState extends ConsumerState<TasksPage>
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(
+      // F3：底部内边距随悬浮底栏变化，最后一项不会被底栏遮挡。
+      padding: EdgeInsets.only(
         top: AppSpacing.sm,
-        bottom: AppSpacing.xxl,
+        bottom: NavBarScope.scrollBottomOf(context),
       ),
       children: [
         if (state.hasRefreshError) ...[
@@ -233,7 +235,12 @@ class _TasksPageState extends ConsumerState<TasksPage>
   Widget _statusScroll(Widget child) {
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [SliverFillRemaining(hasScrollBody: false, child: child)],
+      slivers: [
+        SliverPadding(
+          padding: NavBarScope.scrollPaddingOf(context),
+          sliver: SliverFillRemaining(hasScrollBody: false, child: child),
+        ),
+      ],
     );
   }
 

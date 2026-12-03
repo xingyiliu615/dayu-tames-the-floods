@@ -2,6 +2,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:water_widget/app/nav_bar_scope.dart';
 import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/features/login/login_page.dart';
 import 'package:water_widget/features/me/appearance_page.dart';
@@ -75,7 +76,12 @@ class _MePageState extends ConsumerState<MePage> {
   Widget _statusScroll(Widget child) {
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [SliverFillRemaining(hasScrollBody: false, child: child)],
+      slivers: [
+        SliverPadding(
+          padding: NavBarScope.scrollPaddingOf(context),
+          sliver: SliverFillRemaining(hasScrollBody: false, child: child),
+        ),
+      ],
     );
   }
 
@@ -86,9 +92,10 @@ class _MePageState extends ConsumerState<MePage> {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(
+      // F3：底部内边距随悬浮底栏变化，最后一项不会被底栏遮挡。
+      padding: EdgeInsets.only(
         top: AppSpacing.sm,
-        bottom: AppSpacing.xxl,
+        bottom: NavBarScope.scrollBottomOf(context),
       ),
       children: [
         if (state.hasRefreshError) ...[

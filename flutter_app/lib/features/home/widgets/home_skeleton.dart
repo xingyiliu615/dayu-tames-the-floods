@@ -1,6 +1,7 @@
 // 首页加载骨架：与真实布局同构，减少动画时静止（LoadingSkeleton 已处理）。
 import 'package:material_ui/material_ui.dart';
 
+import 'package:water_widget/app/nav_bar_scope.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/widgets/widgets.dart';
@@ -14,9 +15,10 @@ class HomeSkeleton extends StatelessWidget {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(
+      // F3：与真实列表一致，底部给悬浮底栏留出内边距。
+      padding: EdgeInsets.only(
         top: AppSpacing.sm,
-        bottom: AppSpacing.xxl,
+        bottom: NavBarScope.scrollBottomOf(context),
       ),
       children: [
         Semantics(

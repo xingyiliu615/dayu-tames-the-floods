@@ -40,6 +40,8 @@ dependencies:
   dynamic_color: ^2.1.0
   # 主题设置持久化（独立键，不改旧 Kotlin appearance_settings）。
   shared_preferences: ^2.5.6
+  # M3 转场（F3）：flutter/packages 官方仓库的 FadeThroughTransition（同级目的地推荐）。
+  animations: ^3.0.0
 
 dev_dependencies:
   flutter_test:

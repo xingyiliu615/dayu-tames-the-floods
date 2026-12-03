@@ -1,6 +1,7 @@
 // 我的页骨架屏：当前账号卡 + 两个账号卡 + 设置分组。
 import 'package:material_ui/material_ui.dart';
 
+import 'package:water_widget/app/nav_bar_scope.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/widgets/widgets.dart';
@@ -16,9 +17,9 @@ class MeSkeleton extends StatelessWidget {
       child: ExcludeSemantics(
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(
+          padding: EdgeInsets.only(
             top: AppSpacing.lg,
-            bottom: AppSpacing.xxl,
+            bottom: NavBarScope.scrollBottomOf(context),
           ),
           children: [
             _card(width, height: 112, lines: const [180, 120, 220]),

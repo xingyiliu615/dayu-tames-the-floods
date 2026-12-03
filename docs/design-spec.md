@@ -71,3 +71,28 @@
 | 应用图标 | Adaptive Icon（`mipmap-anydpi-v33`：背景色 + 白水滴前景 + `monochrome` themed 层），manifest `icon/roundIcon` 指向 `@mipmap/ic_launcher` | `res/mipmap-anydpi-v33/ic_launcher.xml`、`drawable/ic_launcher_foreground.xml`、`ic_launcher_monochrome.xml` |
 | 对比度核对 | 静态浅色文字/卡片 ≥7:1、深色 ≥11:1；动态 accent1_600 按钮 + accent1_10 文字 ≈6.5:1；状态文字 ≥4.5:1 | 本会话按 SDK 内置色值计算并在模拟器核对 |
 
+## 5. 导航（F3）：悬浮底栏与页签转场
+
+> 视觉与交互参考 PiliPlus `lib/common/widgets/floating_navigation_bar.dart`（GPL-3.0，
+> commit `217fb54f51f6764176319bbdedab2a7522d75401`），**未复制其代码**；理由与只读文件清单见
+> `docs/THIRD_PARTY_REUSE.md`。落点：`flutter_app/lib/widgets/floating_nav_bar.dart`、
+> `lib/app/nav_bar_scope.dart`、`lib/app/tab_fade_through.dart`。
+
+| 项目 | 取值 | PiliPlus 对应 | 本项目落点 |
+|---|---|---|---|
+| 栏体圆角 | **28dp 连续圆角**（`RoundedSuperellipseBorder`） | 栏高一半 = 32dp 全圆角 | `AppCorner.floatingNav` / `AppShape.floatingNav` |
+| 栏高 | 64dp | 64dp | `AppSpacing.floatingNavHeight` |
+| 栏体外边距 | 左右/底部各 16dp（底部额外叠加系统手势区） | 左右 0 + 底部 8dp + 安全区 | `AppSpacing.floatingNavMargin` |
+| 悬浮实现 | `Scaffold.extendBody` + `SafeArea` + `Padding` + `ClipPath(ShapeBorderClipper)` | 自写 `MainLayout` 把底栏画在 body 之上 | `FloatingNavBar` + `AppShell._buildCompact` |
+| 底色 | `surfaceContainer`，**零阴影**、无 surfaceTint | `surfaceContainer` + elevation 3 | `AppTheme.navigationBarTheme` |
+| 选中指示器 | `secondaryContainer` 胶囊（`StadiumBorder`），200ms 滑移 | 半透明黑白 `0x15FFFFFF/0x10000000` + 86×56 自绘 | `AppTheme.navigationBarTheme` |
+| 图标 | 24dp，选中 filled `onSecondaryContainer` / 未选中 outlined `onSurfaceVariant` | 24dp 同款切换 | `FloatingNavBar` |
+| 标签 | 始终显示，`labelMedium`；选中 `onSurface` + w600 | `alwaysShow`，>1.3× 字体时截断 | `FloatingNavBar` |
+| 内容让位 | 页面底部内边距 = 64 + 16 + 安全区 + 8dp | 无统一实现（页面各自处理） | `AppSpacing.floatingNavPageBottom` + `NavBarScope` |
+| 页签转场 | M3 **FadeThrough** 300ms（各半 150ms），`MediaQuery.disableAnimations` → 0ms | 无（其页面用 `PageView` + 自定义 TabBarView） | `TabFadeThrough`（`lib/app/tab_fade_through.dart`） |
+| 页签存活 | `IndexedStack` + `TickerMode`（隐藏页 Ticker 关闭） | `PageView`/`TabBarView`（页面重排） | `AppShell._pages` |
+| 滚动隐藏 | **不实现**（默认关闭） | 可选：`barOffset` 逐像素跟手 / `AnimatedSlide` | — |
+| 宽屏 | `NavigationRail`（≥600dp），不显示悬浮底栏 | `NavigationRail` / `NavigationDrawer` 可选 | `AppShell._buildWide` |
+| 触觉 | `HapticFeedback.selectionClick` | 无 | `AppShell._select` |
+| 模糊 | **禁止**（`BackdropFilter` 会持续合成耗电） | 无 | 测试断言 `find.byType(BackdropFilter)` 为 0 |
+

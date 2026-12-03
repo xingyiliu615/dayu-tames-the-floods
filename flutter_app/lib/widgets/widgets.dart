@@ -4,6 +4,7 @@ export 'common_bottom_sheet.dart';
 export 'common_card.dart';
 export 'common_dialog.dart';
 export 'empty_state.dart';
+export 'floating_nav_bar.dart';
 export 'info_header.dart';
 export 'inline_error_notice.dart';
 export 'list_item.dart';

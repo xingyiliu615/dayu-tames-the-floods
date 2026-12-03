@@ -114,17 +114,21 @@ abstract final class AppTheme {
         modalBarrierColor: scheme.scrim.withValues(alpha: AppOpacity.scrim),
       ),
       navigationBarTheme: NavigationBarThemeData(
+        // F3 悬浮底栏：surfaceContainer 系底色、零阴影（仅靠色阶 + 圆角与页面分层，
+        // 不使用模糊/毛玻璃）；选中指示器为 secondaryContainer 胶囊（F3 规格）。
         backgroundColor: scheme.surfaceContainer,
         surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
         elevation: 0,
         height: AppSizes.navigationBarHeight,
-        indicatorColor: scheme.primaryContainer,
+        indicatorColor: scheme.secondaryContainer,
+        indicatorShape: const StadiumBorder(),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             size: AppSizes.iconLg,
             color: states.contains(WidgetState.selected)
-                ? scheme.onSurface
+                ? scheme.onSecondaryContainer
                 : scheme.onSurfaceVariant,
           ),
         ),
@@ -138,10 +142,10 @@ abstract final class AppTheme {
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: scheme.surfaceContainer,
-        indicatorColor: scheme.primaryContainer,
+        indicatorColor: scheme.secondaryContainer,
         selectedIconTheme: IconThemeData(
           size: AppSizes.iconLg,
-          color: scheme.onSurface,
+          color: scheme.onSecondaryContainer,
         ),
         unselectedIconTheme: IconThemeData(
           size: AppSizes.iconLg,

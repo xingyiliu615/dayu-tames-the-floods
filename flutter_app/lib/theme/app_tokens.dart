@@ -48,6 +48,25 @@ abstract final class AppSpacing {
   /// 表单页（登录）内容最大宽度。
   static const double formMaxWidth = 560;
 
+  /// 悬浮底栏（F3）：栏体外侧边距（左/右/下方）与内容间距。
+  /// 参考 PiliPlus `floating_navigation_bar.dart` 的「左右贴安全区、底部 8dp + 安全区」方案并加大，
+  /// 让其与页面水平边距（16/20）形成同一条视觉基准。
+  static const double floatingNavMargin = 16;
+  static const double floatingNavGap = 8;
+
+  /// 悬浮底栏栏高（M3 默认 80 过高，取 64 让吸附感更明确）。
+  static const double floatingNavHeight = 64;
+
+  /// 悬浮底栏占用高度 = 栏高 + 外侧边距 + 系统手势区。
+  static double floatingNavExtent(double bottomInset) =>
+      floatingNavHeight + floatingNavMargin + bottomInset;
+
+  /// 悬浮底栏存在时，页面滚动内容必须预留的底部内边距。
+  static double floatingNavPageBottom(BuildContext context) {
+    final media = MediaQuery.maybeOf(context);
+    return floatingNavExtent(media?.padding.bottom ?? 0) + floatingNavGap;
+  }
+
   static EdgeInsets pageOf(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     return EdgeInsets.symmetric(
@@ -74,6 +93,9 @@ abstract final class AppCorner {
   static const double lg = 20;
   static const double xl = 24;
   static const double xxl = 28;
+
+  /// 悬浮底栏圆角（F3）：28，与 `RoundedSuperellipseBorder` 组合。
+  static const double floatingNav = 28;
   static const double listGroup = 26;
   static const double alert = 34;
   static const double full = 1000;
@@ -97,6 +119,8 @@ abstract final class AppRadius {
   static const BorderRadius xl = BorderRadius.all(Radius.circular(AppCorner.xl));
   static const BorderRadius xxl =
       BorderRadius.all(Radius.circular(AppCorner.xxl));
+  static const BorderRadius floatingNav =
+      BorderRadius.all(Radius.circular(AppCorner.floatingNav));
   static const BorderRadius card = md;
   static const BorderRadius sheetTop = BorderRadius.vertical(
     top: Radius.circular(AppCorner.xxl),
@@ -124,6 +148,8 @@ abstract final class AppShape {
       RoundedSuperellipseBorder(borderRadius: AppRadius.xl);
   static const RoundedSuperellipseBorder xxl =
       RoundedSuperellipseBorder(borderRadius: AppRadius.xxl);
+  static const RoundedSuperellipseBorder floatingNav =
+      RoundedSuperellipseBorder(borderRadius: AppRadius.floatingNav);
   static const RoundedSuperellipseBorder card = md;
   static const RoundedSuperellipseBorder sheetTop =
       RoundedSuperellipseBorder(borderRadius: AppRadius.sheetTop);
@@ -145,6 +171,9 @@ abstract final class AppDurations {
   static const Duration fast = Duration(milliseconds: 150);
   static const Duration mid = Duration(milliseconds: 200);
   static const Duration tab = Duration(milliseconds: 220);
+
+  /// 同级目的地（底部导航）的 FadeThrough 转场：M3 推荐 300ms，不超出预算。
+  static const Duration page = Duration(milliseconds: 300);
   static const Duration common = Duration(milliseconds: 300);
   static const Duration dialog = Duration(milliseconds: 404);
   static const Duration skeleton = Duration(milliseconds: 1600);

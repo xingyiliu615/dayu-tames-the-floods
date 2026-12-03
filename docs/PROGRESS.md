@@ -14,6 +14,7 @@
 - [x] F0（阶段二）CORE/UI 划分文档与功能对等审计（只写 docs/，不改源码）
 - [x] F1（阶段二）去掉「积分登录」，统一为单一「登录」
 - [x] F2（阶段二）首次启动免责声明与协议 + 可跳过的登录引导
+- [x] F3（阶段二）悬浮底栏 + 页面切换动画
 
 ## 已确认的环境与命令
 
@@ -121,6 +122,13 @@
 - D80（F2）：法律文本用自带的极简 Markdown 渲染（`lib/features/legal/legal_markdown.dart`，支持标题/列表/引用/分隔线/粗体/代码以及把链接显示为「文字（网址）」），不引入第三方 Markdown 包：只有三份静态文档，可控排版更利于读屏；链接在未同意阶段不可点击（不打开任何外部页面）。（2026-12-03）
 - D81（F2）：原生入口在「未同意」时仍可能联网的路径已审计并**按用户决定（选项 C）不在本会话修**：需要改 CORE（`TaskForegroundService.start`、`WaterService.start`）才能拦截，详见「已知问题与风险」F2 第 1 条与手动清单。F2 的承诺限定在「Dart 侧未同意前零请求」。（2026-12-03）
 - D82（F2）：需求中的「删除账号」在 F2 前已存在（「我的 → 账号 → 删除账号」二次确认，原生 `AccountStore.remove`），F2 只在隐私说明里如实描述，未新增功能；未登录首页/各页空状态与「我的」页原有的登录入口即可满足「跳过后仍可登录」。（2026-12-03）
+- D83（F3）：许可证与复用：浅克隆 PiliPlus（commit `217fb54f51f6764176319bbdedab2a7522d75401`，Release 2.2.1）到本机临时目录确认 `LICENSE` 为 GPL-3.0；虽与项目整体许可兼容，但其 `floating_navigation_bar.dart` 文件头声明派生自 Flutter `NavigationBar`（BSD-3-Clause），且尺寸/指示器/默认色均为其自有取舍，因此**不复制代码**，只按视觉思路用官方 `NavigationBar` 重写。登记见 `docs/THIRD_PARTY_REUSE.md`。（2026-12-03）
+- D84（F3）：底栏用 M3 `NavigationBar` + 外层 `SafeArea`/`Padding(16dp)`/`ClipPath(ShapeBorderClipper(AppShape.floatingNav))` 实现：栏高 64dp、圆角 28dp 连续圆角、外边距 16dp、底色 `surfaceContainer`、零阴影、无 surfaceTint；选中指示器 `secondaryContainer` 胶囊（`StadiumBorder`），`animationDuration` 200ms，图标 filled/outlined 按目标状态即时切换。M3 `NavigationBar` 没有 shape 参数，圆角只能靠裁剪（不用模糊/毛玻璃）。token 见 `docs/design-spec.md` §5。（2026-12-03）
+- D85（F3）：内容不被遮挡的实现：`Scaffold.extendBody: true`，外壳把页面的底部 `MediaQuery.padding/viewPadding` 替换为「栏高 64 + 外边距 16 + 手势区 + 8dp」，并通过 `NavBarScope`（InheritedWidget）把同一数值给三个页签的 `ListView`/`CustomScrollView`；三个骨架屏同步，避免加载态与数据态底部错位。这样做而不是用 `bottomNavigationBar` 的自动 inset，是因为底栏是悬浮的、且要保证「滚到底时最后一项距栏上沿 8dp」。（2026-12-03）
+- D86（F3）：页签转场用 `animations` 包（3.0.0，flutter/packages 官方）的 `FadeThroughTransition`，但**不**用其 `PageTransitionSwitcher`：后者按 key 替换子树，切换会重建页面、丢 State 并触发重新请求。改为自写 `TabFadeThrough`（`lib/app/tab_fade_through.dart`）：旧内容淡出到 0 → 中点换 `IndexedStack` 下标 → 新内容淡入并放大，总时长 300ms；`MediaQuery.disableAnimations` 时 0ms 直接切换。不用左右滑 `PageView`，避免与页面内手势冲突；返回栈与预测性返回不受影响（仍走 `MaterialPageRoute`/`PopScope`）。（2026-12-03）
+- D87（F3）：无障碍直接复用 M3 的语义，不自造一套：`NavigationBar` 已给每个目的地 `role: tab` + 选中状态，位置说明由 `MaterialLocalizations.tabLabel` 生成（zh_CN 为「第 1 个标签，共 3 个」）。先前自写的 `Semantics(value: 「第 x 个，共 N 个」)` 会被合并语义覆盖、还会与官方文案不一致，已删除；`AppStrings.navBarLabel`/`navTabPosition` 随之移除。宽屏 `NavigationRail` 用 `NavigationRailLabelType.all`。（2026-12-03）
+- D88（F3）：实现过程中发现本机 `flutter test` 曾用**过期的增量 dill**（`build/test_cache/**/*.cache.dill.track.dill`）编译，导致「改了源码但测试仍按旧代码跑」。确认方法是临时写入未定义符号（立即报编译错）与改名副本对照；清理 `build/`、`.dart_tool/` 后恢复。后续若遇到「改动不生效」先删这两个目录，再怀疑代码。另：Flutter 的 Vulkan/Impeller 渲染不走 Android hwui，`dumpsys gfxinfo` 统计为 0 帧，帧耗时只能靠 VM Service timeline / DevTools 读取。（2026-12-03）
+
 
 ## 会话 9：完整性核对（原功能 → 新位置）
 
@@ -790,3 +798,126 @@
 4. P2-20（80 条记录上限）与 P2-19（记录图标 5 档→3 档）需先确认产品预期，再决定是否补。
 
 
+
+## F3（阶段二）：悬浮底栏 + 页面切换动画
+
+> 会话性质：只改 Dart UI / token / 测试 / 文档与 `pubspec`（新增 1 个 pub 依赖）。
+> **未修改任何 CORE 文件**（`check_core_unchanged.sh` 与 `check_core_vs_tag.sh` 均 OK），
+> 未改 Pigeon 契约，未新增权限/导出组件。分支 `feature/v2-polish`，tag `f3-done`。
+
+### 1. 许可证先行（PiliPlus）
+
+| 项目 | 结论 |
+|---|---|
+| 获取方式 | `git clone --depth 1` 到本机临时目录（`%TEMP%\pp-524976`），**未进入本仓库** |
+| commit | `217fb54f51f6764176319bbdedab2a7522d75401`（Release 2.2.1，2026-11-14） |
+| LICENSE 原文 | GNU GPL **Version 3, 29 June 2007**（674 行全文，无附加条款） |
+| 本项目许可 | GPL-3.0（D13，用户选择选项 A） |
+| 兼容性结论 | 兼容，但**仍不复制代码**：其 `lib/common/widgets/floating_navigation_bar.dart` 首行是 Flutter 官方 BSD 版权声明，属 `NavigationBar` 派生文件；尺寸/指示器/默认色为其自有取舍 |
+| 登记 | `docs/THIRD_PARTY_REUSE.md`（新增文件，含 FlClash / PiliPlus / InstallerX-Revived / pub 包四类） |
+
+只读了 4 个文件（未通读仓库）：`lib/common/widgets/floating_navigation_bar.dart`、
+`lib/pages/main/view.dart`、`lib/common/widgets/main_layout.dart`、
+`lib/pages/common/common_page.dart`。
+
+### 2. PiliPlus 底栏实现要点（读源码后记录）
+
+1. **形状**：整条栏是胶囊（圆角 = 栏高一半 32dp），用 `RoundedSuperellipseBorder`（连续圆角），不是标准 `NavigationBar` 的平底。
+2. **尺寸**：栏高 64dp；指示器 86×56（栏高 − 2×4 内边距），指示器圆角同超椭圆。
+3. **边距**：左右 0（贴 `MediaQuery.viewPadding` 的安全区），底部 8dp + 系统手势区；栏体不额外加左右外边距 —— 这是它「整条悬浮」而非「卡片悬浮」的关键。
+4. **描边/阴影**：无阴影（`shadowColor: transparent`、`surfaceTintColor: transparent`），仅 1dp、透明度 3% 的极淡描边；底色 `surfaceContainer`。
+5. **选中指示**：指示器用半透明黑白（`0x15FFFFFF` / `0x10000000`）而非主题色；图标 `onSecondaryContainer` / `onSurfaceVariant` 切换，标签选中 `onSurface`。
+6. **动画**：指示器横向 `scaleX 0.5→1.0`（`easeInOutCubicEmphasized`）+ 淡入，选中动画 500ms；图标在 `isForwardOrCompleted` 时才切换。
+7. **隐藏/显示逻辑**：`hideTabBar` 可选，两档实现 —— 跟手 `FractionalTranslation(barOffset)`（逐像素随滚动偏移）或 `AnimatedSlide` 500ms 整体滑出；触发源是 `UserScrollNotification.direction`（forward 显示 / reverse 隐藏）。
+8. **与内容的关系**：自写 `MainLayout`（`SlottedMultiChildRenderObjectWidget`）把 bottomNav 叠在 body 之上、body 仍占满全高，页面各自处理底部留白。
+9. **标签**：`alwaysShow`，并用 `MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3)` 限制放大，防止大字体撑破栏高。
+10. **宽屏**：`NavigationRail`（可配 `NavigationDrawer`），与底栏互斥。
+
+### 3. 本项目实现（与 PiliPlus 的差异均为刻意）
+
+| 需求 | 实现 | 落点 |
+|---|---|---|
+| 悬浮、左右与底部留白 | `SafeArea(top:false)` + `Padding(16dp)`；栏高 64dp | `lib/widgets/floating_nav_bar.dart` |
+| 大圆角 28–32dp | **28dp**（`AppCorner.floatingNav`），`ClipPath(ShapeBorderClipper(AppShape.floatingNav))` | 同上 + `lib/theme/app_tokens.dart` |
+| surfaceContainer 系、禁模糊、极轻阴影 | 主题 `navigationBarTheme`：`surfaceContainer`、`elevation: 0`、`shadowColor: transparent`；全应用 0 个 `BackdropFilter`（有测试断言） | `lib/theme/app_theme.dart` |
+| 三个目的地 | 首页/任务/我的（图标 outlined↔filled，标签常显） | `lib/app/app_shell.dart` `_navItems` |
+| secondaryContainer 胶囊指示 | `indicatorColor: secondaryContainer` + `StadiumBorder` | `lib/theme/app_theme.dart` |
+| 内容不被遮挡 | `extendBody` + 页面底部内边距 = 64+16+安全区+8dp（三个页签与其骨架屏统一） | `lib/app/nav_bar_scope.dart` + 各页面 |
+| 无障碍 | ≥48dp、`role: tab`、选中状态、`MaterialLocalizations.tabLabel`（中文「第 x 个标签，共 N 个」）、固定点击目标 | `floating_nav_bar.dart`，测试覆盖 |
+| 宽屏 | `NavigationRail`（≥600dp），悬浮底栏不出现、页面不留底栏间距 | `_buildWide` |
+| 滚动收起/出现 | **未实现**（可选特性默认关闭）；避免点击目标移位误触 | — |
+| 触觉 | 切换时 `HapticFeedback.selectionClick`，点当前页不重复 | `AppShell._select` |
+| 切换动画 | `TabFadeThrough`（FadeThrough 300ms；减少动画→0ms） | `lib/app/tab_fade_through.dart` |
+| 保持状态 | 三个页面常驻 `IndexedStack`，隐藏页 `TickerMode(false)` | `AppShell._pages` |
+| 预测性返回 | 不变：`PopScope`（任务/我的→首页）+ `PredictiveBackPageTransitionsBuilder` | `app_shell.dart` / `app_theme.dart` |
+| 省电 | 无常驻动画；转场结束无 Ticker（测试断言 `hasScheduledFrame == false`）；内容区 `RepaintBoundary` | 同上 |
+
+### 4. 新增依赖（1 个，已登记理由）
+
+| 依赖 | 版本 | 许可证 | 理由 |
+|---|---|---|---|
+| `animations` | 3.0.0 | BSD-3-Clause（flutter/packages 官方） | 任务要求使用官方 `FadeThroughTransition`（M3 同级目的地推荐）；只用其转场实现，不用会重建子树的 `PageTransitionSwitcher`。查询来源：pub 镜像 API `https://pub.flutter-io.cn/api/packages/animations`（`latest.version` 3.0.0，`environment.flutter >=3.44.0`，本项目 3.50.1 满足；依赖 `material_ui ^1.0.0`，本项目 1.12.0 满足）。 |
+
+`pubspec.lock` 只多出 `animations: 3.0.0` 一条（其余 73 行为镜像 URL 归一化，已还原为 `pub.dev`）。
+
+### 5. 验证（本机实测，2026-12-03）
+
+| 命令 | 结果 |
+|---|---|
+| `cd flutter_app && flutter pub get` | OK（`animations 3.0.0`） |
+| `flutter analyze` | **No issues found!** |
+| `flutter test` | **325 通过**（基线 309 + 新增 16） |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（96 tasks） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（32.9s） |
+| `flutter build apk --profile --target-platform android-arm64` | **成功**（55.5MB，用于人工观察转场） |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE 文件一致；4 个仅 Intent/颜色差异） |
+| `bash flutter_app/tool/check_core_vs_tag.sh` | **OK**（与 pre-flutter 的差异仅 3 个基线文件） |
+| `git check-ignore -v secrets.properties` / `git log --all -- secrets.properties` | 有输出 / 为空 |
+
+新增测试明细（`test/app/floating_nav_bar_test.dart`，16 项）：
+
+选中态与常量（3）：三个目的地 + `alwaysShow` + 栏高 64；指示器 `secondaryContainer` + `StadiumBorder` + 零阴影；栏体 28dp 连续圆角且**无 `BackdropFilter`**。
+悬浮与安全区（2）：左右外边距 16dp、栏底距屏幕 16dp；手势区 34dp 时栏底距屏幕 50dp。
+交互（3）：点击切换（选中态/图标/页面内容同步）；**页签 State 不重建**；点击当前页不重复触觉、切换发 `selectionClick`。
+不遮挡（1）：`extendBody` + `NavBarScope` 与列表内边距均为 64+16+8，滚到底列表下沿在栏上沿之上。
+宽屏（1）：`NavigationRail`、无 `NavigationBar`、无 `NavBarScope`。
+无障碍（2）：`role: tab` + `isSelected` + 中文「第 x 个标签，共 N 个」且位置在标签之后；语义 tap 动作存在、点击目标即目的地。
+动画（3）：减少动画时一帧完成；`TabFadeThrough` 300ms + 无 `PageView`/`TabBarView` + `PopScope` 仍在；转场结束后无待调度帧。
+触控目标（1）：三项均 ≥48×48dp，字体 200% 不溢出。
+
+### 6. 性能与省电
+
+- **未按 F 节要求完成 profile + DevTools 帧耗时取证**：你在本会话明确要求「跳过性能测试」。
+- 已做到的静态与自动化保障：无 `BackdropFilter`/模糊；无 `saveLayer`；转场结束无 Ticker 与待调度帧（widget 测试断言）；隐藏页 `TickerMode` 关闭；内容区 `RepaintBoundary`；转场 300ms（≤ 预算）；`MediaQuery.disableAnimations` 退化为 0ms。
+- 需要补做的取证（下一会话或你本机）：`flutter run --profile` → DevTools Performance 录制 10 次页签切换，记录 UI/Raster 帧耗时与 90 分位、以及 `Widget rebuild` 次数；预期「首页/我的不发生重建」。
+- 已知工具限制：Flutter 走 Vulkan/Impeller，`adb shell dumpsys gfxinfo com.water.widget` 统计为 `Total frames rendered: 0`，**不能**用于 Flutter 帧统计（本会话实测）。
+
+### 7. 风险与已知问题
+
+1. **大字体**：标签用 `labelMedium` 且 `maxLines: 1` + ellipsis；48dp 高度与 64dp 栏高在 200% 字体下测试通过，但 300%（无障碍超大字体）未验证，可能挤压图标。PiliPlus 用 `withClampedTextScaling(1.3)` 限制，本项目**没有**限制（避免与 AGENTS「字体放大不截断」冲突），需要真机确认。
+2. **`ClipPath` 裁剪成本**：每帧对栏体裁剪一次（静态，仅在重建时重算），比 `ClipRRect` 略贵但只在底栏重绘时发生；已用 `RepaintBoundary` 隔离内容区。若真机 profile 发现 Raster 偏高，可换成 `ShapeDecoration` + `Material(shape:)` 的 `Ink` 方案。
+3. **底部内边距与 `MediaQuery` 改写**：外壳把页面的 `padding.bottom` 改成底栏占位高度，二级页（推入的路由）不受影响（它们不在 `NavBarScope` 内）；但**任何新增的页签内页面**都必须用 `NavBarScope.scrollBottomOf(context)` 取底部内边距，否则会被底栏遮挡。
+4. **滚动收起/出现未实现**：若后续要做，必须做成显式设置项，且禁止在点击瞬间改变栏的位置（AGENTS G）。
+5. **触觉**：`HapticFeedback.selectionClick` 在系统关闭触觉时由平台忽略，未额外读系统设置（Flutter 无跨平台查询 API）。
+6. **`flutter test` 缓存坑**（D88）：改源码后若测试结果与源码不符，先删 `build/` 与 `.dart_tool/`。
+
+### 8. 你需要手动验证的清单（真机，F3 新增）
+
+68. **悬浮底栏外观**：任意页 → 预期底栏悬浮在页面之上，左右各留 16dp、底部距手势条 16dp，四角 28dp 大圆角，底色为浅灰（surfaceContainer），**没有**半透明模糊/毛玻璃；切换浅色/深色/纯黑/动态取色后底色与文字对比度正常。
+69. **选中态**：点「任务」→ 指示器胶囊 200ms 滑到任务、图标变 filled、标签加粗；再点「我的」→ 同样；三个标签**始终**可见（不因未选中而隐藏）。
+70. **内容不被遮挡**：首页（有设备时）滚到最底 → 最后一项与底栏上沿仍有约 8dp 间距，不被底栏压住；任务页长列表、我的页设置列表同理；加载骨架屏时也不与底栏重叠。
+71. **切页动画**：连续点三个页签 → 表现为「旧页淡出 → 新页淡入并轻微放大」，无左右滑动、无整页白闪；转场期间连点不会卡住或错页。
+72. **状态保持**：首页下拉刷新出一份数据 → 切到「我的」再切回 → 数据仍在、不重新加载；任务页滚到中间 → 切换后再回来，滚动位置保持。
+73. **系统「移除动画」**：设置 → 无障碍 → 移除动画（或开发者选项「动画时长 0.5x/关闭」）→ 切页应瞬间完成、无淡入淡出。
+74. **TalkBack**：逐项聚焦底栏 → 读作「首页，第 1 个标签，共 3 个，已选中」之类（顺序为标签→位置→选中）；双击可切换；焦点框停在目的地本身，转场时位置不跳。
+75. **宽屏/折叠屏**：平板或展开折叠屏（≥600dp）→ 底栏消失、左侧出现 `NavigationRail`；页面底部不再留底栏空白；旋转/折叠切换过程中布局不闪错。
+76. **触觉**：切换页签时有轻微 selectionClick 震动；点当前页签不震动；系统关闭触觉后不再震动。
+77. **无障碍字体**：系统字体调到最大 → 底栏三项文字不截断、图标不被裁切、栏高不变形；若截断请记录实际截图（见风险 1）。
+
+### 9. 下一会话需知
+
+- 新增页签内页面/列表时，底部内边距必须用 `NavBarScope.scrollBottomOf(context)`（或 `pagePaddingOf`），不要写死 `AppSpacing.xxl`。
+- 新增导航目的地只需改 `lib/app/app_shell.dart` 的 `_navItems` + `AppTab`，图标约定 outlined/filled 成对出现。
+- 悬浮底栏的 token 全部在 `app_tokens.dart`（`floatingNav*`），改尺寸/间距只改这里；设计对照在 `docs/design-spec.md` §5。
+- 若要把 `TabFadeThrough` 换回 `PageTransitionSwitcher`，会**重建页面并丢状态**（D86），不要这么做。
+- F 节要求的 profile + DevTools 帧耗时取证仍未做（本会话按你的要求跳过），建议下次与 F5/F6 的性能验证合并做。

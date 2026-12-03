@@ -1,12 +1,15 @@
-// 应用外壳：底部 M3 NavigationBar（宽屏 NavigationRail）+ 返回键回首页。
+// 应用外壳：悬浮底栏（窄屏）+ NavigationRail（宽屏）、FadeThrough 页签转场、返回键回首页。
 // 同时负责启动/回前台时按策略检查更新（频率判断在 Kotlin）。
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/native_entry.dart';
 import 'package:water_widget/app/native_entry_source.dart';
+import 'package:water_widget/app/nav_bar_scope.dart';
+import 'package:water_widget/app/tab_fade_through.dart';
 import 'package:water_widget/features/home/home_page.dart';
 import 'package:water_widget/features/me/me_page.dart';
 import 'package:water_widget/features/me/update_controller.dart';
@@ -18,6 +21,22 @@ import 'package:water_widget/widgets/widgets.dart';
 
 enum AppTab { home, tasks, me }
 
+/// 导航项静态定义（图标在 outlined / filled 间切换，标签始终显示）。
+class _NavItem {
+  const _NavItem(this.icon, this.selectedIcon, this.label);
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+}
+
+const List<_NavItem> _navItems = [
+  _NavItem(Icons.home_outlined, Icons.home, AppStrings.navHome),
+  _NavItem(Icons.task_alt_outlined, Icons.task_alt, AppStrings.navTasks),
+  _NavItem(Icons.person_outlined, Icons.person, AppStrings.navMe),
+];
+
+// 应用外壳（F3：悬浮底栏）
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
@@ -134,28 +153,14 @@ class _AppShellState extends ConsumerState<AppShell>
 
   void _select(AppTab tab) {
     if (_tab == tab) return;
+    // 触觉：selectionClick（遵守系统触觉设置；键盘/读屏激活同样生效）。
+    unawaited(HapticFeedback.selectionClick());
     setState(() => _tab = tab);
   }
 
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
-    final pages = <Widget>[
-      HomePage(onOpenMe: () => _select(AppTab.me)),
-      TasksPage(
-        isActive: _tab == AppTab.tasks,
-        onOpenMe: () => _select(AppTab.me),
-      ),
-      const MePage(),
-    ];
-    final body = IndexedStack(
-      index: _tab.index,
-      children: [
-        // 隐藏的页面不跑动画（骨架屏等），避免后台 Ticker 持续调度与耗电。
-        for (var index = 0; index < pages.length; index++)
-          TickerMode(enabled: _tab.index == index, child: pages[index]),
-      ],
-    );
 
     return PopScope(
       // 在任务/我的页返回时先回到首页，而不是直接退出应用。
@@ -164,38 +169,82 @@ class _AppShellState extends ConsumerState<AppShell>
         if (didPop) return;
         _select(AppTab.home);
       },
-      child: isWide ? _buildWide(body) : _buildCompact(body),
+      child: isWide ? _buildWide(context) : _buildCompact(context),
     );
   }
 
-  Widget _buildCompact(Widget body) {
-    return Scaffold(
-      body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab.index,
-        onDestinationSelected: (index) => _select(AppTab.values[index]),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: AppStrings.navHome,
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.task_alt_outlined),
-            selectedIcon: Icon(Icons.task_alt),
-            label: AppStrings.navTasks,
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outlined),
-            selectedIcon: Icon(Icons.person),
-            label: AppStrings.navMe,
-          ),
+  /// 三个页签：始终保留在树上（动画/State 不丢、切换不重新请求）；
+  /// 非当前页用 TickerMode 关闭，隐藏页的骨架屏等动画不跑，避免后台 Ticker 耗电。
+  ///
+  /// 转场用 M3 的 FadeThrough（同级目的地推荐），时长 [AppDurations.page]（300ms）；
+  /// 系统「移除动画」时为 0ms 直接切换。不使用左右滑的 PageView，避免与页面内手势冲突；
+  /// 预测性返回仍由 MaterialPageRoute + PredictiveBackPageTransitionsBuilder 负责。
+  Widget _pages() {
+    final pages = <Widget>[
+      HomePage(onOpenMe: () => _select(AppTab.me)),
+      TasksPage(
+        isActive: _tab == AppTab.tasks,
+        onOpenMe: () => _select(AppTab.me),
+      ),
+      const MePage(),
+    ];
+    return TabFadeThrough(
+      index: _tab.index,
+      duration: AppDurations.page,
+      disableAnimations: MediaQuery.disableAnimationsOf(context),
+      fillColor: Theme.of(context).colorScheme.surface,
+      childBuilder: (context, visible) => IndexedStack(
+        index: visible,
+        children: [
+          for (var index = 0; index < pages.length; index++)
+            TickerMode(
+              enabled: visible == index && visible == _tab.index,
+              child: pages[index],
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildWide(Widget body) {
+  Widget _buildCompact(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // 底栏占位 = 栏高 + 外边距 + 安全区，再加 8dp 让内容停在栏上沿之上。
+    final pageBottom = AppSpacing.floatingNavPageBottom(context);
+
+    return Scaffold(
+      // 内容延伸到悬浮底栏之下，底部系统栏也保持透明（内容可见、不被遮挡）。
+      extendBody: true,
+      // 页面自行处理顶/左/右安全区；底部安全区改由悬浮底栏承担。这里回填算好的
+      // 页面底部内边距（栏高 + 外边距 + 安全区 + 8dp），与底栏实际占位一致，
+      // 页面列表再按同一值留白，最后一项就停在栏上沿之上。
+      body: MediaQuery(
+        data: media.copyWith(
+          padding: media.padding.copyWith(bottom: pageBottom),
+          viewPadding: media.viewPadding.copyWith(bottom: pageBottom),
+        ),
+        child: NavBarScope(
+          pageBottom: pageBottom,
+          scrollBottom: pageBottom,
+          child: RepaintBoundary(child: _pages()),
+        ),
+      ),
+      // 悬浮底栏上方的 SnackBar 改为浮起，避免盖住列表最后一行（SnackBar 主题在 AppTheme）。
+      bottomNavigationBar: FloatingNavBar(
+        selectedIndex: _tab.index,
+        onDestinationSelected: (index) => _select(AppTab.values[index]),
+        destinations: [
+          for (final item in _navItems)
+            FloatingNavDestination(
+              icon: Icon(item.icon),
+              selectedIcon: Icon(item.selectedIcon),
+              label: item.label,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWide(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Row(
@@ -204,26 +253,17 @@ class _AppShellState extends ConsumerState<AppShell>
               selectedIndex: _tab.index,
               onDestinationSelected: (index) => _select(AppTab.values[index]),
               labelType: NavigationRailLabelType.all,
-              destinations: const [
-                NavigationRailDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: Text(AppStrings.navHome),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.task_alt_outlined),
-                  selectedIcon: Icon(Icons.task_alt),
-                  label: Text(AppStrings.navTasks),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.person_outlined),
-                  selectedIcon: Icon(Icons.person),
-                  label: Text(AppStrings.navMe),
-                ),
+              destinations: [
+                for (final item in _navItems)
+                  NavigationRailDestination(
+                    icon: Icon(item.icon),
+                    selectedIcon: Icon(item.selectedIcon),
+                    label: Text(item.label),
+                  ),
               ],
             ),
             const VerticalDivider(width: AppSizes.dividerThickness),
-            Expanded(child: body),
+            Expanded(child: RepaintBoundary(child: _pages())),
           ],
         ),
       ),

@@ -20,6 +20,7 @@ abstract final class AppStrings {
   static const String navTasks = '任务';
   static const String navMe = '我的';
 
+
   // ============================ 原生入口（通知/磁贴/小部件） ============================
   /// 以「出水恢复」方式打开应用时的提示。原 `ConfigActivity.kt:136` 的 Toast 文案为
   /// 「…请检查用水登录信息…」；F1 统一为单一登录后改为「登录信息」，行为与触发条件不变。
