@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -234,7 +234,7 @@ Widget _app(
 }
 
 void _setSize(WidgetTester tester) {
-  tester.view.physicalSize = const Size(400, 900);
+  tester.view.physicalSize = const Size(400, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }

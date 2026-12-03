@@ -1,4 +1,4 @@
-// 我的：当前账号卡 + 账号管理（唯一切换入口）+ 设置分组。
+﻿// 我的：当前账号卡 + 账号管理（唯一切换入口）+ 设置分组。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +20,7 @@ import 'package:water_widget/features/me/widgets/account_tile.dart';
 import 'package:water_widget/features/me/widgets/current_account_card.dart';
 import 'package:water_widget/features/me/widgets/me_settings_section.dart';
 import 'package:water_widget/features/me/widgets/me_skeleton.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/l10n/strings_me.dart';
 import 'package:water_widget/theme/app_haptics.dart';
@@ -47,7 +48,7 @@ class _MePageState extends ConsumerState<MePage> {
     final update = ref.watch(updateControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(MeStrings.meTitle)),
+      appBar: AppTopBar.largeFlexible(title: MeStrings.meTitle),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(

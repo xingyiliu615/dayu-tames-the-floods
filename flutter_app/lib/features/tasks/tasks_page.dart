@@ -1,4 +1,4 @@
-// 任务页：顶部状态卡（可运行账号数 + 运行今日任务）+ 按账号分组的运行记录。
+﻿// 任务页：顶部状态卡（可运行账号数 + 运行今日任务）+ 按账号分组的运行记录。
 //
 // 首次进入必须先确认风险；任务执行、限流与积分核验全部由原生核心完成。
 import 'dart:async';
@@ -14,6 +14,7 @@ import 'package:water_widget/features/tasks/widgets/task_record_card.dart';
 import 'package:water_widget/features/tasks/widgets/task_risk_dialog.dart';
 import 'package:water_widget/features/tasks/widgets/task_status_card.dart';
 import 'package:water_widget/features/tasks/widgets/tasks_skeleton.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/l10n/strings_tasks.dart';
 import 'package:water_widget/theme/app_tokens.dart';
@@ -95,7 +96,7 @@ class _TasksPageState extends ConsumerState<TasksPage>
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text(TasksStrings.tasksTitle)),
+      appBar: AppTopBar.largeFlexible(title: TasksStrings.tasksTitle),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(

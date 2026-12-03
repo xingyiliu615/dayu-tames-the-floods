@@ -1,4 +1,4 @@
-// 首页：额度卡 + 消费统计 + 设备列表。四种状态 + 登录失效；只用下拉刷新。
+﻿// 首页：额度卡 + 消费统计 + 设备列表。四种状态 + 登录失效；只用下拉刷新。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/nav_bar_scope.dart';
 import 'package:water_widget/app/app_routes.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/features/home/home_controller.dart';
 import 'package:water_widget/features/home/home_state.dart';
@@ -66,7 +67,7 @@ class _HomePageState extends ConsumerState<HomePage>
     final controller = ref.read(homeControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.homeTitle)),
+      appBar: AppTopBar.largeFlexible(title: AppStrings.homeTitle),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
