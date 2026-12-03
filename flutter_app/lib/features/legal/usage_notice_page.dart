@@ -1,4 +1,4 @@
-// 首次启动的使用须知页（全屏）。
+﻿// 首次启动的使用须知页（全屏）。
 //
 // 流程：可滚动摘要 → 「查看完整条款 / 查看完整隐私说明」→ 底部「同意并继续」主按钮 +
 // 「不同意并退出」次按钮。没有预先勾选的复选框：点「同意并继续」本身就是同意动作。
@@ -6,6 +6,7 @@
 //
 // 本页在用户同意之前不会发起任何网络请求：它只读取本机同意记录与安装包内的文本资源。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/channel_app_exit.dart';
@@ -78,13 +79,13 @@ class _UsageNoticePageState extends ConsumerState<UsageNoticePage> {
         _disagree();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AppTopBar.small(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             tooltip: LegalStrings.disagree,
             onPressed: _disagree,
           ),
-          title: const Text(LegalStrings.noticeLabel),
+          title: LegalStrings.noticeLabel,
         ),
         body: SafeArea(
           top: false,

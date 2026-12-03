@@ -1,7 +1,8 @@
-// 添加设备：扫码 + 手动输入；解析/重复判断/写入全部在原生。
+﻿// 添加设备：扫码 + 手动输入；解析/重复判断/写入全部在原生。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/features/device_add/add_device_controller.dart';
@@ -52,7 +53,7 @@ class _AddDevicePageState extends ConsumerState<AddDevicePage> {
     final width = AppSpacing.widthOf(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(DeviceAddStrings.title)),
+      appBar: AppTopBar.small(title: DeviceAddStrings.title, automaticallyImplyLeading: true),
       body: SafeArea(
         top: false,
         child: Center(

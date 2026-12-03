@@ -1,5 +1,6 @@
-// 路由表：与 FlClash 一致（MaterialApp + Navigator.push + MaterialPageRoute），
+﻿// 路由表：与 FlClash 一致（MaterialApp + Navigator.push + MaterialPageRoute），
 // 不引入 go_router；预测性返回手势由 AppTheme 的 PredictiveBackPageTransitionsBuilder 提供。
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/features/consumption/consumption_page.dart';
@@ -25,7 +26,7 @@ abstract final class AppRoutes {
     return MaterialPageRoute<void>(
       settings: settings,
       builder: (_) => Scaffold(
-        appBar: AppBar(title: const Text(AppStrings.routeNotFound)),
+        appBar: AppTopBar.small(title: AppStrings.routeNotFound),
         body: SafeArea(
           top: false,
           child: ListView(

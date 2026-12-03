@@ -1,7 +1,8 @@
-// 关于：版本、开源地址（系统浏览器）、法律信息（使用须知/隐私说明/开源许可/撤回同意）
+﻿// 关于：版本、开源地址（系统浏览器）、法律信息（使用须知/隐私说明/开源许可/撤回同意）
 // 与免责声明。
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/channel_app_exit.dart';
@@ -40,7 +41,7 @@ class _AboutPageState extends ConsumerState<AboutPage> {
     final scheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text(MeStrings.aboutTitle)),
+      appBar: AppTopBar.mediumFlexible(title: MeStrings.aboutTitle, automaticallyImplyLeading: true),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSpacing.formMaxWidth),

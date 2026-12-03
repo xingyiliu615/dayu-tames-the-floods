@@ -1,9 +1,10 @@
-// 登录页：短信登录全流程（手机号 → 图形验证码 → 短信 → 登录）。
+﻿// 登录页：短信登录全流程（手机号 → 图形验证码 → 短信 → 登录）。
 //
 // F1：全应用只有一种登录；不再有「用水登录 / 积分登录」通道选择。
 // 业务规则与网络调用在 LoginApi；本页只负责表单、焦点、倒计时与提示。
 // 刷新图形验证码成功后焦点回到图形码输入框（沿用原 LoginScreen 行为）。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/features/login/login_controller.dart';
@@ -50,7 +51,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     });
 
     return Scaffold(
-      appBar: AppBar(title: Text(_title)),
+      appBar: AppTopBar.small(title: _title, automaticallyImplyLeading: true),
       body: SafeArea(
         top: false,
         child: Center(

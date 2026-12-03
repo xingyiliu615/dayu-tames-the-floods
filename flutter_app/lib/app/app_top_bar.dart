@@ -1,4 +1,4 @@
-// 全站顶栏：M3E flexible 顶栏（官方组件库）+ 文本缩放上限。
+﻿// 全站顶栏：M3E flexible 顶栏（官方组件库）+ 文本缩放上限。
 //
 // M3E 1.2.3 的 flexible 标题带（largeFlexible / mediumFlexible）是固定高度，
 // 系统字体放大到 200% 时标题会溢出。这里用官方
@@ -25,8 +25,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     M3EAppBar.top(
       titleText: title,
       variant: M3EAppBarVariant.largeFlexible,
-      automaticallyImplyLeading: automaticallyImplyLeading,
-      leading: leading,
+      automaticallyImplyLeading: false,
+      leading: leading ?? (automaticallyImplyLeading ? const BackButton() : null),
       actions: actions,
     ),
     1.0,
@@ -41,8 +41,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     M3EAppBar.top(
       titleText: title,
       variant: M3EAppBarVariant.mediumFlexible,
-      automaticallyImplyLeading: automaticallyImplyLeading,
-      leading: leading,
+      automaticallyImplyLeading: false,
+      leading: leading ?? (automaticallyImplyLeading ? const BackButton() : null),
       actions: actions,
     ),
     1.2,
@@ -57,8 +57,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     M3EAppBar.top(
       titleText: title,
       variant: M3EAppBarVariant.small,
-      automaticallyImplyLeading: automaticallyImplyLeading,
-      leading: leading,
+      automaticallyImplyLeading: false,
+      leading: leading ?? (automaticallyImplyLeading ? const BackButton() : null),
       actions: actions,
     ),
     2.0,

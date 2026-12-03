@@ -1,8 +1,9 @@
-// 自动任务：开启/关闭、每日执行时间、精确闹钟授权、忽略电池优化。
+﻿// 自动任务：开启/关闭、每日执行时间、精确闹钟授权、忽略电池优化。
 //
 // 与旧版 AutoTaskSettings.kt 对齐：开关直接写 AutoTasks 并重新调度；时间用系统时间选择器；
 // 未授予精确闹钟权限时显示「待授权」和授权按钮；从系统设置返回后重新读取状态。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/features/me/auto_task_controller.dart';
@@ -47,7 +48,7 @@ class _AutoTaskPageState extends ConsumerState<AutoTaskPage>
     final controller = ref.read(autoTaskControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(MeStrings.autoTaskTitle)),
+      appBar: AppTopBar.mediumFlexible(title: MeStrings.autoTaskTitle, automaticallyImplyLeading: true),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSpacing.formMaxWidth),

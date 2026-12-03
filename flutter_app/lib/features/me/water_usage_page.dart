@@ -1,8 +1,9 @@
-// 水量显示与兑换比例：显示开关、金额↔水量统一比例、恢复默认、说明。
+﻿// 水量显示与兑换比例：显示开关、金额↔水量统一比例、恢复默认、说明。
 //
 // 数值校验与保存全部由 SettingsApi 完成（沿用 WaterUsageSettings），错误文案原样展示。
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/features/me/water_usage_controller.dart';
@@ -31,7 +32,7 @@ class _WaterUsagePageState extends ConsumerState<WaterUsagePage> {
     final controller = ref.read(waterUsageControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(MeStrings.waterTitle)),
+      appBar: AppTopBar.small(title: MeStrings.waterTitle, automaticallyImplyLeading: true),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSpacing.formMaxWidth),

@@ -4,6 +4,7 @@
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/l10n/strings_me.dart';
@@ -19,7 +20,7 @@ class AppearancePage extends ConsumerWidget {
     final controller = ref.read(themeControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(MeStrings.appearanceTitle)),
+      appBar: AppTopBar.mediumFlexible(title: MeStrings.appearanceTitle, automaticallyImplyLeading: true),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(

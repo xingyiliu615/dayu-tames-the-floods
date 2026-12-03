@@ -1,7 +1,8 @@
-// 应用更新：当前版本、手动检查、更新内容与「前往下载」、自动检查频率。
+﻿// 应用更新：当前版本、手动检查、更新内容与「前往下载」、自动检查频率。
 //
 // 检查与版本比较在 Kotlin；应用内不下载 APK，下载与安装由系统浏览器完成（沿用原有流程）。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -33,7 +34,7 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     final scheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text(MeStrings.updateTitle)),
+      appBar: AppTopBar.mediumFlexible(title: MeStrings.updateTitle, automaticallyImplyLeading: true),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSpacing.formMaxWidth),

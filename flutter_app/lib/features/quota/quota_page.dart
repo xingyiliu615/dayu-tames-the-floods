@@ -1,9 +1,10 @@
-// 额度详情：钱包 / 积分分段。钱包段=余额、支付宝充值、订单核对；
+﻿// 额度详情：钱包 / 积分分段。钱包段=余额、支付宝充值、订单核对；
 // 积分段=多账号积分概览与积分兑换。消费记录是独立二级页。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -59,7 +60,7 @@ class _QuotaPageState extends ConsumerState<QuotaPage> {
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text(QuotaStrings.title)),
+      appBar: AppTopBar.mediumFlexible(title: QuotaStrings.title, automaticallyImplyLeading: true),
       body: SafeArea(
         top: false,
         child: Center(

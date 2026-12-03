@@ -3,6 +3,7 @@
 // 使用须知页的「查看完整条款/隐私说明」、「关于」页的「使用须知/隐私说明/开源许可」
 // 都跳到这一页，保证只有一个阅读页面与一套排版。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_widget/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/features/legal/consent_store.dart';
@@ -41,8 +42,9 @@ class LegalDocumentPage extends ConsumerWidget {
     final name = title ?? defaultTitle(document);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(name),
+      appBar: AppTopBar.mediumFlexible(
+        title: name,
+        automaticallyImplyLeading: !embedded,
         leading: embedded
             ? IconButton(
                 icon: const Icon(Icons.close),
