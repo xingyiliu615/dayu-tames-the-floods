@@ -2,23 +2,40 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:water_widget/main.dart';
+import 'package:water_widget/app/app.dart';
+import 'package:water_widget/data/fake/fake_scenario.dart';
+import 'package:water_widget/data/providers.dart';
+import 'package:water_widget/data/repositories/account_repository.dart';
+import 'package:water_widget/data/repositories/device_repository.dart';
+import 'package:water_widget/data/repositories/device_state_repository.dart';
+import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/theme/theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('debug 模式进入调试入口', (WidgetTester tester) async {
+  testWidgets('启动进入应用外壳（首页 + 三个导航目的地）', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          accountRepositoryProvider
+              .overrideWithValue(FakeAccountRepository(FakeScenario.data)),
+          deviceRepositoryProvider
+              .overrideWithValue(FakeDeviceRepository(FakeScenario.data)),
+          deviceStateRepositoryProvider
+              .overrideWithValue(FakeDeviceStateRepository()),
+        ],
         child: const WaterWidgetApp(),
       ),
     );
     await tester.pump();
 
-    expect(find.text('调试入口'), findsOneWidget);
+    expect(find.text(AppStrings.homeTitle), findsOneWidget);
+    expect(find.text(AppStrings.navHome), findsOneWidget);
+    expect(find.text(AppStrings.navTasks), findsOneWidget);
+    expect(find.text(AppStrings.navMe), findsOneWidget);
   });
 }

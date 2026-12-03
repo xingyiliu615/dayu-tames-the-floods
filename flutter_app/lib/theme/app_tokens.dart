@@ -56,6 +56,12 @@ abstract final class AppSpacing {
       MediaQuery.sizeOf(context).width > 402 ? pageWide : pageCompact;
 }
 
+/// 响应式断点（docs/UI_SPEC.md：宽屏用 NavigationRail，内容最大宽度约 600–840）。
+abstract final class AppBreakpoints {
+  /// 达到该宽度改用 NavigationRail。
+  static const double wide = 600;
+}
+
 /// 圆角刻度（FlClash `AppCorner`），一律配合连续圆角形状使用。
 abstract final class AppCorner {
   static const double none = 0;
@@ -193,6 +199,7 @@ abstract final class AppSizes {
 
   static const double dividerThickness = 1;
   static const double focusRingWidth = 2;
+  static const double progressStroke = 2;
   static const double navigationBarHeight = 80;
   static const double amountSymbolScale = 0.62;
 }

@@ -1,4 +1,4 @@
-// 统计指标卡：标签 + 等宽金额 + 单位，可点击。
+// 统计指标卡：标签 + 等宽金额 + 可选单位/次要数值，可点击。
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/theme/app_tokens.dart';
@@ -11,6 +11,8 @@ class MetricCard extends StatelessWidget {
     required this.label,
     required this.value,
     this.unit,
+    this.secondary,
+    this.symbol = '¥',
     this.icon,
     this.onTap,
     this.amountStyle,
@@ -19,7 +21,16 @@ class MetricCard extends StatelessWidget {
 
   final String label;
   final String value;
+
+  /// 尾随单位（如 `元`），显示在金额之后。
   final String? unit;
+
+  /// 次要数值（首页用于水量），显示在金额下方。
+  final String? secondary;
+
+  /// 金额前缀符号；数据已自带货币符号时传空字符串。
+  final String symbol;
+
   final IconData? icon;
   final VoidCallback? onTap;
   final TextStyle? amountStyle;
@@ -29,11 +40,26 @@ class MetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final valueLabel = unit == null ? value : '$value$unit';
+    final valueLabel = '${symbol.isEmpty ? '' : symbol}$value${unit ?? ''}';
+    final labelText = [
+      label,
+      valueLabel,
+      ?secondary,
+    ].join('，');
+    final leading = icon == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.xs),
+            child: Icon(
+              icon,
+              size: AppSizes.iconSm,
+              color: scheme.onSurfaceVariant,
+            ),
+          );
 
     return CommonCard(
       onTap: onTap,
-      semanticLabel: semanticLabel ?? '$label，$valueLabel',
+      semanticLabel: semanticLabel ?? labelText,
       padding: AppSpacing.metricPadding,
       minHeight: AppSizes.metricMinHeight,
       child: Column(
@@ -42,14 +68,7 @@ class MetricCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: AppSizes.iconSm,
-                  color: scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
+              ?leading,
               Flexible(
                 child: Text(
                   label,
@@ -71,6 +90,7 @@ class MetricCard extends StatelessWidget {
               children: [
                 AmountText(
                   amount: value,
+                  symbol: symbol,
                   style: amountStyle ?? theme.textTheme.titleLarge,
                 ),
                 if (unit != null) ...[
@@ -85,6 +105,15 @@ class MetricCard extends StatelessWidget {
               ],
             ),
           ),
+          if (secondary != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              secondary!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ],
       ),
     );

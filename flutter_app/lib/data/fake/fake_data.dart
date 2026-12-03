@@ -88,9 +88,9 @@ UsageSummary fakeUsageSummary() => UsageSummary(
 
 DashboardSummary fakeDashboard() => DashboardSummary(
       accountTitle: '默认账户',
-      accountSubtitle: _maskedPhone,
-      scoreTitle: '可用积分',
-      scoreSubtitle: '1234',
+      accountSubtitle: '用水登录已完成 · 积分登录已完成',
+      scoreTitle: '≈¥12.34',
+      scoreSubtitle: '钱包 ¥11.00  +  积分 1234（≈¥1.23）',
       hasAccount: true,
       hasAppToken: true,
       hasDevices: true,
@@ -108,9 +108,9 @@ List<DeviceInfo> fakeDevices() => <DeviceInfo>[
       DeviceInfo(id: 'dev-2', name: '厨房水表', isControlCenterDevice: false),
     ];
 
-String fakeRemoveDeviceResult() => 'dev-1';
+String fakeRemoveDeviceResult() => '设备已从本地移除';
 
-String fakeStopDeviceResult() => '已停止';
+String fakeStopDeviceResult() => '';
 
 DeviceStartResult fakeDeviceStartResult() =>
     DeviceStartResult(result: WaterStartResultEnum.started, message: '已启动');

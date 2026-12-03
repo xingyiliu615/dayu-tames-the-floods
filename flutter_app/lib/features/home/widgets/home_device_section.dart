@@ -1,0 +1,101 @@
+// 首页设备分区：标题 + 唯一添加入口 + 列表 / 空态 / 非致命提示。
+import 'package:material_ui/material_ui.dart';
+
+import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:water_widget/features/home/home_state.dart';
+import 'package:water_widget/features/home/widgets/home_device_tile.dart';
+import 'package:water_widget/features/home/widgets/home_notice.dart';
+import 'package:water_widget/l10n/strings.dart';
+import 'package:water_widget/theme/app_tokens.dart';
+import 'package:water_widget/widgets/widgets.dart';
+
+class HomeDeviceSection extends StatelessWidget {
+  const HomeDeviceSection({
+    super.key,
+    required this.state,
+    required this.onAddDevice,
+    required this.onStart,
+    required this.onStop,
+    required this.onSetDefault,
+    required this.onRename,
+    required this.onDelete,
+    required this.onGoToMe,
+    required this.onRetrySync,
+  });
+
+  final HomeState state;
+  final VoidCallback onAddDevice;
+  final void Function(DeviceInfo device) onStart;
+  final void Function(DeviceInfo device) onStop;
+  final void Function(DeviceInfo device) onSetDefault;
+  final void Function(DeviceInfo device) onRename;
+  final void Function(DeviceInfo device) onDelete;
+  final VoidCallback onGoToMe;
+  final VoidCallback onRetrySync;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = AppSpacing.widthOf(context);
+    final devices = state.devices;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          title: AppStrings.devicesSection,
+          padding: EdgeInsets.fromLTRB(
+            width,
+            AppSpacing.xxl,
+            width,
+            AppSpacing.sm,
+          ),
+          trailing: IconButton(
+            tooltip: AppStrings.addDevice,
+            icon: const Icon(Icons.add),
+            onPressed: onAddDevice,
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: width),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (state.deviceError != null) ...[
+                HomeInlineError(
+                  title: AppStrings.deviceSyncFailed,
+                  message: state.deviceError!.message,
+                  onRetry: onRetrySync,
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (!state.hasAppToken) ...[
+                HomeWaterLoginNotice(onGoToMe: onGoToMe),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (devices.isEmpty)
+                const EmptyState(
+                  icon: Icons.water_drop_outlined,
+                  title: AppStrings.devicesEmptyTitle,
+                  message: AppStrings.devicesEmptyMessage,
+                )
+              else
+                for (var index = 0; index < devices.length; index++) ...[
+                  if (index > 0) const SizedBox(height: AppSpacing.md),
+                  HomeDeviceTile(
+                    device: devices[index],
+                    state: state,
+                    onStart: () => onStart(devices[index]),
+                    onStop: () => onStop(devices[index]),
+                    onSetDefault: () => onSetDefault(devices[index]),
+                    onRename: () => onRename(devices[index]),
+                    onDelete: () => onDelete(devices[index]),
+                  ),
+                ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,95 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:water_widget/app/app_shell.dart';
+import 'package:water_widget/data/fake/fake_scenario.dart';
+import 'package:water_widget/data/providers.dart';
+import 'package:water_widget/data/repositories/account_repository.dart';
+import 'package:water_widget/data/repositories/device_repository.dart';
+import 'package:water_widget/data/repositories/device_state_repository.dart';
+import 'package:water_widget/l10n/strings.dart';
+import 'package:water_widget/theme/app_theme.dart';
+
+void main() {
+  testWidgets('窄屏使用 NavigationBar 并切换三个页面', (tester) async {
+    _setSize(tester, const Size(400, 900));
+    await tester.pumpWidget(_app());
+    await tester.pump();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+
+    await tester.tap(find.text(AppStrings.navTasks));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.tasksPlaceholderTitle), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.navMe));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.mePlaceholderTitle), findsOneWidget);
+  });
+
+  testWidgets('宽屏使用 NavigationRail', (tester) async {
+    _setSize(tester, const Size(960, 900));
+    await tester.pumpWidget(_app());
+    await tester.pump();
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await tester.tap(find.text(AppStrings.navMe));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.mePlaceholderTitle), findsOneWidget);
+  });
+
+  testWidgets('在任务页按返回先回到首页', (tester) async {
+    _setSize(tester, const Size(400, 900));
+    await tester.pumpWidget(_app());
+    await tester.pump();
+
+    await tester.tap(find.text(AppStrings.navTasks));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.tasksPlaceholderTitle), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.homeTitle), findsOneWidget);
+    expect(find.text(AppStrings.tasksPlaceholderTitle), findsNothing);
+  });
+
+  testWidgets('字体放大 200% 外壳与首页不溢出', (tester) async {
+    _setSize(tester, const Size(400, 900));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(AppStrings.homeTitle), findsOneWidget);
+  });
+}
+
+Widget _app() {
+  return ProviderScope(
+    overrides: [
+      accountRepositoryProvider
+          .overrideWithValue(FakeAccountRepository(FakeScenario.data)),
+      deviceRepositoryProvider.overrideWithValue(
+        FakeDeviceRepository(FakeScenario.data, stateful: true),
+      ),
+      deviceStateRepositoryProvider
+          .overrideWithValue(FakeDeviceStateRepository()),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      home: const AppShell(),
+    ),
+  );
+}
+
+void _setSize(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}

@@ -5,7 +5,7 @@
 - [x] 会话1 Flutter 宿主骨架
 - [x] 会话2 Pigeon 通道层
 - [x] 会话3 设计系统与主题
-- [ ] 会话4 应用外壳 + 首页
+- [x] 会话4 应用外壳 + 首页
 - [ ] 会话5 我的 + 账号 + 登录
 - [ ] 会话6 任务页
 - [ ] 会话7 设备添加、额度详情（钱包/积分）、消费记录
@@ -53,6 +53,12 @@
 - D18：字体使用 MD3 2021 type scale + 系统字体回退（不打包中文）；金额/指标统一 `FontFeature.tabularFigures()`。（2026-12-03）
 - D19：debug 启动页改为「调试入口」（组件画廊 + Bridge Playground + 外观快速切换）；release 仍为占位页，会话 4 起由正式外壳替换。（2026-12-03）
 - D20：Flutter 插件（如 `shared_preferences_android`）的 `buildscript` 硬编码 `google()/mavenCentral()`，会绕过工程镜像并卡在 `maven.google.com`。在 `flutter_app/android/build.gradle.kts` 的 `allprojects.buildscript.repositories` 先注入阿里云镜像；离线构建仅作应急，不写入常规命令。（2026-12-03）
+- D21：路由不引入 `go_router`：与 FlClash 一致用 `MaterialApp(home: AppShell)` + 命名路由表 + `MaterialPageRoute`；预测性返回用 `PredictiveBackPageTransitionsBuilder`（Android）+ manifest 的 `enableOnBackInvokedCallback=true`。理由：FlClash v0.9.5 就是 `MaterialApp` + `Navigator`，不新增依赖；命名路由表为会话 8 的通知/磁贴深链留入口。（2026-12-03）
+- D22：首页设备项不显示冷/热图标。核心 `Account`/`DeviceInfo`/收藏设备接口只提供设备号与名称，冷/热仅是旧版全局 `hot_did`/`cold_did`（早已迁移合并），逐台设备的冷热属性不存在；为避免猜测，每台设备统一用中性水滴图标，待核心提供字段再区分冷热。（2026-12-03）
+- D23：删除设备可撤销，但只恢复本地记录：原生 `removeDevice` 同时取消服务器收藏，且没有恢复收藏的接口；撤销按「重新加入本地 → 恢复别名 → 恢复原默认设备」执行，Snackbar 明确写「仅恢复本地记录」。（2026-12-03）
+- D24：设备状态事件新增 `DeviceStateRepository`（Pigeon 事件通道 + Fake），`HomeController` 订阅 `WaterControlState`；启停进行中由本地 pending 集合禁用按钮，事件确认后切换运行态。Fake 模式下 `FakeDeviceRepository` 与 `FakeDeviceStateRepository` 共享，启停会推送事件。（2026-12-03）
+- D25：增加 `--dart-define=FAKE_SCENARIO=empty|error|slow`（配合 `USE_FAKE_DATA=true`）用于开发期手动验证首页状态；`FakeDeviceRepository` 新增 `stateful` 开关（默认关闭），保持会话 2 契约测试的无状态语义，debug 打开以模拟增删改。（2026-12-03）
+- D26：首页账号标签优先取 `AccountApi.listAccounts` 中当前账号的 `maskedPhone`（只读），取不到时退回 `DashboardSummary.accountTitle`；额度/统计/设备仍以 `dashboardSummary` + `syncFavoriteDevices` 为准，设备同步失败时回退到 `dashboard.devices` 并显示可重试提示。（2026-12-03）
 
 ## 已知问题与风险
 - 本机模拟器为 x86_64（`ro.product.cpu.abilist` 含 arm64-v8a 转译）。会话 3 复验：`--target-platform android-arm64` 的 debug APK 可安装，但启动时 `FlutterLoader` 在 `lib/x86_64` 找不到 `libflutter.so` 而崩溃；画廊改用含 x86_64 的 fat debug APK（`flutter build apk --debug`）验证。真机（arm64）尚未验证。
@@ -62,6 +68,11 @@
 - 会话 2 为 bridge 重新引入支付宝 SDK 与 Quickie（原工程「仅 UI 需要」的依赖），Quickie bundled 含 ML Kit 模型使包体增大；release 混淆/包体在会话 9 复验。debug 构建已验证编译与运行。
 - 会话 2 把 `MainActivity` 从 `FlutterActivity` 改为 `FlutterFragmentActivity`（为 ActivityResult API）；行为等价，但需真机复验启动与 insets 无回归。
 - 原仓库存在未提交改动（含若干 Compose/测试文件），本次会话未触碰；`src/test/.../ui/DashboardUiStateFactoryTest.kt` 等 UI 测试未随迁移。
+- 首页设备项未显示冷/热图标（D22）：核心没有逐台设备的冷热属性，统一水滴图标，不使用猜测值。
+- 撤销删除只恢复本地记录（D23）：服务器收藏已取消且无恢复接口；Snackbar 文案已注明。
+- bridge 的 `selectControlCenterDevice`/`removeDevice` 未像原 `ConfigActivity` 那样调用 `updateWidgets()`，桌面小部件可能在下一次更新前显示旧的默认设备或已删除的设备；属会话 8 原生周边范围，未改 bridge。
+- 预测性返回只做了配置与路由层验证（`enableOnBackInvokedCallback` + `PredictiveBackPageTransitionsBuilder`），手势动画需真机（Android 14+）确认。
+- 真机真实账号的「看到额度与统计、启动并停止一个设备」未由本次会话执行（无账号凭据）；模拟器上已用真实通道验证未登录态，Fake 构建验证了数据/空/错误/纯黑/浅色/200% 字体/宽屏。
 
 ## 新增依赖/权限/组件清单（含理由）
 - 依赖（均 CORE 所需，无 Compose/miuix/Quickie）：`androidx.core:core-ktx:1.17.0`、`org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2`、`com.android.tools:desugar_jdk_libs:2.1.5`；测试 `junit:junit:4.13.2`、`org.json:json:20250517`。Flutter 侧 `material_ui:1.12.0`（模板默认，替代已弃用的 `flutter/material`）。
@@ -107,9 +118,15 @@
 - 改了哪些文件：新增 `docs/design-spec.md`、`NOTICE`、`flutter_app/lib/theme/**`、`flutter_app/lib/widgets/**`、`flutter_app/lib/l10n/strings.dart`、`flutter_app/lib/features/debug/{debug_home,component_gallery}.dart`、`flutter_app/test/{widgets,theme}/**`；修改 `flutter_app/lib/main.dart`、`flutter_app/test/widget_test.dart`、`flutter_app/pubspec.yaml`、`flutter_app/pubspec.lock`、`flutter_app/android/build.gradle.kts`（插件 buildscript 镜像，D20）、`LICENSE`、`README.md`；更新 `docs/PROGRESS.md`。
 - 下一会话需知：会话 4 起页面只从 `lib/widgets/widgets.dart` 取组件、只从 `lib/theme` 取 token；`ThemeController` 已就绪（`themeControllerProvider`），外观设置页直接接 `setMode/setDynamicColor/setSeedColor`；纯黑与动态取色默认关闭，需在设置页暴露开关；`AppStrings` 目前仅覆盖组件与画廊，页面文案仍应集中到 `lib/l10n`。
 
+### 会话4（应用外壳 + 首页）
+- 做了什么：应用外壳 `AppShell`（首页/任务/我的三个 M3 NavigationBar 目的地；宽屏 ≥600dp 切 NavigationRail；内容最大宽度 720 居中；任务/我的为占位页）；返回键在非首页先回首页（`PopScope`），路由用 `MaterialApp` 命名路由 + `MaterialPageRoute`（与 FlClash 一致，不引入 go_router），Android 用 `PredictiveBackPageTransitionsBuilder` + manifest `enableOnBackInvokedCallback`；启动时读主题（`shared_preferences` → `ThemeController`），Edge-to-edge + 系统栏样式，减少动画由 Flutter `AnimationController`（normal 行为降到 5%）与 `LoadingSkeleton`（静止）共同满足；debug 工具入口从启动页移到「我的」页（release 不显示）。首页严格按 `docs/UI_SPEC.md`：额度 hero 卡（限宽大字 + 钱包/积分构成 + 只读脱敏账号 chip，整卡进额度详情占位页）、消费统计三张等宽等高指标卡（金额+水量，点击进消费记录占位页，信息图标弹「水量按比例估算」说明）、设备分区（标题右侧唯一添加入口）。设备行为：订阅原生 `WaterControlState` 事件，启动/停止按钮随运行状态切换、进行中禁用并显示进度、失败弹明确文案；接水结束事件只触发数据刷新（消费提示仍由原生通知负责）；溢出菜单支持设为默认、改别名、删除（二次确认 + Snackbar 撤销，撤销仅恢复本地记录）。下拉刷新同时刷新额度/统计/设备，页面无任何刷新按钮；状态齐全（骨架/空/错误可重试/数据），网络错误在已有数据时保留旧数据并显示可重试提示，登录失效给出「去我的页重新登录」。
+- 验证：`flutter pub get`；`flutter analyze` 0 issue；`flutter test` **108 通过**（新增首页 view-model 17 项、首页 widget 13 项、外壳 4 项、启动 1 项）；`flutter build apk --debug --target-platform android-arm64` 成功；另构建 `--dart-define=USE_FAKE_DATA=true`（含 x86_64）与真实 debug APK 安装到模拟器逐屏核对：数据态（深色/浅色/纯黑）、200% 字体、横屏 NavigationRail、启动→停止与 Snackbar、溢出菜单、统计说明、添加入口占位页、未登录真实通道、`FAKE_SCENARIO=error/empty` 的错误/空设备状态。`check_core_unchanged.sh` 通过（34 个 CORE 文件未变）；未改 Kotlin/core，未新增依赖/权限/组件。
+- 改了哪些文件：新增 `flutter_app/lib/app/{app,app_shell,app_routes,placeholder_detail_page}.dart`、`flutter_app/lib/features/home/**`（page/controller/state/widgets）、`flutter_app/lib/features/tasks/tasks_page.dart`、`flutter_app/lib/features/me/me_page.dart`、`flutter_app/lib/data/repositories/device_state_repository.dart`、`flutter_app/test/features/home/**`、`flutter_app/test/app/**`；修改 `flutter_app/lib/main.dart`、`flutter_app/lib/data/providers.dart`、`flutter_app/lib/data/repositories/device_repository.dart`、`flutter_app/lib/data/fake/fake_data.dart`、`flutter_app/lib/l10n/strings.dart`、`flutter_app/lib/theme/{app_theme,app_tokens,app_typography}.dart`、`flutter_app/lib/widgets/metric_card.dart`、`flutter_app/test/widget_test.dart`；更新 `docs/PROGRESS.md`。
+- 下一会话需知：会话 5 做「我的 + 账号 + 登录」。外壳已提供 `HomePage(onOpenMe:)` 回调与 `AppTab`；登录失效提示已接到「我的」页，但该页现在是占位，需要替换为真实账号卡/账号管理/设置。`AccountApi.listAccounts`、`LoginApi`、`SettingsApi` 的 bridge 已在会话 2 就绪；账号切换后首页需要刷新（可复用 `homeControllerProvider.refresh()` 或 invalidate）。`FAKE_SCENARIO=empty|error|slow` 仅用于 debug 手动验证，不要写进正式构建。设备默认/删除后的桌面小部件刷新缺口留给会话 8（见已知问题）。
+
 ## 你需要手动验证的清单（真机，逐条步骤与预期）
 
-> 前提：真机安装 debug APK 并登录真实账号。Playground 只在 debug 构建可见；release 构建仍是占位页。以下「Playground」指 debug 启动后的 Bridge Playground。
+> 前提：真机安装 debug APK 并登录真实账号。Playground 只在 debug 构建可见：首页 →「我的」→「调试入口」→「Bridge Playground」；release 构建使用同一外壳但没有调试入口。以下「Playground」指这里。
 
 0. **组件画廊（模拟器/真机均可，会话 3）**：debug 启动 →「组件画廊」→ 逐屏检查浅色/深色/纯黑三段的字体 1.0×/1.5×/2.0×：卡片、指标、列表、开关、Chip、空态、骨架、底部弹窗、对话框均不截断、不溢出；底部弹窗可拖到 90% 再回弹；纯黑背景为 `#000000`；右上勾选标记只在选中卡出现。
 0b. **主题持久化（会话 3）**：调试入口切换「深色/纯黑/动态取色」→ 杀掉进程重开 → 预期仍是上次选择；旧版本 `appearance_settings` 不受影响（覆盖安装后旧键仍在，但新 UI 不读取）。
@@ -128,4 +145,11 @@
 11. **副作用二次确认**：Playground 中有副作用的接口点击后应弹出二次确认，确认后才执行；只读接口直接返回结果。
 12. **支付宝充值（必须真机真实账号，且需已签约/有余额）**：`WalletApi.startRecharge(endpointId, ownerId, productId)` → 预期拉起支付宝，支付后返回「充值订单已付款」/「支付结果确认中…」/「已取消支付」等结果；`checkRecharge(orderId)` 可核对。**注意：真实扣款，仅在有真实充值需求时测试。**
 13. **覆盖安装兼容（真机）**：从 v5.5.0 原包覆盖安装 debug APK，确认旧登录/设备/设置数据仍在（applicationId/键名/签名一致）。
+
+14. **应用外壳与导航（会话 4，模拟器/真机）**：启动 → 首页顶栏只有「饮水控制中心」，无头像/账号入口；底部 NavigationBar 三个目的地；点「任务」「我的」显示占位页；在「任务/我的」按系统返回 → 预期先回首页、再按才退出；横屏/平板宽度 ≥600dp → 预期左侧 NavigationRail、内容最大宽度 720 居中；从首页进入额度详情/消费记录/添加设备 → 预期是占位页，返回键/预测性返回手势（Android 14+ 开发者选项「预测性返回动画」）可返回且手势有跟手预览。
+15. **首页数据（会话 4，必须真机真实账号）**：额度卡大字显示额度，下一行是「钱包 ¥… + 积分 …（≈¥…）」，底部只读 chip 是脱敏手机号（138****8000），整卡可点进额度详情；三张统计卡显示今日/本月/本年的 ¥ 金额 + 水量，点任一张进消费记录；信息图标弹出「水量按统一比例估算，不区分设备」等说明；整页**没有**刷新按钮、没有头像、没有账号切换。
+16. **设备启停（会话 4，必须真机真实账号 + 实体设备）**：点某设备「启动」→ 按钮立刻禁用并显示「启动中」+ 进度，随后变「停止」，设备出水、原生前台通知出现；启动失败（如未完成用水登录）→ 底部 Snackbar 显示原生失败文案；点「停止」→ 按钮显示「停止中」再回「启动」，原生通知给出本次消费结果，首页额度/统计自动刷新（无需手动刷新）。
+17. **设备菜单（会话 4，必须真机真实账号）**：右上角「⋮」→「设为默认」（当前默认项禁用）→ 预期该卡变成选中底色 + 图钉图标；「改别名」→ 输入新名称保存 → 列表名称更新（留空保存 → 恢复默认名称）；「删除」→ 二次确认 → 设备消失 + Snackbar「设备已从本地移除」+「撤销」→ 点撤销后设备回来、别名与默认设备恢复；接水中点删除 → 预期提示「请先停止接水，再删除设备」且设备仍在。
+18. **登录失效（会话 4，模拟器可造）**：服务端 token 失效后下拉刷新首页 → 预期整页显示「登录已失效」+「去『我的』页」按钮；点按钮切到「我的」页；重新登录后回首页下拉刷新恢复数据。
+19. **外观与无障碍（会话 4）**：浅色/深色/纯黑/动态取色开（Android 12+）下首页均正常（纯黑为 `#000000`）；系统字体放大到 200% → 首页与外壳不截断、不溢出；系统「移除动画」开启 → 骨架屏静止、页面转场明显缩短；TalkBack 下额度卡/统计卡/设备卡有完整标签，启动/停止按钮状态可读。
 

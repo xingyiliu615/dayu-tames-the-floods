@@ -110,6 +110,14 @@ abstract final class AppTypography {
   static TextStyle tabular(TextStyle style) =>
       style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
+  /// 首页额度大字：displaySmall + 粗体 + 等宽数字。
+  static TextStyle heroAmount(TextTheme text) => tabular(
+        text.displaySmall!.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.5,
+        ),
+      );
+
   /// 分区标题（FlClash `cardHeaderStyle`：headline 17、w600、onSurfaceVariant 80%）。
   static TextStyle sectionTitle(TextTheme text, ColorScheme scheme) =>
       text.titleMedium!.copyWith(

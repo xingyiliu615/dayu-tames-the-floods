@@ -136,6 +136,36 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: scheme.surfaceContainer,
+        indicatorColor: scheme.primaryContainer,
+        selectedIconTheme: IconThemeData(
+          size: AppSizes.iconLg,
+          color: scheme.onSurface,
+        ),
+        unselectedIconTheme: IconThemeData(
+          size: AppSizes.iconLg,
+          color: scheme.onSurfaceVariant,
+        ),
+        selectedLabelTextStyle: textTheme.labelMedium!.copyWith(
+          color: scheme.onSurface,
+        ),
+        unselectedLabelTextStyle: textTheme.labelMedium!.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: const RoundedSuperellipseBorder(borderRadius: AppRadius.md),
+        textStyle: textTheme.bodyLarge,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+        },
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: ButtonStyle(
           minimumSize: const WidgetStatePropertyAll(
