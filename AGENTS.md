@@ -76,3 +76,50 @@ Dart 目录：
 - 风险与已知问题：
 - 你需要手动验证的清单（真机，逐条写步骤与预期）：
 - 下一会话需知：
+
+## 阶段二规则（与前文冲突时以本节为准）
+
+### A. 项目参数表（我填写。任何 <待填> 未填时，涉及它的会话必须停下问我，禁止猜测）
+- 应用显示名：<待填>
+- 新 applicationId：<待填>（namespace 与 Kotlin 包名保持 com.water.widget 不变）
+- versionName：<待填，如 2.0.0>；versionCode 起始值：<待填>
+- GitHub 仓库：<待填 owner/repo>
+- Gitee 仓库：<待填 owner/repo>
+- 权利方联系邮箱：<待填>
+- 许可证选项（会话 3 选择的 A 或 B）：<待填>
+- 上游：nocookies111/life-798（MIT）
+
+### B. 对 CORE 的修改
+默认仍禁止修改 CORE。只有会话提示词点名的文件、且改动属于该会话目的时才可改。每次修改必须：
+1. 先写或确认有单元测试覆盖；
+2. 在 docs/core-change-allowlist.md 追加：文件、行范围、原因、日期、会话；
+3. check_core_unchanged.sh 只对清单内文件放宽，其余仍严格；
+4. 改动最小，不顺手重构。
+
+### C. 秘密与日志
+不得在代码、日志、文档、提交、截图、会话输出中出现 token、cookie、签名盐值、API 地址、完整手机号、keystore 及其密码。需要真实值的步骤，由我自己在本机完成，你只给命令和说明。
+
+### D. 第三方代码复用
+复制或改写任何外部项目（FlClash、PiliPlus、InstallerX-Revived、pub 包源码等）的代码前：
+1. 先读其 LICENSE 原文，确认类型；
+2. 许可证不明确或与本项目不兼容，则不复制，只参考视觉和交互；
+3. 复制/改写后在文件头注明来源文件、commit hash、许可证，并登记到 docs/THIRD_PARTY_REUSE.md。
+
+### E. 先查证再使用
+使用新的 Android API、pub 包、厂商能力前，必须查官方文档或包源码确认，并把链接、版本、结论写入 PROGRESS.md 的决定记录。查不到就停下问我，不得凭记忆调用。
+
+### F. 性能与省电预算
+- 静止页面无持续动画、无定时器；动画仅在可见且有活动时运行。
+- 单次页面转场 ≤ 300ms，微交互 ≤ 200ms。
+- 尊重系统"移除动画"（MediaQuery.disableAnimations），退化为无动画或静态表现。
+- 禁止 BackdropFilter/模糊与大量 saveLayer；常驻动画组件包 RepaintBoundary，TickerMode 关闭时停止。
+- 应用进入后台时停止所有 UI 动画与轮询（前台服务中的任务除外）。
+- 验证：flutter run --profile + DevTools 检查关键页面帧耗时与重建次数，结果写入 PROGRESS.md。
+
+### G. 动画不得干扰操作
+不阻塞输入；不自动弹出覆盖层；动画期间点击目标位置不变；形变前后控件尺寸稳定。
+
+### H. 流程
+- 新分支 feature/v2-polish（从 feature/flutter-hybrid 切出）；每个会话结束打 tag f0-done、f1-done……
+- 每个会话结束必须通过：flutter analyze、flutter test、Kotlin 单测、flutter build apk --debug、check_core_unchanged.sh、密钥检查（git check-ignore -v secrets.properties 有输出，git log --all -- secrets.properties 为空）。
+- 收尾报告沿用第 9 节格式。
