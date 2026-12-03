@@ -1,4 +1,4 @@
-﻿// 外观：种子色（BottomSheet 色板）、动态取色、深色模式三档、纯黑。
+// 外观：种子色（BottomSheet 色板）、动态取色、深色模式三档、纯黑。
 //
 // 设置写入 ThemeController（shared_preferences 的 flutter.theme.*），不触碰旧 appearance_settings。
 import 'package:dynamic_color/dynamic_color.dart';
@@ -112,7 +112,10 @@ class AppearancePage extends ConsumerWidget {
               controller.setMode(modes[index ?? 0]),
           actions: [
             for (final mode in modes)
-              M3EButtonGroupAction(label: Text(_modeLabel(mode))),
+              M3EButtonGroupAction(
+                semanticLabel: _modeLabel(mode),
+                label: Text(_modeLabel(mode)),
+              ),
           ],
         ),
       ),

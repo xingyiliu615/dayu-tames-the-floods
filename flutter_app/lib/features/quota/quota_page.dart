@@ -87,10 +87,12 @@ class _QuotaPageState extends ConsumerState<QuotaPage> {
                     ),
                     actions: const [
                       M3EButtonGroupAction(
+                        semanticLabel: QuotaStrings.walletSegment,
                         label: Text(QuotaStrings.walletSegment),
                         icon: Icon(Icons.account_balance_wallet_outlined),
                       ),
                       M3EButtonGroupAction(
+                        semanticLabel: QuotaStrings.scoreSegment,
                         label: Text(QuotaStrings.scoreSegment),
                         icon: Icon(Icons.stars_outlined),
                       ),

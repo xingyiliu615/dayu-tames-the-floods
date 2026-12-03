@@ -1,6 +1,5 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/fake/fake_data.dart';
@@ -18,8 +17,9 @@ import 'package:water_widget/theme/app_theme.dart';
 import '../../support/memory_account_repository.dart';
 
 Future<void> _tapScoreSegment(WidgetTester tester) async {
-  final rect = tester.getRect(find.byType(M3EButtonGroup));
-  await tester.tapAt(Offset(rect.left + rect.width * 0.75, rect.center.dy));
+  final handle = tester.ensureSemantics();
+  await tester.tap(find.bySemanticsLabel(QuotaStrings.scoreSegment));
+  handle.dispose();
 }
 
 void main() {

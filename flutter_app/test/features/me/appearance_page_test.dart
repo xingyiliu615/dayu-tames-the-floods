@@ -1,6 +1,5 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,11 +7,10 @@ import 'package:water_widget/features/me/appearance_page.dart';
 import 'package:water_widget/l10n/strings_me.dart';
 import 'package:water_widget/theme/theme.dart';
 
-Future<void> _tapMode(WidgetTester tester, int index) async {
-  final rect = tester.getRect(find.byType(M3EButtonGroup));
-  await tester.tapAt(
-    Offset(rect.left + rect.width * ((index + 0.5) / 3), rect.center.dy),
-  );
+Future<void> _tapMode(WidgetTester tester, String label) async {
+  final handle = tester.ensureSemantics();
+  await tester.tap(find.bySemanticsLabel(label));
+  handle.dispose();
 }
 
 void main() {
@@ -33,7 +31,7 @@ void main() {
     final harness = await _Harness.create();
     await tester.pumpWidget(harness.app());
 
-    await _tapMode(tester, 2);
+    await _tapMode(tester, MeStrings.appearanceDark);
     await tester.pumpAndSettle();
     expect(harness.current.mode, AppThemeMode.dark);
 
@@ -41,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(harness.current.mode, AppThemeMode.black);
 
-    await _tapMode(tester, 1);
+    await _tapMode(tester, MeStrings.appearanceLight);
     await tester.pumpAndSettle();
     expect(harness.current.mode, AppThemeMode.light);
   });
