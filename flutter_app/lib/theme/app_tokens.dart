@@ -107,6 +107,9 @@ abstract final class AppSizes {
   static const double iconXl = 32;
   static const double emptyIcon = 72;
 
+  /// F6：关于页 Logo 徽章边长（与 CommonCard 的 56dp 行高一致）。
+  static const double logoBadge = 56;
+
   static const double chipHeight = 28;
   static const double chipGap = 6;
 

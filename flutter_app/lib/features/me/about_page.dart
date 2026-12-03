@@ -15,6 +15,7 @@ import 'package:dayu_zhishui/features/me/update_controller.dart';
 import 'package:dayu_zhishui/l10n/strings.dart';
 import 'package:dayu_zhishui/l10n/strings_legal.dart';
 import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/app_color_scheme.dart';
 import 'package:dayu_zhishui/theme/app_tokens.dart';
 import 'package:dayu_zhishui/widgets/widgets.dart';
 
@@ -57,17 +58,26 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                 child: Row(
                   children: [
                     ExcludeSemantics(
+                      // F6：Logo 徽章与底部悬浮栏使用同一个 StadiumBorder，
+                      // 圆角形状完全一致；纸色底与 Logo 的纸底同色。
                       child: Container(
-                        width: AppSpacing.giant,
-                        height: AppSpacing.giant,
+                        width: AppSizes.logoBadge,
+                        height: AppSizes.logoBadge,
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        clipBehavior: Clip.antiAlias,
                         decoration: ShapeDecoration(
-                          color: scheme.primaryContainer,
-                          shape: const RoundedRectangleBorder(),
+                          color: AppColors.logoPaper,
+                          shape: StadiumBorder(
+                            side: BorderSide(
+                              color: AppColors.seed.withValues(alpha: 0.35),
+                              width: AppSizes.dividerThickness,
+                            ),
+                          ),
                         ),
-                        child: Icon(
-                          Icons.water_drop,
-                          color: scheme.onPrimaryContainer,
-                          size: AppSizes.iconLg,
+                        child: Image.asset(
+                          'assets/logo/logo-mark.png',
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
                         ),
                       ),
                     ),

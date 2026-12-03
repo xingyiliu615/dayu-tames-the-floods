@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 会话 8：自适应图标前景（108dp 画布，水滴落在 66dp 安全区内）。 -->
+<!-- F6：自适应图标前景（108dp 画布，碗+水珠落在 66dp 安全区内）。
+     底色由 @color/ic_launcher_background 提供（#00677D）。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,30.4 C54,30.4 37.9,49 37.9,61.4 C37.9,70.7 45.3,78.2 54,78.2 C62.7,78.2 70.1,70.7 70.1,61.4 C70.1,49 54,30.4 54,30.4 Z" />
+        android:fillColor="#F4EFE3"
+        android:pathData="M 21 61.071 C 21 72.071 35.143 83.071 54 83.071 C 72.857 83.071 87 72.071 87 61.071 Z" />
     <path
-        android:fillColor="#66FFFFFF"
-        android:pathData="M46,61.4 C46,67 50,71.6 55.5,71.6 L55.5,76.4 C47.3,76.4 41.5,69.8 41.5,61.4 Z" />
+        android:fillColor="#F4EFE3"
+        android:pathData="M 21 61.071 A 33 7.071 0 1 1 87 61.071 A 33 7.071 0 1 1 21 61.071 Z" />
+    <path
+        android:fillColor="#00363F"
+        android:pathData="M 26.343 61.071 A 27.657 5.029 0 1 1 81.657 61.071 A 27.657 5.029 0 1 1 26.343 61.071 Z" />
+    <path
+        android:fillColor="#F4EFE3"
+        android:pathData="M 44.571 78.357 H 63.429 L 65.629 84.329 C 66.1 85.271 65.471 86.214 64.371 86.214 H 43.629 C 42.529 86.214 41.9 85.271 42.371 84.329 Z" />
+    <path
+        android:fillColor="#7FE0EC"
+        android:pathData="M 54 21.786 C 54 21.786 47.086 32.157 47.086 39.071 C 47.086 45.357 50.229 48.5 54 48.5 C 57.771 48.5 60.914 45.357 60.914 39.071 C 60.914 32.157 54 21.786 54 21.786 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.5"
+        android:pathData="M 51.486 29.957 C 49.914 33.414 49.286 36.871 49.914 40.014 C 50.543 37.186 51.486 34.043 52.743 31.214 Z" />
 </vector>

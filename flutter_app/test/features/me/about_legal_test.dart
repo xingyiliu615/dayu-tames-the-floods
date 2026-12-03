@@ -83,6 +83,11 @@ void main() {
     expect(find.text(LegalStrings.aboutLicenses), findsWidgets);
   });
 
+  testWidgets('关于页展示应用 Logo', (tester) async {
+    await pumpAgreed(tester);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
   testWidgets('点「隐私说明」打开阅读页，标题带版本号', (tester) async {
     await pumpAgreed(tester);
     await scrollTo(tester, find.text(LegalStrings.aboutPrivacy));

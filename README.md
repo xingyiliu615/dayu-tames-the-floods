@@ -1,5 +1,11 @@
 # 大禹治水
 
+<p align="center">
+  <img src="docs/logo/logo-512.png" width="160" alt="大禹治水 Logo">
+</p>
+
+Logo 源文件：[展示版 SVG](docs/logo/logo-512.svg) · [应用内/图标版 SVG](docs/logo/logo-mark.svg) · [512 PNG](docs/logo/logo-512.png)
+
 ## 与上游项目的关系
 
 本项目基于 [nocookies111/life-798](https://github.com/nocookies111/life-798)（MIT License）修改并重命名，所基于的上游 commit 为 [`8656618`](https://github.com/nocookies111/life-798/commit/86566185aac1138e80c49ff0267d42a18f3452ec)（2026-10-22，v5.5.0 之后）。

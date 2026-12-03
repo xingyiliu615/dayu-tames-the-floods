@@ -12,5 +12,8 @@
     <color name="splash_background">#0E1416</color>
     <color name="splash_icon_background">#00677D</color>
 
+    <!-- F6：应用图标固定品牌底色（深色资源也显式给出，避免回退到动态色）。 -->
+    <color name="ic_launcher_background">#00677D</color>
+
     <color name="bg_main">#0E1416</color>
 </resources>

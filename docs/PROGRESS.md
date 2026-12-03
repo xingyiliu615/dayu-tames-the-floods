@@ -17,6 +17,7 @@
 - [x] F3（阶段二）悬浮底栏 + 页面切换动画
 - [x] F4（阶段二）Material 3 动效体系（按钮形变、波浪进度、刷新指示器、状态过渡）
 - [x] F5（阶段二）系统级实时状态展示（Android 16 Live Updates + 低版本降级）
+- [x] F6（阶段二）品牌标识：碗 + 水滴、自适应图标/启动页/通知/磁贴/小部件/README/关于页
 
 ## 已确认的环境与命令
 
@@ -151,6 +152,12 @@
 - D104（F5/实时字段）：接水进行中服务端还没有本次金额与水量（只有结算后的账单），按用户选择显示「金额待结算」，仅在用户开启「显示预估水量」时追加「预估水量结算后显示」；已接水时长用通知原生 chronometer（`monitoringStartedAt`）展示，不新增每秒定时器/轮询。设备名从 `Account.deviceDisplayName` 只读解析，不使用手机号。(2026-12-03)
 - D105（F5/任务进度与脱敏）：第 x/共 y 取 `TaskLaneState.accountIndex/accountCount`（单通道），多通道再补 `laneId/laneCount`；0 值钳到 1。短文本 ≤6 字符（单通道「2/5」、多通道「1/2」）。账号标签对 11 位手机号做脱敏，通知与公开版本都不出现完整号码。(2026-12-03)
 - D106（F5/验证）：API 36.0 模拟器（`android-36` google_apis）无公开置顶 API：`pm grant POST_PROMOTED_NOTIFICATIONS` 报 Unknown permission、`canPostPromotedNotifications()` 恒 false，验证为普通通知降级；API 37（Android 17）模拟器用 instrumentation 断言 `hasPromotableCharacteristics()` 与系统实际打上的 `FLAG_PROMOTED_ONGOING`，两条通知均通过。API 36.1 的对照结果见 F5 第 5 节。(2026-12-03)
+- D107（F6/选定方案）：用户选定「空碗 + 悬停水珠」作为应用 Logo，不再使用人物/跪地方向。图形全部手写，无文字，不引用学校、慧生活798 或第三方标识；纸色 `#F4EFE3` + 深青 `#00677D` + 种子色水珠 `#0097A7`，水珠上方到碗口留约 35px（1200 画布）表示「即将落下」。1024 源在 `docs/logo/explorations/bowl-drop.svg`，512 展示版在 `docs/logo/logo-512.svg`。(2026-12-03)
+- D108（F6/自适应图标）：背景固定 `#00677D`，不再跟随 Material You 动态色；前景为纸色碗 + 深色碗内 + 浅青水珠（108dp，落在 66dp 安全区）；单色层为实心碗 + 水珠。理由：纸色前景在任意动态色上可能失去对比，品牌图标应稳定；`splash_icon_background` 同步固定。启动页底色仍保留浅/深色资源。(2026-12-03)
+- D109（F6/小尺寸图标）：通知小图标保留「水滴」单形（`ic_water_drop`），不在 24dp 强塞整只碗；磁贴与小部件标题用 24dp 视口内 20dp 的碗+水珠（`ic_logo_mark`）。小部件预览用 `android:previewImage="@drawable/widget_preview"`（4×2 PNG，标题/按钮/状态与真实布局一致）；`previewLayout` 在 Pixel Launcher 上显示空白格，已移除。PNG 由 `render_widget_preview.py` 生成，不替代可编辑的 `widget_water.xml`。(2026-12-03)
+- D110（F6/关于页）：关于页 Logo 徽章 56dp，纸色底，形状用与底部悬浮栏完全相同的 `StadiumBorder`（`app_shell.dart` 的 `_floatingBar`），1dp 种子色 35% 边框；内部 40dp 为 `logo-mark.png`。`StadiumBorder` 在 56dp 方形上呈圆形，与底栏胶囊的圆角语言一致；不是另写一个近似 28dp 的圆角。(2026-12-03)
+- D111（F6/资产与边界）：`docs/logo/tools/export_logo.py` 从 `bowl-drop.svg` 生成 512 SVG/PNG、Android 矢量与应用内 PNG，非「位图唯一源」；新增 `flutter_app/assets/logo/` 并在 pubspec 声明。未改 applicationId、签名、存储键或 CORE；README 增加 512 展示图与 SVG 链接。(2026-12-03)
+- D112（F6/验证）：`flutter analyze` 0 issue；`flutter test` **319 通过**（新增关于页 Logo 测试）；`flutter build apk --debug --target-platform android-arm64` 成功；Kotlin `testDebugUnitTest` BUILD SUCCESSFUL；`check_core_unchanged.sh` OK（34 个 CORE）；secrets 忽略/历史检查通过。API 37 模拟器核对启动页、桌面图标、最近任务、关于页浅/深色、快捷设置磁贴、小部件选择器预览；通知栏真实通知、系统主题图标开关因无真实设备/无主题图标开关，列入手动清单。(2026-12-03)
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -1277,3 +1284,80 @@
 - 通知「停止」会走网络；进程被系统回收后点「停止」不会生效（session 为空），这是既有前台服务生命周期的边界，不要为此加轮询。
 - 厂商实时通知只在 One UI 8+ 随 AOSP 生效；小米/OPPO 仍不实现，除非将来它们提供无需白名单的公开 API。
 - 真机验证 API 36.0 时只能看到普通通知（平台没有公开置顶 API）；要演示 Live Updates 请用 36.1+ 或 37。
+
+## F6（阶段二）：品牌标识
+
+### 1. 方案与资产
+
+- 选定「空碗 + 悬停水珠」；无人物、无文字；不使用学校、慧生活798 或第三方标识。颜色：纸 `#F4EFE3`、深青 `#00677D`、碗内 `#00363F`、水珠种子色 `#0097A7`、柔光 `#7FE0EC`。
+- 1024 源：`docs/logo/explorations/bowl-drop.svg`（碗体水平居中、略低于画面中心；碗托顶部压入碗身 30px，无接缝；水珠距碗口约 35px）。
+- 512 展示版：`docs/logo/logo-512.svg` / `logo-512.png`；应用内版：`docs/logo/logo-mark.svg` / `logo-mark.png`、`flutter_app/assets/logo/logo-mark.png`。
+- 导出脚本：`docs/logo/tools/export_logo.py`（从 1024 源生成 512 SVG/PNG、Android 矢量、应用内 PNG；位图不是唯一源）；小部件预览 PNG 由 `docs/logo/tools/render_widget_preview.py` 生成。
+- 手写步骤 1 的 3 个图标候选与拼板仍保留在 `docs/logo/candidates/`、`docs/logo/preview.png`，仅作过程记录；最终采用碗+水珠。
+
+### 2. Android 图标 / 启动页 / 小尺寸
+
+| 项目 | 实现 |
+|---|---|
+| 自适应图标背景 | 固定 `#00677D`（不再跟随动态色；保证纸色前景对比） |
+| 前景 | `ic_launcher_foreground.xml`：108dp，纸色碗 + 深色碗内 + 浅青水珠，落在 66dp 安全区 |
+| 单色层 | `ic_launcher_monochrome.xml`：108dp 实心碗 + 水珠，系统主题着色 |
+| Android 12+ 启动页 | 复用前景；`splash_icon_background` 固定 `#00677D`；启动页底色仍随浅/深色/动态中性色 |
+| 通知小图标 | 保留 `ic_water_drop.xml` 的水滴单形（24dp 下比整碗清楚），纯白 alpha |
+| 磁贴 / 小部件标题 | `ic_logo_mark.xml`：24dp 视口内 20dp 碗+水珠；manifest 磁贴 icon 与 `widget_water.xml` 已切换 |
+| 小部件预览 | `widget_info.xml` 使用 `android:previewImage="@drawable/widget_preview"`（4×2 PNG，标题/按钮/状态；`previewLayout` 在 Pixel Launcher 上空白，已移除） |
+
+### 3. 关于页与 README
+
+- 关于页徽章：56dp 纸色底，`StadiumBorder`（与 `app_shell.dart` 的悬浮底栏同一形状），1dp 种子色 35% 边框，内部 40dp `logo-mark.png`；浅/深色均显示。
+- README 顶部放 `docs/logo/logo-512.png`（160px 显示）并链接 `logo-512.svg`、`logo-mark.svg`、`logo-512.png`。
+- 未改 applicationId、签名、存储键或 CORE；新增资源仅 `assets/logo/` 与 drawable/xml，已在 pubspec 声明。
+
+### 4. 验证
+
+| 命令/场景 | 结果 |
+|---|---|
+| `flutter analyze` | **No issues found!** |
+| `flutter test` | **319 通过**（新增「关于页展示应用 Logo」） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功** |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL** |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| 密钥检查 | `git check-ignore -v secrets.properties` 有输出；`git log --all -- secrets.properties` 为空 |
+| API 37 模拟器（Android 17） | 启动页、桌面图标、最近任务、关于页浅/深色、快捷设置磁贴已截图核对；浅色关于页徽章为纸色圆底 + 种子色细边，深色同样可见 |
+| 通知栏 / 小部件选择器 / 系统主题图标 | 小部件选择器已在 API 37 模拟器核对：新应用组「大禹治水」显示碗+水珠图标与 4×2 预览图（截图 `f6-widget.png`）；通知栏真实接水通知、系统主题图标开关未逐项截图，留真机复验 |
+
+截图：
+
+![启动页](screenshots/f6-splash.png)
+
+![桌面图标](screenshots/f6-launcher.png)
+
+![最近任务](screenshots/f6-recents.png)
+
+![关于页（深色）](screenshots/f6-about-dark.png)
+
+![关于页（浅色）](screenshots/f6-about-light.png)
+
+![快捷设置磁贴](screenshots/f6-tile.png)
+
+![小部件选择器预览](screenshots/f6-widget.png)
+
+### 5. 你需要手动验证的清单（真机）
+
+1. **桌面图标**：桌面/应用抽屉 → 圆形/圆角遮罩下碗与水珠完整；换浅色/深色壁纸后仍可辨。
+2. **主题图标**：系统「壁纸和样式」开启主题图标 → 图标变为系统单色碗+水珠，不被裁切。
+3. **启动页**：冷启动 → 主题色圆底 + 纸色碗/浅青水珠，进入首页无白屏。
+4. **最近任务**：多任务卡片顶部显示新图标；从任务卡返回应用正常。
+5. **通知**：登录并启动接水 → 通知栏小图标为纯白水滴；收起/展开、浅/深色下均可见。
+6. **磁贴**：控制中心添加「启动设备」→ 图标为碗+水珠，系统着色；点击行为不变。
+7. **小部件选择器**：长按桌面 → 小部件 → 找到大禹治水小部件 → 预览为真实布局（标题+按钮+状态），拖到桌面后标题左侧为碗+水珠。
+8. **关于页**：我的 → 关于 → 徽章为 56dp 圆形纸底、种子色细边，与底部悬浮栏的圆角语言一致；浅/深/纯黑/动态色下均不破版。
+9. **旧版覆盖**：用官方签名 release 覆盖安装 → 图标/启动页更新，旧账号与设备数据仍在（本会话未改存储键）。
+
+### 6. 下一会话需知
+
+- 图标背景固定为 `#00677D`，不要再恢复 `values-v31` 的动态 `ic_launcher_background`；否则纸色前景在浅动态色上对比不足。
+- 小尺寸图标是刻意的「水滴单形」；若改回整碗，先在 24dp 真机/模拟器通知栏核对可辨性。
+- `export_logo.py` 是唯一导出入口；改 `bowl-drop.svg` 后重跑，再核对 `logo-512`、Android 矢量与 `assets/logo/logo-mark.png` 是否同步。
+- 关于页徽章用 `StadiumBorder`（与底栏一致）；若产品改为 28dp 圆角方形，需要同时改底栏与徽章，不能只改一处。

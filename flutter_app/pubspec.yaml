@@ -74,6 +74,8 @@ flutter:
   # 纯本地 Markdown，不联网加载；事实依据见 docs/privacy-facts.md。
   assets:
     - assets/legal/
+    # F6：关于页 Logo 徽章（512×512 PNG，源文件在 docs/logo/logo-mark.svg）。
+    - assets/logo/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

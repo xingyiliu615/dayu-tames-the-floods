@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 会话 8：themed icon 单色层（Android 13+ 由系统按壁纸着色）。 -->
+<!-- F6：Android 13+ themed icon 单色层。实心碗 + 水珠，系统按壁纸着色。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -7,5 +7,14 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,30.4 C54,30.4 37.9,49 37.9,61.4 C37.9,70.7 45.3,78.2 54,78.2 C62.7,78.2 70.1,70.7 70.1,61.4 C70.1,49 54,30.4 54,30.4 Z" />
+        android:pathData="M 21 61.071 C 21 72.071 35.143 83.071 54 83.071 C 72.857 83.071 87 72.071 87 61.071 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 21 61.071 A 33 7.071 0 1 1 87 61.071 A 33 7.071 0 1 1 21 61.071 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 44.571 78.357 H 63.429 L 65.629 84.329 C 66.1 85.271 65.471 86.214 64.371 86.214 H 43.629 C 42.529 86.214 41.9 85.271 42.371 84.329 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 54 21.786 C 54 21.786 47.086 32.157 47.086 39.071 C 47.086 45.357 50.229 48.5 54 48.5 C 57.771 48.5 60.914 45.357 60.914 39.071 C 60.914 32.157 54 21.786 54 21.786 Z" />
 </vector>

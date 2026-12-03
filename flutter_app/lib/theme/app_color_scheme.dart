@@ -6,6 +6,9 @@ abstract final class AppColors {
   /// 默认种子色：青蓝。
   static const Color seed = Color(0xFF0097A7);
 
+  /// F6 Logo 的纸色底：关于页品牌徽章固定使用，跟随种子色而不是动态取色。
+  static const Color logoPaper = Color(0xFFF4EFE3);
+
   /// 可选主题色（外观设置用）。
   static const List<Color> seeds = [
     seed,
