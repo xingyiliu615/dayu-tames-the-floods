@@ -1,6 +1,6 @@
-// 波浪进度指示器：官方 M3 Expressive `M3EProgressIndicator.linearWavy`。
+﻿// 波浪进度指示器：官方 M3 Expressive `M3EProgressIndicator.linearWavy`。
 //
-// F4.5：删除自绘 CustomPainter/Canvas/Path；确定/不确定两种模式由组件根据
+// F4.5：删除自绘波浪绘制；确定/不确定两种模式由组件根据
 // `value` 是否为空决定，颜色、振幅、波长都用组件默认值。
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
