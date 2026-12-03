@@ -47,6 +47,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 敏感配置注入 BuildConfig（与原工程字段一致）。
         buildConfigField("String", "API_GATEWAY", "\"${apiGateway}\"")
@@ -139,4 +140,8 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
+
+    // F5 验证用：在 API 36 模拟器/真机上直接断言真实通知是否获得 Live Updates 置顶。
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

@@ -11,13 +11,15 @@ import android.content.Intent
  * WaterWidgetProvider 在原有位置构造，只是目标 Activity 换成 Flutter 宿主。
  */
 object NativeRoutes {
-    /** 目标路由，当前仅有 [ROUTE_HOME]；未知值由 Flutter 兜底到首页。 */
+    /** 目标路由：home / tasks / me；未知值由 Flutter 兜底到首页。 */
     const val EXTRA_ROUTE = "com.dayu.zhishui.EXTRA_ROUTE"
 
     /** 与旧 Compose ConfigActivity 的常量同名同值：打开 App 后提示「控制中心出水失败…」。 */
     const val EXTRA_OPEN_WATER_RECOVERY = "com.dayu.zhishui.EXTRA_OPEN_WATER_RECOVERY"
 
     const val ROUTE_HOME = "home"
+    const val ROUTE_TASKS = "tasks"
+    const val ROUTE_ME = "me"
 
     /**
      * 从 Intent 提取路由参数；普通启动（既无路由也无恢复标记）返回 null。

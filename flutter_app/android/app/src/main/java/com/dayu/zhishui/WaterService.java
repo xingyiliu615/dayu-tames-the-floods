@@ -1,5 +1,6 @@
 package com.dayu.zhishui;
 
+import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.appwidget.AppWidgetManager;
@@ -30,6 +31,8 @@ import java.util.concurrent.atomic.AtomicLong;
 public class WaterService extends Service {
     private static final String ACTION_QUERY_AFTER_STOP = "com.dayu.zhishui.QUERY_AFTER_STOP";
     public static final String ACTION_STOP_MONITORING = "com.dayu.zhishui.STOP_WATER_MONITORING";
+    /** F5：通知「停止」动作，复用页面内停止设备的同一段逻辑。 */
+    public static final String ACTION_STOP_DEVICE = "com.dayu.zhishui.STOP_WATER_DEVICE";
     public static final String EXTRA_RESERVATION_ID = "extra_reservation_id";
     public static final String EXTRA_DID = "extra_did";
     public static final String EXTRA_WIDGET_ID = "extra_widget_id";
@@ -101,6 +104,15 @@ public class WaterService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_STOP_DEVICE.equals(intent.getAction())) {
+            Session current = session;
+            if (current != null && intent.getLongExtra(EXTRA_RESERVATION_ID, 0L) == current.reservationId) {
+                stopDeviceFromNotification(current);
+            } else if (current == null) {
+                stopSelf(startId);
+            }
+            return START_NOT_STICKY;
+        }
         if (intent != null && ACTION_QUERY_AFTER_STOP.equals(intent.getAction())) {
             Session current = session;
             if (current != null && intent.getLongExtra(EXTRA_RESERVATION_ID, 0L) == current.reservationId) {
@@ -109,7 +121,7 @@ public class WaterService extends Service {
                 current.manualStopRequested = true;
                 current.fastPollsRemaining = 5;
                 mainHandler.postDelayed(() -> expireIfNeeded(current), Math.max(1L, current.deadlineElapsed - SystemClock.elapsedRealtime()));
-                notifyWaterProgress("正在查询本次消费…");
+                notifyWaterProgress(WaterNotificationStage.QUERYING);
                 pollConsumption(current);
             } else if (current == null) {
                 stopSelf(startId);
@@ -180,10 +192,11 @@ public class WaterService extends Service {
                 did,
                 appToken,
                 scoreToken,
-                accountKey == null ? "" : accountKey
+                accountKey == null ? "" : accountKey,
+                resolveDeviceName(accountKey == null ? "" : accountKey, did)
         );
         session = started;
-        startAsForeground("正在启动设备…");
+        startAsForeground(WaterNotificationStage.STARTING);
         mainHandler.postDelayed(() -> expireIfNeeded(started), BASELINE_TIMEOUT_MILLIS + MAX_MONITOR_MILLIS);
         captureBaselines(started);
         return START_NOT_STICKY;
@@ -254,7 +267,7 @@ public class WaterService extends Service {
 
                     if (expireIfNeeded(current)) return;
                     WaterControlState.started(current.reservationId);
-                    notifyWaterProgress("设备已启动，接水结束后将显示本次花费");
+                    notifyWaterProgress(WaterNotificationStage.RUNNING);
                     mainHandler.postDelayed(
                             () -> pollConsumption(current),
                             FIRST_POLL_DELAY_MILLIS
@@ -361,32 +374,82 @@ public class WaterService extends Service {
         );
     }
 
-    private void startAsForeground(String text) {
+    private void startAsForeground(WaterNotificationStage stage) {
+        if (session == null) return;
+        session.notificationStage = stage;
+        Notification notification = buildProgressNotification(stage);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                     AppNotifications.WATER_SESSION_ID,
-                    AppNotifications.waterProgress(this, text, session.reservationId, session.createdAt, Math.max(1L, session.deadlineElapsed - SystemClock.elapsedRealtime())),
+                    notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             );
         } else {
-            startForeground(
-                    AppNotifications.WATER_SESSION_ID,
-                    AppNotifications.waterProgress(this, text, session.reservationId, session.createdAt, Math.max(1L, session.deadlineElapsed - SystemClock.elapsedRealtime()))
-            );
+            startForeground(AppNotifications.WATER_SESSION_ID, notification);
         }
     }
 
-    private void notifyWaterProgress(String text) {
+    private void notifyWaterProgress(WaterNotificationStage stage) {
+        if (session == null) return;
+        session.notificationStage = stage;
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager == null) return;
         try {
-            manager.notify(
-                    AppNotifications.WATER_SESSION_ID,
-                    AppNotifications.waterProgress(this, text, session.reservationId, session.createdAt, Math.max(1L, session.deadlineElapsed - SystemClock.elapsedRealtime()))
-            );
+            manager.notify(AppNotifications.WATER_SESSION_ID, buildProgressNotification(stage));
         } catch (SecurityException ignored) {
             // 用户关闭通知时，前台服务仍可继续；最终结果会回退为 Toast。
         }
+    }
+
+    private Notification buildProgressNotification(WaterNotificationStage stage) {
+        return AppNotifications.waterProgress(
+                this,
+                stage,
+                session.deviceName,
+                WaterUsageSettings.INSTANCE.read(this).getVisible(),
+                session.reservationId,
+                session.createdAt,
+                session.monitoringStartedAt,
+                Math.max(1L, session.deadlineElapsed - SystemClock.elapsedRealtime())
+        );
+    }
+
+    /**
+     * F5：通知「停止」动作。停止请求复用页面内同一段逻辑，
+     * 成功后由 queryAfterManualStop 接管（ACTION_QUERY_AFTER_STOP），失败则恢复原通知阶段。
+     */
+    private void stopDeviceFromNotification(Session current) {
+        if (!isActive(current)) return;
+        final WaterNotificationStage previous = current.notificationStage;
+        notifyWaterProgress(WaterNotificationStage.STOPPING);
+        // 停止请求可能因账号切换等原因被既有逻辑静默忽略；超时仍停留在 STOPPING 时恢复原阶段。
+        mainHandler.postDelayed(() -> {
+            if (isActive(current) && current.notificationStage == WaterNotificationStage.STOPPING) {
+                notifyWaterProgress(previous);
+            }
+        }, 20_000L);
+        WaterNotificationActions.INSTANCE.stopDevice(this, current.did, message -> {
+            if (message != null && !message.isEmpty()) {
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                if (isActive(current)) notifyWaterProgress(previous);
+            }
+        });
+    }
+
+    /** 设备名只用于通知展示：优先匹配本次会话的账号，匹配不到再退回当前账号。 */
+    private String resolveDeviceName(String accountKey, String did) {
+        Account matched = null;
+        for (Account account : AccountStore.list(this)) {
+            String key = account.phone != null && !account.phone.isEmpty()
+                    ? account.phone
+                    : account.uid;
+            if (key != null && key.equals(accountKey)) {
+                matched = account;
+                break;
+            }
+        }
+        if (matched == null) matched = AccountStore.getCurrent(this);
+        return matched == null ? "" : matched.deviceDisplayName(did);
     }
 
     private void finishWithResult(
@@ -509,6 +572,8 @@ public class WaterService extends Service {
         final String billToken;
         final String scoreToken;
         final String accountKey;
+        final String deviceName;
+        WaterNotificationStage notificationStage = WaterNotificationStage.STARTING;
         Set<String> billBaseline = Collections.emptySet();
         Set<String> scoreBaseline = Collections.emptySet();
         int pollGeneration;
@@ -526,7 +591,8 @@ public class WaterService extends Service {
                 String did,
                 String billToken,
                 String scoreToken,
-                String accountKey
+                String accountKey,
+                String deviceName
         ) {
             this.startId = startId;
             this.widgetId = widgetId;
@@ -535,6 +601,7 @@ public class WaterService extends Service {
             this.billToken = billToken == null ? "" : billToken;
             this.scoreToken = scoreToken == null ? "" : scoreToken;
             this.accountKey = accountKey;
+            this.deviceName = deviceName == null ? "" : deviceName;
         }
     }
 }

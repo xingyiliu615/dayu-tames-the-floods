@@ -637,26 +637,8 @@ class TaskForegroundService : Service() {
         }
     }
 
-    private fun buildNotification(state: TaskRunState): Notification {
-        val content = TaskNotificationTextFormatter.format(state)
-        val builder = Notification.Builder(this, AppNotifications.CHANNEL_TASK_PROGRESS)
-            .setSmallIcon(com.dayu.zhishui.R.drawable.ic_water_drop)
-            .setColor(getColor(R.color.notification_accent))
-            .setContentTitle(content.title)
-            .setContentText(content.text)
-            .setStyle(Notification.BigTextStyle().bigText(content.text))
-            .setContentIntent(AppNotifications.openApp(this, false, AppNotifications.TASK_PROGRESS_ID))
-            .setCategory(if (state.running) Notification.CATEGORY_PROGRESS else Notification.CATEGORY_STATUS)
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setOnlyAlertOnce(true)
-            .setOngoing(state.running)
-            .setAutoCancel(!state.running)
-            .setProgress(0, 0, state.running)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-        }
-        return builder.build()
-    }
+    private fun buildNotification(state: TaskRunState): Notification =
+        TaskNotifications.build(this, state)
 
     enum class StartResult {
         STARTED,

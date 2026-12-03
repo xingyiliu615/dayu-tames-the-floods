@@ -20,6 +20,12 @@
 # 归一化只抹掉包名/品牌串 + Intent 目标/路由 extra/通知颜色，其余任何改动仍会失败。
 #
 # 用法：bash flutter_app/tool/check_core_unchanged.sh
+#
+# F5（实时更新）：通知呈现层需要改写 4 个 CORE 文件的样式/字段（经用户确认）：
+#   AppNotifications.java、WaterService.java、TaskForegroundService.kt、
+#   TaskNotificationTextFormatter.kt。
+# 这 4 个文件改为与 flutter_app/tool/core-baseline-f5/ 下的 F5 基线逐字节比较，
+# 仍能发现 F5 之后的任何改动；其余 CORE 文件继续与 legacy 基线比较。
 set -euo pipefail
 
 # 仓库根目录（本脚本位于 flutter_app/tool/）
@@ -76,15 +82,30 @@ FILES=(
 
 # 会话 8 允许「Intent 目标 / 通知颜色」差异的文件（其余行必须逐字节一致）。
 ALLOWED=(
-  "java/$LEGACY_PKG/AppNotifications.java"
   "java/$LEGACY_PKG/WaterTileService.java"
   "java/$LEGACY_PKG/WaterWidgetProvider.java"
-  "kotlin/$LEGACY_PKG/TaskForegroundService.kt"
 )
+
+# F5 通知呈现层：与 F5 基线比较（基线即 F5 会话结束时的内容）。
+F5_BASELINE=(
+  "java/$LEGACY_PKG/AppNotifications.java"
+  "java/$LEGACY_PKG/WaterService.java"
+  "kotlin/$LEGACY_PKG/TaskForegroundService.kt"
+  "kotlin/$LEGACY_PKG/TaskNotificationTextFormatter.kt"
+)
+F5_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-f5"
 
 is_allowed() {
   local rel="$1"
   for item in "${ALLOWED[@]}"; do
+    [ "$item" = "$rel" ] && return 0
+  done
+  return 1
+}
+
+is_f5_baseline() {
+  local rel="$1"
+  for item in "${F5_BASELINE[@]}"; do
     [ "$item" = "$rel" ] && return 0
   done
   return 1
@@ -124,6 +145,18 @@ for rel in "${FILES[@]}"; do
     fail=1
     continue
   fi
+  if is_f5_baseline "$rel"; then
+    base="$F5_BASELINE_DIR/$(basename "$rel")"
+    if [ ! -f "$base" ]; then
+      echo "ERROR: 缺少 F5 基线文件：tool/core-baseline-f5/$(basename "$rel")" >&2
+      fail=1
+    elif ! cmp -s "$base" "$b"; then
+      echo "DIFF（F5 通知呈现层与 F5 基线不一致）：$rel_new" >&2
+      diff -u "$base" "$b" >&2 || true
+      fail=1
+    fi
+    continue
+  fi
   if is_allowed "$rel"; then
     if ! cmp -s <(normalize "$a") <(normalize "$b"); then
       echo "DIFF（除已确认的包名/Intent 目标/通知颜色外仍有改动）：$rel_new" >&2
@@ -149,4 +182,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件归一化后一致；R1 包名/品牌串 + 会话 8 的 Intent 目标/通知颜色差异）"
+echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；F5 的 4 个通知呈现层文件与 F5 基线一致，其余归一化后与 legacy 一致）"

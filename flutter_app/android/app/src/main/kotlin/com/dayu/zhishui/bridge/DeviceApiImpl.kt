@@ -19,7 +19,8 @@ import kotlinx.coroutines.withContext
 /** B-007~B-013：设备同步、增删改、默认设备、启停。 */
 class DeviceApiImpl(
     private val context: Context,
-    private val permissions: BridgePermissions
+    /** 通知动作等非 Activity 场景没有权限弹窗，传 null 即可；只有 startDevice 会用到。 */
+    private val permissions: BridgePermissions? = null
 ) : DeviceApi {
 
     override suspend fun syncFavoriteDevices(): List<DeviceInfo> = withContext(Dispatchers.IO) {
@@ -134,7 +135,7 @@ class DeviceApiImpl(
         // moved from ConfigActivity.kt:116（runWithNotificationPermission { startDevice(...) }）：
         // 先启动再申请通知权限，STARTED / ALREADY_RUNNING 都申请，FAILED 不申请。
         if (result != WaterService.StartResult.FAILED) {
-            withContext(Dispatchers.Main) { permissions.requestNotificationsIfNeeded() }
+            withContext(Dispatchers.Main) { permissions?.requestNotificationsIfNeeded() }
         }
         return when (result) {
             WaterService.StartResult.STARTED -> DeviceStartResult(WaterStartResultEnum.STARTED, "")

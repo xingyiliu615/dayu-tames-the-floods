@@ -16,6 +16,7 @@
 - [x] F2（阶段二）首次启动免责声明与协议 + 可跳过的登录引导
 - [x] F3（阶段二）悬浮底栏 + 页面切换动画
 - [x] F4（阶段二）Material 3 动效体系（按钮形变、波浪进度、刷新指示器、状态过渡）
+- [x] F5（阶段二）系统级实时状态展示（Android 16 Live Updates + 低版本降级）
 
 ## 已确认的环境与命令
 
@@ -39,6 +40,9 @@
   - 原工程基线（会话 9 起在 legacy/）：`cd legacy && ./gradlew testDebugUnitTest assembleDebug`
   - 密钥检查：`git check-ignore -v secrets.properties` 有输出，且 `git log --all -- secrets.properties` 为空
   - 本机执行提示：`flutter` 需先把 `C:\flutter\bin` 加入 PATH，`JAVA_HOME` 指向 JDK 21；Gradle 用 `flutter_app/android/gradlew.bat`（F2 实测）。
+  - F5 新增模拟器：`Medium_Phone_API_35`（android-35，Android 15 降级验证）、`Medium_Phone_API_36`（android-36 google_apis，36.0）、`Medium_Phone_API_36_1`（android-36.1 google_apis，16 QPR）、`Medium_Phone_API_37.0`（API 37）。置顶断言命令：
+    `adb -s <serial> shell am instrument -w -e class com.dayu.zhishui.LiveUpdateNotificationTest com.dayu.zhishui.test/androidx.test.runner.AndroidJUnitRunner`
+    （先 `adb install -r` 应用与 `dayu-zhishui-debug-androidTest.apk`，并 `pm grant com.dayu.zhishui android.permission.POST_NOTIFICATIONS`）。
 
 ## 决定记录（编号：决定 + 理由 + 日期）
 - D1：`ui` 包的 `TaskLogFormatter.kt`/`UsageHistoryStore.kt`/`DashboardUiState.kt` 虽在 ui 包但零 Compose 依赖、且被 CORE 硬引用，当作「CORE 依赖」原样复制（保持 `com.water.widget.ui` 包名）。（2026-12-02）
@@ -140,6 +144,13 @@
 - D97（F4/其余动效）：设备增删用 `AnimatedList`（按 id 差分，插入展开/移除收起，250ms）；默认设备切换与选中态用 `CommonCard` 的隐式颜色+连续圆角动画（200ms）；额度/统计数字只在数值变化时播放一次 250ms 过渡（`AmountText`，非数值文案与首次出现不播）；任务状态图标用 200ms 缩放+淡入+底色过渡；骨架屏仍只在 loading 时脉冲，native OkHttp 15s 超时保证错误态替换骨架；二级页/弹窗/菜单等既有动画不变。（2026-12-03）
 - D98（F4/触觉）：新增 `AppHaptics`（selection/lightImpact）；设备启动/停止成功与失败各一次 lightImpact，账号切换一次 selectionClick；通过平台 `HapticFeedback` 发送，系统关闭触觉时由平台忽略，不新增权限，也不额外读系统设置（Flutter 无跨平台查询 API，F3 风险 5）。（2026-12-03）
 - D99（F4/性能取证）：按要求做了 profile 取证：`flutter build apk --profile --dart-define=USE_FAKE_DATA=true`（arm64，安装在 x86_64 模拟器的 native-bridge 上），用 VM Service timeline 的 `Frame` begin/end 取 UI 帧耗时、`PipelineItem` b→e 取 raster 帧耗时、`ext.flutter.profileWidgetBuilds/profileUserWidgetBuilds` 取重建次数（与 DevTools 帧图/重建统计同一数据源，DevTools UI 未在无头环境打开）。结果见 F4 第 5 节；**raster 在模拟器上 p50≈19–21ms，不能代表真机**，真机需另测。3 秒静止首页：0 帧、0 次重建；设备运行中退后台 3 秒：0 帧。（2026-12-03）
+- D100（F5/Live Updates API 查证）：以官方文档为准（[Create live update notifications](https://developer.android.com/develop/ui/views/notifications/live-update)、[Notification.ProgressStyle](https://developer.android.com/reference/android/app/Notification.ProgressStyle)、[Builder#setRequestPromotedOngoing](https://developer.android.com/reference/android/app/Notification.Builder#setRequestPromotedOngoing(boolean))）。结论：置顶条件 = 标准样式（含 ProgressStyle）/ `POST_PROMOTED_NOTIFICATIONS` 普通权限 / `setRequestPromotedOngoing(true)`（或 `EXTRA_REQUEST_PROMOTED_ONGOING`）/ ongoing / 有 title / 无 RemoteViews / 非 group summary / 非 colorized / 渠道重要性 > MIN；运行时可用 `canPostPromotedNotifications()` 与 `hasPromotableCharacteristics()` 判断，`FLAG_PROMOTED_ONGOING` 表示已置顶；状态栏芯片短文本 <7 字符才完整显示，用户可在系统设置里按应用关闭实时更新。实现用 `NotificationCompat` 1.17.0（已随 `core-ktx` 引入）。(2026-12-03)
+- D101（F5/版本结论）：`compileSdk` 已是 37（≥36），**无需升级**；`targetSdk` 保持 35。依据：AOSP `NotificationManagerService` 的置顶路径只检查 `POST_PROMOTED_NOTIFICATIONS`、`canBePromoted`、`hasPromotableCharacteristics()` 与渠道重要性，**不检查 targetSdk**；升到 36 会引入 Android 16 的 edge-to-edge 等行为变更，而 Live Updates 无额外收益。Flutter/AGP 无需变动。另据 AOSP 与本地 `android-36` SDK 核对：API 36.0 的 `android.jar` 没有 `POST_PROMOTED_NOTIFICATIONS` 常量与 `Builder#setRequestPromotedOngoing`，36.1 才补齐；故代码在 36.0 上静默降级，36.1+/37 走完整实时更新。AOSP 证据：[android-16.0.0_r1 Notification.java](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/Notification.java)（原型要求 colorized）与 [android-17.0.0_r1](https://android.googlesource.com/platform/frameworks/base/+/android-17.0.0_r1/core/java/android/app/Notification.java)（现行文档一致）。(2026-12-03)
+- D102（F5/厂商方案）：**均不实现**。小米超级岛：官方指南存在，但需邮件申请「焦点通知权限」、联调需加入设备白名单，且查询/发送使用反射与 `miui.focus.param` 私有 extras（[小米开发指南](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2131)、[常见 Q&A](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2146)）→ 触碰「无需白名单、不依赖私有 API」红线。OPPO 流体云：需企业认证、联系 OPPO 确认、云侧 client_id/secret 与意图共享接入（[OPPO 接入准备](https://open.oppomobile.com/documentation/page/info?id=13572)）→ 非自助公开 API。三星 Now Bar：One UI 8 起直接读取 Android 16 Live Updates，无需单独 SDK；One UI 7 及更早无公开第三方接口 → 不单独实现，AOSP Live Updates 自动覆盖 One UI 8+。(2026-12-03)
+- D103（F5/停止动作）：用户明确选择「真正关设备」。通知「停止」经 `WaterNotificationActions` 调用既有 `DeviceApiImpl.stopDevice`（同一段停止+查询逻辑，不复制判断、不发新请求）；成功后由 `WaterService.queryAfterManualStop` 继续查询账单，失败 Toast 并恢复原通知阶段。属用户批准的业务逻辑改动，已登记 allowlist。(2026-12-03)
+- D104（F5/实时字段）：接水进行中服务端还没有本次金额与水量（只有结算后的账单），按用户选择显示「金额待结算」，仅在用户开启「显示预估水量」时追加「预估水量结算后显示」；已接水时长用通知原生 chronometer（`monitoringStartedAt`）展示，不新增每秒定时器/轮询。设备名从 `Account.deviceDisplayName` 只读解析，不使用手机号。(2026-12-03)
+- D105（F5/任务进度与脱敏）：第 x/共 y 取 `TaskLaneState.accountIndex/accountCount`（单通道），多通道再补 `laneId/laneCount`；0 值钳到 1。短文本 ≤6 字符（单通道「2/5」、多通道「1/2」）。账号标签对 11 位手机号做脱敏，通知与公开版本都不出现完整号码。(2026-12-03)
+- D106（F5/验证）：API 36.0 模拟器（`android-36` google_apis）无公开置顶 API：`pm grant POST_PROMOTED_NOTIFICATIONS` 报 Unknown permission、`canPostPromotedNotifications()` 恒 false，验证为普通通知降级；API 37（Android 17）模拟器用 instrumentation 断言 `hasPromotableCharacteristics()` 与系统实际打上的 `FLAG_PROMOTED_ONGOING`，两条通知均通过。API 36.1 的对照结果见 F5 第 5 节。(2026-12-03)
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -394,6 +405,8 @@
 - **F2 未新增依赖、权限、组件或 bridge 通道**。新增内容仅为 Dart 代码、l10n 文案、`assets/legal/*.md` 三份静态资源（`pubspec.yaml` 的 `assets: - assets/legal/`），以及 Flutter 本地键 `flutter.legal.consent_version` / `flutter.legal.consent_at`（独立新键，不改任何旧 Kotlin 键名与存储文件名）。
 - **F3 新增 1 个 Flutter 依赖**：`animations: 3.0.0`（BSD-3-Clause，flutter/packages 官方；理由与查证见 F3 §4）。未新增权限/组件/bridge 通道。
 - **F4 未新增依赖、权限、组件或 bridge 通道**。新增 Dart 文件仅 `lib/theme/motion.dart`、`lib/theme/app_haptics.dart`、`lib/app/shared_axis_page_transitions.dart`、`lib/widgets/{wavy_progress_indicator,morph_action_button,animated_item_list,animated_status_icon}.dart` 与测试；未改 `pubspec.yaml`/`pubspec.lock`/manifest/Gradle 配置（性能取证时的临时 ABI 修改已还原，`git status` 中无该文件）。
+- **F5 新增 1 个权限**：`android.permission.POST_PROMOTED_NOTIFICATIONS`（Android 16.1+/17 的普通权限，Live Updates 置顶所需；未授予/36.0 上自动降级，不弹窗）。**未新增导出组件**：通知「停止」走 `PendingIntent.getService` + 既有 `WaterService` 新 action，不新增 Receiver/Activity。新增 Kotlin 呈现层文件：`WaterNotificationTextFormatter.kt`、`WaterNotificationActions.kt`、`TaskNotifications.kt`。
+- **F5 新增 2 个 androidTest 依赖**（仅测试 APK，不进正式包）：`androidx.test:runner:1.6.2`、`androidx.test.ext:junit:1.2.1`，并设置 `testInstrumentationRunner`；用途见 F5 §5 的置顶断言。
 
 ## 转换的前 10 大风险（按严重程度排序，附缓解）
 
@@ -1166,3 +1179,101 @@
 
 - 改名已完成；任何新增文件都不得出现禁用串（跑 `check_rename.sh`），需要保留旧串时先加 `docs/rename-allowed.txt` 并写理由。
 - CORE 仍受 `check_core_unchanged.sh` 保护；新增 CORE 改动先登记 `docs/core-change-allowlist.md`。
+
+## F5（阶段二）：系统级实时状态展示（Live Updates）
+
+> 标签说明：仓库原有的 `f5-done` 指向 `feature/compose-m3e` 的「UI 回到 Compose」实验；经用户确认（2026-12-03），本会话把 `f5-done` 覆盖为本次 Flutter/Live Updates 提交。旧的 Compose 实验仍保留在 `feature/compose-m3e` 分支（其 F5 提交为 `e704ccc`），只是不再有同名标签。
+
+### 1. 目标与范围
+
+- **接水中**：设备名、已接水时长、金额（进行中显示「待结算」）、预估水量占位（遵守「显示预估水量」开关）、「停止」动作（真正下发设备停止，用户确认）。
+- **积分任务中**：第 x/共 y 个账号、当前任务、已确认积分；完成后一条一次性总结并收起。
+- 只改原生通知呈现层（`AppNotifications`、`TaskNotificationTextFormatter`、`TaskForegroundService`、`WaterService`）的样式、渠道、字段；触发时机、轮询、计费、任务逻辑均未改。唯一经用户批准的业务改动是通知「停止」复用页面内既有停止逻辑（D103）。
+- 不在通知中出现手机号、token、cookie、完整设备标识（设备名取别名/官方名/末 6 位）。
+
+### 2. 官方文档查证（链接与结论）
+
+| 项目 | 结论 | 来源 |
+|---|---|---|
+| 置顶条件 | 标准样式（Standard/BigText/Call/`ProgressStyle`/Metric）、manifest 声明 `POST_PROMOTED_NOTIFICATIONS`、`setRequestPromotedOngoing(true)`（或 `EXTRA_REQUEST_PROMOTED_ONGOING`）、ongoing、有 contentTitle、无 RemoteViews、非 group summary、非 colorized、渠道重要性 > `IMPORTANCE_MIN` | [Create live update notifications](https://developer.android.com/develop/ui/views/notifications/live-update)、[Builder#setRequestPromotedOngoing](https://developer.android.com/reference/android/app/Notification.Builder#setRequestPromotedOngoing%28boolean%29) |
+| 运行时可判定 | `NotificationManager.canPostPromotedNotifications()`（用户是否允许）、`Notification.hasPromotableCharacteristics()`（格式是否合格）、`Notification.FLAG_PROMOTED_ONGOING`（系统是否已置顶） | [canPostPromotedNotifications](https://developer.android.com/reference/android/app/NotificationManager#canPostPromotedNotifications%28%29)、[hasPromotableCharacteristics](https://developer.android.com/reference/android/app/Notification#hasPromotableCharacteristics%28%29) |
+| 状态栏芯片 | `setShortCriticalText` 或 `setWhen`；芯片最大 96dp，**文本 <7 字符才完整显示**，不足一半只显示图标；倒计时/计时用 `setUsesChronometer` | [setShortCriticalText](https://developer.android.com/reference/android/app/Notification.Builder#setShortCriticalText%28java.lang.String%29)、live-update 文档「Status chip appearance」 |
+| 用户可关闭 | 系统设置可按应用关闭实时更新；文档给的跳转 action 是 `Settings.ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS`，但 AOSP 实际公开的是 `Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS`（两者不一致，本会话不提供跳转入口，避免使用不存在的常量） | [live-update 文档](https://developer.android.com/develop/ui/views/notifications/live-update)、AOSP `NotificationManager.java` |
+| 进度样式 | `Notification.ProgressStyle` 支持确定/不确定进度、分段、节点、tracker 图标；`NotificationCompat.ProgressStyle`（core 1.17.0）在低版本自动退回普通通知 | [Notification.ProgressStyle](https://developer.android.com/reference/android/app/Notification.ProgressStyle) |
+
+### 3. 版本与构建影响（结论：无需升级）
+
+- **compileSdk**：现为 37（≥36），已能编译 `ProgressStyle`、`setRequestPromotedOngoing`、`canPostPromotedNotifications` 等 API，**不升级**。
+- **targetSdk**：保持 35。AOSP `NotificationManagerService` 的置顶路径只检查权限、`canBePromoted`、`hasPromotableCharacteristics()` 与渠道重要性，**不检查 targetSdk**；升 36 会引入 Android 16 edge-to-edge 等[行为变更](https://developer.android.com/about/versions/16/behavior-changes-16)，对 Live Updates 无收益。Google Play 2026-08-31 起要求新更新 target 36，但本项目不走 Play 分发；将来上架需单独处理。
+- **Flutter/AGP**：无影响。仅新增 androidTest 依赖与 manifest 权限；`NotificationCompat` 由既有 `androidx.core:core-ktx:1.17.0` 提供。
+- **API 36.0 与 36.1 的差异（重要）**：本地 `android-36` SDK 的 `android.jar` 没有 `Manifest.permission.POST_PROMOTED_NOTIFICATIONS` 与 `Builder#setRequestPromotedOngoing`；AOSP [android-16.0.0_r1](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/Notification.java) 的 `hasPromotableCharacteristics()` 还是「必须 colorized」的原型，而 [android-17.0.0_r1](https://android.googlesource.com/platform/frameworks/base/+/android-17.0.0_r1/core/java/android/app/Notification.java) 与现行文档一致。实测：36.0 模拟器 `canPostPromotedNotifications()` 恒 false、`pm grant` 报 Unknown permission，只能降级；36.1 起完整可用。代码用 `LiveUpdateSupport.isSupported()` + `canPromote()` 双重判定，36.0 自动走普通通知，不崩溃、不弹窗。
+
+### 4. 厂商方案（结论：均不实现）
+
+| 厂商 | 查证结果 | 结论 |
+|---|---|---|
+| 小米超级岛 | 官方指南存在，但需邮件申请「焦点通知权限」、联调需设备白名单，查询/发送依赖反射与 `miui.focus.param` 私有 extras（[开发指南](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2131)、[Q&A](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2146)） | **不实现**：有白名单、依赖私有 API，触碰任务红线 |
+| OPPO 流体云 | 需企业认证、联系 OPPO 确认、云侧 client_id/secret 与意图共享接入（[接入准备](https://open.oppomobile.com/documentation/page/info?id=13572)） | **不实现**：非自助公开 API，需商务/白名单 |
+| 三星 Now Bar | One UI 8 起由系统读取 Android 16 Live Updates，第三方无需单独 SDK；One UI 7 及更早只有系统应用（[Samsung 社区说明](https://community.samsung.com/jp/conversations/2e73f9/now-bar%E3%82%92%E6%8B%A1%E5%BC%B5%E3%81%97%E3%81%A6%E3%81%BF%E3%82%88%E3%81%86/r1_36453880?commentId=r1_36465834&replyId=r1_36466287#M7390)） | **不单独实现**：One UI 8+ 随 AOSP Live Updates 自动生效；不引入三星私有 extras |
+
+### 5. 实现落点
+
+- `AppNotifications.java`：NotificationCompat 基础 Builder（小图标/强调色/PRIVATE/静音/onlyAlertOnce）；接水通知 `ProgressStyle` + `setRequestPromotedOngoing` + `setShortCriticalText` + `setUsesChronometer` + 锁屏公开版本 + 「停止」`PendingIntent.getService`；接水结果通知补公开版本；`openApp(route)` 支持 home/tasks。
+- `WaterNotificationTextFormatter.kt`（新增，纯函数）：启动/接水/停止中/查询四阶段文案；金额「待结算」；预估水量仅在开关开启时出现；公开版本不含设备名。
+- `WaterService.java`：通知阶段枚举、设备名只读解析、`ACTION_STOP_DEVICE` 分支（复用 `DeviceApiImpl.stopDevice`，失败 Toast 并恢复阶段）；不新增轮询/计时器。
+- `WaterNotificationActions.kt`（新增）：通知动作到既有停止逻辑的适配；`DeviceApiImpl` 权限参数改为可空（通知场景无 Activity）。
+- `TaskNotificationTextFormatter.kt`：标题「今日任务…」、第 x/共 y 个账号、短文本/公开版本、账号标签手机号脱敏。
+- `TaskNotifications.kt`（新增）：任务通知呈现层；`TaskForegroundService` 只委托，不参与状态机。
+- `NativeRoutes.kt`：补 `ROUTE_TASKS` / `ROUTE_ME`（Dart 侧已支持）。
+- manifest：新增 `POST_PROMOTED_NOTIFICATIONS`（普通权限，已登记）。
+- `check_core_unchanged.sh`：上述 4 个 CORE 文件改为与 `tool/core-baseline-f5/` 逐字节比较（F5 后任何改动仍会失败），其余文件继续与 legacy 比较。
+
+### 6. 行为
+
+- **静音**：两条渠道原本就是 `IMPORTANCE_LOW`，通知再 `setSilent(true)`；不新增声音/振动/led。渠道 ID/名称/重要性未改（避免重置用户已有设置）。
+- **频率**：接水只在启动/接水中/停止中/查询四个状态变化时更新，时长由系统 chronometer 渲染，**没有每秒定时器**；任务沿用既有状态流更新。
+- **结束/划掉**：完成时 `stopForeground(STOP_FOREGROUND_REMOVE)` 立即移除进行中通知，另发一次性结果通知（`autoCancel`）；用户划掉结果通知即消失。
+- **点击**：接水通知/结果 → 首页；任务通知/结果 → 任务页（`route=tasks`）。
+- **锁屏**：外层 `VISIBILITY_PRIVATE` + `setPublicVersion` 通用文案；设备名、金额、账号不上锁屏。
+- **权限被拒**：`POST_NOTIFICATIONS` 沿用 D54 的「启动动作后申请一次」，系统在永久拒绝后不再弹；发送端捕获 `SecurityException` 继续服务，结果回退 Toast。`POST_PROMOTED_NOTIFICATIONS` 从不弹窗，未授予就只发普通通知。
+
+### 7. 验证
+
+| 命令/场景 | 结果 |
+|---|---|
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**，31 个测试类、**199** 个用例、0 失败（新增 formatter/脱敏/版本边界用例） |
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter test` | **318 通过** |
+| `flutter build apk --debug --target-platform android-arm64` | **成功** |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE；F5 的 4 个文件与 F5 基线一致） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| 密钥检查 | `git check-ignore -v secrets.properties` 有输出；`git log --all -- secrets.properties` 为空 |
+| **API 36.0 模拟器**（`android-36` google_apis，Android 16） | instrumentation **3 tests OK**：置顶用例被 assume 跳过、降级用例通过；`dumpsys notification` 中 `id=9911/9912` **无** `PROMOTED_ONGOING`，`id=9913` 保持 `ONGOING_EVENT`（普通前台通知）；截图 `docs/screenshots/f5-live-update-fallback-api36-0.png` |
+| **API 36.1 模拟器**（`android-36.1` google_apis，Android 16 QPR） | instrumentation **3 tests OK**；`dumpsys notification` 中 `id=9911/9912` 均带 `PROMOTED_ONGOING` 且 `android.requestPromotedOngoing=true`；状态栏芯片显示「接水中」，通知卡显示设备名/计时/待结算/「停止」。截图 `docs/screenshots/f5-live-update-shade-api36.png`、`f5-live-update-chip-api36.png` |
+| **API 37 模拟器**（`android-37.0`，Android 17） | instrumentation **3 tests OK**；同样带 `PROMOTED_ONGOING`。截图 `docs/screenshots/f5-live-update-shade-api37.png`、`f5-live-update-chip-api37.png` |
+| **API 35 模拟器**（`android-35` google_apis，Android 15） | instrumentation **3 tests OK**（置顶用例 assume 跳过、降级用例通过）；`dumpsys notification` 中 `id=9913` 为普通 ongoing 通知、无 `PROMOTED_ONGOING`；展开通知栏为普通卡片、无状态栏芯片。截图 `docs/screenshots/f5-live-update-fallback-api35.png` |
+| 低版本（API 33–34） | 无对应系统镜像；代码与 35 同一分支（`SDK_INT < 36`），由 `LiveUpdateSupportTest` 覆盖版本边界（35/34/33 = false、36/37 = true）。 |
+
+![低版本降级（API 35 通知栏）](screenshots/f5-live-update-fallback-api35.png)
+
+![接水实时更新（API 36.1 通知栏）](screenshots/f5-live-update-shade-api36.png)
+
+![状态栏芯片（API 36.1）](screenshots/f5-live-update-chip-api36.png)
+
+### 8. 你需要手动验证的清单（真机）
+
+1. **API 36.1+/17 接水**：登录并选设备 → 启动接水 → 通知栏出现「接水中 · 设备名」、计时、「金额待结算」、开启「显示预估水量」时出现「预估水量结算后显示」；状态栏出现「接水中」芯片；无声音/振动。
+2. **停止**：点通知里的「停止」→ 设备真实停止；通知先显示「正在停止设备」再转「正在查询本次消费」；断网时 Toast 报错并恢复「接水中」。
+3. **接水完成**：账单出现后，进行中通知立即消失，只留一条「接水完成」结果通知（自动清除、点击回首页）；锁屏只显示通用文案。
+4. **任务运行**：运行今日任务 → 通知显示「今日任务运行中 · 已确认 +N 分」「第 x/共 y 个账号 · 当前任务」；结束后变一次性总结，点击进任务页。
+5. **低版本**：Android 13/14/15 上重复 1–4：应有普通前台服务通知、无状态栏芯片、无崩溃。
+6. **通知权限**：拒绝通知权限后再启动接水/任务 → 服务继续运行、无通知、不反复弹窗；再次进入系统设置开启后，下一次启动恢复通知。
+7. **电量/频率**：接水静置 5 分钟，通知不闪烁、不每秒刷新；计时由系统时间字段递增。
+8. **脱敏**：账号没有昵称（`Account.name` 为空）时，任务通知不得出现完整手机号。
+
+### 9. 下一会话需知
+
+- F5 的 4 个 CORE 文件基线在 `flutter_app/tool/core-baseline-f5/`；再改它们必须同步更新基线并在 `docs/core-change-allowlist.md` 登记，否则 `check_core_unchanged.sh` 会失败。
+- 通知「停止」会走网络；进程被系统回收后点「停止」不会生效（session 为空），这是既有前台服务生命周期的边界，不要为此加轮询。
+- 厂商实时通知只在 One UI 8+ 随 AOSP 生效；小米/OPPO 仍不实现，除非将来它们提供无需白名单的公开 API。
+- 真机验证 API 36.0 时只能看到普通通知（平台没有公开置顶 API）；要演示 Live Updates 请用 36.1+ 或 37。

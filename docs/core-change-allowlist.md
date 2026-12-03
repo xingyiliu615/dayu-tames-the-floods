@@ -3,6 +3,8 @@
 > 规则见 AGENTS.md 阶段二 B。`check_core_unchanged.sh` 对清单内文件只放宽已登记的差异，未登记的改动一律失败。
 >
 > **R1（2026-12-03）**：Flutter 副本包名由 `com.water.widget` 改为 `com.dayu.zhishui`；比较前统一归一化回旧包名（见脚本 `normalize`）。品牌串（User-Agent）与占位更新源只涉及 `IlifeApi.java`、`AppUpdates.kt` 两处，均已登记并对应用 sed 归一化。
+>
+> **F5（2026-12-03）**：通知呈现层改写 4 个 CORE 文件（用户确认「只改样式/渠道/字段」并要求通知内真停止）。`check_core_unchanged.sh` 对这 4 个文件改为与 `flutter_app/tool/core-baseline-f5/` 的 F5 基线逐字节比较：F5 之前的 legacy 差异不再重复校验，F5 之后任何改动仍会失败。
 
 | 文件（相对 `legacy/src/main`） | 行范围 | 原因 | 日期 | 会话 |
 |---|---|---|---|---|
@@ -42,3 +44,7 @@
 | `kotlin/com/water/widget/ui/UsageHistoryStore.kt` | package/import/全限定类名/Intent action 字面量 | R1 包名机械替换（不改类名、方法名、变量名与逻辑） | 2026-12-03 | R1 |
 | `java/com/water/widget/IlifeApi.java` | 第 31 行 `UA` 常量 | R1 品牌串：`WaterWidget/<版本>` → `DayuZhishui/<版本>`（仅请求头值，协议串 `Android_ilife798_3.1.9` 保留） | 2026-12-03 | R1 |
 | `kotlin/com/water/widget/AppUpdates.kt` | 第 8-9、43、60、86 行 | R1 品牌串/更新源：`PROJECT_URL`、`LATEST_RELEASE_API` 指向占位仓库 `dayu-zhishui/dayu-zhishui`（F9 校正）；APK 资产名前缀与 UA 改为 `DayuZhishui` | 2026-12-03 | R1 |
+| `java/com/water/widget/AppNotifications.java` | 全文（256 行） | F5：通知渠道不变，构建方式改为 NotificationCompat；接水通知增加设备名/计时器/待结算金额/「停止」动作、ProgressStyle 与置顶请求、锁屏公开版本；任务结果通知补公开版本 | 2026-12-03 | F5 |
+| `java/com/water/widget/WaterService.java` | 35、107-118、121-124、192-200、377-440、572-605 | F5：新增 `ACTION_STOP_DEVICE` 分支复用既有停止逻辑；通知阶段改为枚举（启动/接水/停止中/查询）；Session 增加 deviceName 与 notificationStage；不新增轮询、不改编排与计费 | 2026-12-03 | F5 |
+| `kotlin/com/water/widget/TaskForegroundService.kt` | 第 640-641 行 | F5：通知构建移交给 `TaskNotifications`（呈现层），服务触发/调度/计分逻辑未改 | 2026-12-03 | F5 |
+| `kotlin/com/water/widget/TaskNotificationTextFormatter.kt` | 全文（138 行） | F5：新增短文本/公开版本字段；标题改为「今日任务」；补第 x/共 y 进度；账号标签脱敏（不出现完整手机号） | 2026-12-03 | F5 |
