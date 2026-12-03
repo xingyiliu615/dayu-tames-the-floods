@@ -7,9 +7,8 @@ import 'package:water_widget/app/native_entry_source.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final messenger = TestDefaultBinaryMessengerBinding
-      .instance
-      .defaultBinaryMessenger;
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   test('takeInitialEntry 解析冷启动参数并消费一次', () async {
     const channel = MethodChannel('test/native_entry/initial');

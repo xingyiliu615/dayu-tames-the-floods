@@ -5,7 +5,8 @@ abstract final class GalleryStrings {
   static const String entry = 'M3 组件画廊（调试）';
 
   static const String sourceM3E = '来源：material_3_expressive 1.2.3（third_party）';
-  static const String sourceAnimations = '来源：animations 3.0.0（flutter/packages 官方）';
+  static const String sourceAnimations =
+      '来源：animations 3.0.0（flutter/packages 官方）';
   static const String sourceSdk = '来源：material_ui 1.12.0（官方 SDK 包）';
 
   static const String sectionActions = '操作与按钮';

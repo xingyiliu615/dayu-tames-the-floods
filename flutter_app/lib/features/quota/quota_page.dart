@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -66,7 +67,7 @@ class _QuotaPageState extends ConsumerState<QuotaPage> {
             constraints: const BoxConstraints(
               maxWidth: AppSpacing.contentMaxWidth,
             ),
-            child: RefreshIndicator(
+            child: M3ERefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -77,24 +78,22 @@ class _QuotaPageState extends ConsumerState<QuotaPage> {
                   AppSpacing.xxl,
                 ),
                 children: [
-                  SegmentedButton<QuotaSection>(
-                    segments: const [
-                      ButtonSegment(
-                        value: QuotaSection.wallet,
+                  M3EButtonGroup(
+                    type: M3EButtonGroupType.connected,
+                    selectedIndex: _section.index,
+                    onSelectedIndexChanged: (index) => setState(
+                      () => _section = QuotaSection.values[index ?? 0],
+                    ),
+                    actions: const [
+                      M3EButtonGroupAction(
                         label: Text(QuotaStrings.walletSegment),
                         icon: Icon(Icons.account_balance_wallet_outlined),
                       ),
-                      ButtonSegment(
-                        value: QuotaSection.score,
+                      M3EButtonGroupAction(
                         label: Text(QuotaStrings.scoreSegment),
                         icon: Icon(Icons.stars_outlined),
                       ),
                     ],
-                    selected: <QuotaSection>{_section},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (selection) {
-                      setState(() => _section = selection.first);
-                    },
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   if (_section == QuotaSection.wallet)

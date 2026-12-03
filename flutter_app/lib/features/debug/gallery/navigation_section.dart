@@ -1,4 +1,4 @@
-﻿// F4.5 验收页 · 导航与顶栏：导航栏、导航轨、flexible 顶栏、浮动工具栏。
+// F4.5 验收页 · 导航与顶栏：导航栏、导航轨、flexible 顶栏、浮动工具栏。
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,8 +80,7 @@ class _NavigationSectionState extends State<NavigationSection> {
                   M3ENavigationRailSection(destinations: _railDestinations),
                 ],
                 selectedIndex: _rail,
-                onDestinationSelected: (index) =>
-                    setState(() => _rail = index),
+                onDestinationSelected: (index) => setState(() => _rail = index),
               ),
             ),
           ),
@@ -148,5 +147,3 @@ class _NavigationSectionState extends State<NavigationSection> {
     );
   }
 }
-
-

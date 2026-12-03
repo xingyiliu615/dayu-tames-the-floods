@@ -1,4 +1,4 @@
-﻿// 首次启动的使用须知页（全屏）。
+// 首次启动的使用须知页（全屏）。
 //
 // 流程：可滚动摘要 → 「查看完整条款 / 查看完整隐私说明」→ 底部「同意并继续」主按钮 +
 // 「不同意并退出」次按钮。没有预先勾选的复选框：点「同意并继续」本身就是同意动作。
@@ -59,10 +59,7 @@ class _UsageNoticePageState extends ConsumerState<UsageNoticePage> {
   void _openDocument(LegalDocument document) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => LegalDocumentPage(
-          document: document,
-          embedded: true,
-        ),
+        builder: (_) => LegalDocumentPage(document: document, embedded: true),
       ),
     );
   }
@@ -138,14 +135,15 @@ class _UsageNoticePageState extends ConsumerState<UsageNoticePage> {
                             runSpacing: AppSpacing.sm,
                             children: [
                               OutlinedButton.icon(
-                                onPressed: () => _openDocument(
-                                  LegalDocument.disclaimer,
-                                ),
+                                onPressed: () =>
+                                    _openDocument(LegalDocument.disclaimer),
                                 icon: const Icon(
                                   Icons.description_outlined,
                                   size: AppSizes.icon,
                                 ),
-                                label: const Text(LegalStrings.viewFullDisclaimer),
+                                label: const Text(
+                                  LegalStrings.viewFullDisclaimer,
+                                ),
                               ),
                               OutlinedButton.icon(
                                 onPressed: () =>
@@ -187,7 +185,10 @@ class _SummaryItem {
 }
 
 const List<_SummaryItem> _summaryItems = [
-  _SummaryItem(LegalStrings.summaryNonOfficial, LegalStrings.summaryNonOfficialBody),
+  _SummaryItem(
+    LegalStrings.summaryNonOfficial,
+    LegalStrings.summaryNonOfficialBody,
+  ),
   _SummaryItem(LegalStrings.summaryAccount, LegalStrings.summaryAccountBody),
   _SummaryItem(LegalStrings.summaryServer, LegalStrings.summaryServerBody),
   _SummaryItem(LegalStrings.summaryTasks, LegalStrings.summaryTasksBody),
@@ -257,9 +258,7 @@ class _Actions extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(width, AppSpacing.md, width, AppSpacing.lg),
       decoration: BoxDecoration(
         color: scheme.surface,
-        border: Border(
-          top: BorderSide(color: scheme.outlineVariant),
-        ),
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

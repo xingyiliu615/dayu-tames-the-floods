@@ -116,8 +116,7 @@ class HomeState {
 
   bool isStopping(String deviceId) => pendingStop.contains(deviceId);
 
-  bool isBusy(String deviceId) =>
-      isStarting(deviceId) || isStopping(deviceId);
+  bool isBusy(String deviceId) => isStarting(deviceId) || isStopping(deviceId);
 
   HomeState copyWith({
     HomeStatus? status,

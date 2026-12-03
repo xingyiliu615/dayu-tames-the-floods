@@ -147,11 +147,9 @@ void main() {
 
 class _Harness {
   _Harness({LoginRepository? repository})
-      : repository = repository ?? _CountingLoginRepository(FakeScenario.data) {
+    : repository = repository ?? _CountingLoginRepository(FakeScenario.data) {
     container = ProviderContainer.test(
-      overrides: [
-        loginRepositoryProvider.overrideWithValue(this.repository),
-      ],
+      overrides: [loginRepositoryProvider.overrideWithValue(this.repository)],
     );
     final provider = loginControllerProvider(_args);
     final subscription = container.listen(provider, (previous, next) {});

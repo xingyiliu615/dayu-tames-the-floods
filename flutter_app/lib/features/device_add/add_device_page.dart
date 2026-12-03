@@ -12,7 +12,10 @@ import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/widgets/widgets.dart';
 
 class AddDevicePage extends ConsumerStatefulWidget {
-  const AddDevicePage({super.key});
+  const AddDevicePage({super.key, this.startWithScan = false});
+
+  /// 从首页 FAB menu 的「扫码添加」进入时，首帧后自动打开扫码。
+  final bool startWithScan;
 
   @override
   ConsumerState<AddDevicePage> createState() => _AddDevicePageState();
@@ -28,6 +31,9 @@ class _AddDevicePageState extends ConsumerState<AddDevicePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(addDeviceControllerProvider.notifier).ensureLoaded();
+        if (widget.startWithScan) {
+          unawaited(_scan());
+        }
       }
     });
   }

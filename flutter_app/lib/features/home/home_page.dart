@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/nav_bar_scope.dart';
@@ -71,15 +72,8 @@ class _HomePageState extends ConsumerState<HomePage>
           constraints: const BoxConstraints(
             maxWidth: AppSpacing.contentMaxWidth,
           ),
-          child: RefreshIndicator(
+          child: M3ERefreshIndicator(
             onRefresh: controller.refresh,
-            // F4：M3 官方刷新指示器的当前形态（圆形进度 + 主题色容器）；
-            // 首页仍然只有下拉刷新这一个入口，不新增刷新按钮。
-            color: Theme.of(context).colorScheme.primary,
-            backgroundColor:
-                Theme.of(context).colorScheme.surfaceContainerHigh,
-            strokeWidth: 2.5,
-            elevation: 0,
             child: switch (state.status) {
               HomeStatus.loading => const HomeSkeleton(),
               HomeStatus.error => _statusScroll(
@@ -169,6 +163,7 @@ class _HomePageState extends ConsumerState<HomePage>
         HomeDeviceSection(
           state: state,
           onAddDevice: _openAddDevice,
+          onScanDevice: () => _openAddDevice(scan: true),
           onStart: _start,
           onStop: _stop,
           onSetDefault: _setDefault,
@@ -201,17 +196,14 @@ class _HomePageState extends ConsumerState<HomePage>
   // ============================ 设备操作 ============================
 
   Future<void> _openQuotaDetail() async {
-    await AppRoutes.openQuotaDetail(
-      context,
-      onOpenAccounts: widget.onOpenMe,
-    );
+    await AppRoutes.openQuotaDetail(context, onOpenAccounts: widget.onOpenMe);
     if (!mounted) return;
     // 充值/兑换完成后返回首页，刷新额度与统计。
     await ref.read(homeControllerProvider.notifier).refresh();
   }
 
-  Future<void> _openAddDevice() async {
-    final outcome = await AppRoutes.openAddDevice(context);
+  Future<void> _openAddDevice({bool scan = false}) async {
+    final outcome = await AppRoutes.openAddDevice(context, startWithScan: scan);
     if (!mounted || outcome == null) return;
     // 添加成功后返回首页并刷新设备列表（原生 AccountStore 已写入）。
     await ref.read(homeControllerProvider.notifier).refresh();

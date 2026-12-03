@@ -48,7 +48,11 @@ class EmptyState extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ExcludeSemantics(
-                      child: Icon(icon, size: AppSizes.emptyIcon, color: accent),
+                      child: Icon(
+                        icon,
+                        size: AppSizes.emptyIcon,
+                        color: accent,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text(

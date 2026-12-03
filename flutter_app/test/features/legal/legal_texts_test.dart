@@ -20,10 +20,7 @@ void main() {
     for (final entry in files.entries) {
       final file = entry.value;
       expect(file.existsSync(), isTrue, reason: '缺少 ${file.path}');
-      final parsed = LegalTextLoader.parse(
-        entry.key,
-        file.readAsStringSync(),
-      );
+      final parsed = LegalTextLoader.parse(entry.key, file.readAsStringSync());
       expect(parsed.version, isNotEmpty);
       expect(parsed.updatedAt, matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
       expect(parsed.body.length, greaterThan(200));
@@ -36,7 +33,11 @@ void main() {
         entry.key,
         entry.value.readAsStringSync(),
       );
-      expect(parsed.version, kLegalVersion, reason: '${entry.value.path} 版本未同步');
+      expect(
+        parsed.version,
+        kLegalVersion,
+        reason: '${entry.value.path} 版本未同步',
+      );
     }
   });
 
@@ -85,7 +86,11 @@ void main() {
         isEmpty,
         reason: '${entry.value.path} 出现疑似密钥长串',
       );
-      expect(phone.hasMatch(text), isFalse, reason: '${entry.value.path} 出现完整手机号');
+      expect(
+        phone.hasMatch(text),
+        isFalse,
+        reason: '${entry.value.path} 出现完整手机号',
+      );
     }
   });
 }

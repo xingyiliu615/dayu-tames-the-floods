@@ -35,7 +35,11 @@ class MeSkeleton extends StatelessWidget {
     );
   }
 
-  Widget _card(double width, {required double height, required List<double> lines}) {
+  Widget _card(
+    double width, {
+    required double height,
+    required List<double> lines,
+  }) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: width),
       child: CommonCard(
@@ -46,7 +50,10 @@ class MeSkeleton extends StatelessWidget {
             children: [
               for (var index = 0; index < lines.length; index++) ...[
                 if (index > 0) const SizedBox(height: AppSpacing.md),
-                LoadingSkeleton(width: lines[index], height: index == 0 ? 16 : 12),
+                LoadingSkeleton(
+                  width: lines[index],
+                  height: index == 0 ? 16 : 12,
+                ),
               ],
             ],
           ),

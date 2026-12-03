@@ -93,8 +93,9 @@ void main() {
       final container = buildTasksContainer(repository);
       await container.read(tasksControllerProvider.notifier).load();
 
-      final result =
-          await container.read(tasksControllerProvider.notifier).run();
+      final result = await container
+          .read(tasksControllerProvider.notifier)
+          .run();
 
       expect(result.requiresRiskConsent, isTrue);
       expect(repository.startCalls, 0);

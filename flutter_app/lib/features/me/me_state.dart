@@ -50,7 +50,8 @@ class MeState {
 
   bool get hasAccounts => accounts.isNotEmpty;
 
-  bool get hasRefreshError => status != MeStatus.loading && error != null && hasAccounts;
+  bool get hasRefreshError =>
+      status != MeStatus.loading && error != null && hasAccounts;
 
   bool isBusy(String accountId) => busyAccountId == accountId;
 

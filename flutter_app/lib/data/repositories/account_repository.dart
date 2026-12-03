@@ -68,27 +68,27 @@ class FakeAccountRepository implements AccountRepository {
 
   @override
   Future<Result<List<AccountSummary>>> listAccounts() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => store?.list() ?? accounts ?? fakeAccounts(),
-          empty: () => const <AccountSummary>[],
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => store?.list() ?? accounts ?? fakeAccounts(),
+      empty: () => const <AccountSummary>[],
+    ),
+  );
 
   @override
   Future<Result<DashboardSummary>> dashboardSummary() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => dashboard ?? fakeDashboard(),
-          empty: () => dashboard ?? fakeDashboard(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => dashboard ?? fakeDashboard(),
+      empty: () => dashboard ?? fakeDashboard(),
+    ),
+  );
 
   @override
   Future<Result<void>> setCurrentAccount(String accountId) => guardUnit(() {
-        store?.setCurrent(accountId);
-        return resolveFakeUnit(scenario);
-      });
+    store?.setCurrent(accountId);
+    return resolveFakeUnit(scenario);
+  });
 
   @override
   Future<Result<void>> checkLoginStatus(String accountId) =>
@@ -96,9 +96,9 @@ class FakeAccountRepository implements AccountRepository {
 
   @override
   Future<Result<void>> deleteAccount(String accountId) => guardUnit(() {
-        store?.remove(accountId);
-        return resolveFakeUnit(scenario);
-      });
+    store?.remove(accountId);
+    return resolveFakeUnit(scenario);
+  });
 
   @override
   Future<Result<void>> copyTokenToClipboard(String accountId, bool app) =>

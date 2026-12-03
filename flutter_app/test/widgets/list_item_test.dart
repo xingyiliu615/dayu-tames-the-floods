@@ -8,9 +8,9 @@ import 'package:water_widget/theme/app_theme.dart';
 import 'package:water_widget/widgets/list_item.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
-      theme: AppTheme.light(),
-      home: Scaffold(body: child),
-    );
+  theme: AppTheme.light(),
+  home: Scaffold(body: child),
+);
 
 void main() {
   testWidgets('ListItem 语义包含标题、副标题、按钮与点击动作', (tester) async {
@@ -53,13 +53,7 @@ void main() {
   testWidgets('ListItem 禁用时不可点击', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
-      _wrap(
-        ListItem(
-          title: '不可用',
-          enabled: false,
-          onTap: () {},
-        ),
-      ),
+      _wrap(ListItem(title: '不可用', enabled: false, onTap: () {})),
     );
 
     final data = tester.getSemantics(find.byType(ListItem)).getSemanticsData();

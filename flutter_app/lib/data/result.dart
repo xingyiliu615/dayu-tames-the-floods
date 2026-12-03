@@ -11,14 +11,14 @@ sealed class Result<T> {
   bool get isErr => this is Err<T>;
 
   T? get valueOrNull => switch (this) {
-        Ok(:final value) => value,
-        Err() => null,
-      };
+    Ok(:final value) => value,
+    Err() => null,
+  };
 
   AppError? get errorOrNull => switch (this) {
-        Err(:final error) => error,
-        Ok() => null,
-      };
+    Err(:final error) => error,
+    Ok() => null,
+  };
 }
 
 class Ok<T> extends Result<T> {
@@ -61,9 +61,7 @@ Future<Result<void>> guardUnit(Future<void> Function() action) async {
     if (_isCancellation(e)) {
       rethrow;
     }
-    return const Err<void>(
-      AppError(AppErrorCode.unknown, '未知错误', 'UNKNOWN'),
-    );
+    return const Err<void>(AppError(AppErrorCode.unknown, '未知错误', 'UNKNOWN'));
   }
 }
 

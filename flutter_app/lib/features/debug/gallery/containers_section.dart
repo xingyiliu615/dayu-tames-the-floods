@@ -31,7 +31,8 @@ class _ContainersSectionState extends State<ContainersSection> {
       source: GalleryStrings.sourceM3E,
       children: [
         GalleryDemo(
-          label: '${GalleryStrings.cardElevated} / '
+          label:
+              '${GalleryStrings.cardElevated} / '
               '${GalleryStrings.cardFilled} / ${GalleryStrings.cardOutlined}',
           child: IntrinsicHeight(
             child: Row(

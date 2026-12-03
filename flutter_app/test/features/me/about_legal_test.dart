@@ -1,4 +1,4 @@
-﻿// 关于页的「法律信息」分组：三个文本入口、同意记录、撤回同意（清除记录 + 退出）。
+// 关于页的「法律信息」分组：三个文本入口、同意记录、撤回同意（清除记录 + 退出）。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,8 +45,9 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           appExitProvider.overrideWithValue(exit),
-          updateRepositoryProvider
-              .overrideWithValue(FakeUpdateRepository(FakeScenario.data)),
+          updateRepositoryProvider.overrideWithValue(
+            FakeUpdateRepository(FakeScenario.data),
+          ),
         ],
         child: MaterialApp(theme: AppTheme.light(), home: const AboutPage()),
       ),
@@ -90,7 +91,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text(LegalStrings.docTitle(LegalStrings.privacyTitle, kLegalVersion)),
+      find.text(
+        LegalStrings.docTitle(LegalStrings.privacyTitle, kLegalVersion),
+      ),
       findsWidgets,
     );
     expect(find.textContaining('本应用在本机保存哪些数据'), findsOneWidget);
@@ -108,14 +111,19 @@ void main() {
 
   testWidgets('显示已同意的条款版本与时间', (tester) async {
     await pumpAgreed(tester);
-    await scrollTo(tester, find.textContaining(LegalStrings.aboutConsentStatus));
+    await scrollTo(
+      tester,
+      find.textContaining(LegalStrings.aboutConsentStatus),
+    );
 
     expect(
       find.text('${LegalStrings.aboutConsentStatus}$kLegalVersion'),
       findsOneWidget,
     );
     expect(
-      find.textContaining(LegalStrings.consentAt(DateTime(2026, 12, 3, 20, 30))),
+      find.textContaining(
+        LegalStrings.consentAt(DateTime(2026, 12, 3, 20, 30)),
+      ),
       findsOneWidget,
     );
   });

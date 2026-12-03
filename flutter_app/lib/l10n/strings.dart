@@ -23,7 +23,6 @@ abstract final class AppStrings {
   static const String navTasks = '任务';
   static const String navMe = '我的';
 
-
   // ============================ 原生入口（通知/磁贴/小部件） ============================
   /// 以「出水恢复」方式打开应用时的提示。原 `ConfigActivity.kt:136` 的 Toast 文案为
   /// 「…请检查用水登录信息…」；F1 统一为单一登录后改为「登录信息」，行为与触发条件不变。
@@ -50,6 +49,8 @@ abstract final class AppStrings {
 
   static const String devicesSection = '设备';
   static const String addDevice = '添加设备';
+  static const String addDeviceScan = '扫码添加';
+  static const String addDeviceManual = '手动输入';
   static const String deviceIdPrefix = '设备号';
   static const String devicesEmptyTitle = '还没有设备';
   static const String devicesEmptyMessage = '点击「设备」右侧的加号，添加第一台设备。';

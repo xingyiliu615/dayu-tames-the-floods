@@ -47,8 +47,9 @@ class PigeonSettingsRepository implements SettingsRepository {
     String amountYuan,
     String volumeMl,
     bool visible,
-  ) =>
-      guardUnit(() => _api.saveWaterUsageSettings(amountYuan, volumeMl, visible));
+  ) => guardUnit(
+    () => _api.saveWaterUsageSettings(amountYuan, volumeMl, visible),
+  );
 
   @override
   Future<Result<AppearanceSettings>> readAppearanceSettings() =>
@@ -105,38 +106,37 @@ class FakeSettingsRepository implements SettingsRepository {
 
   @override
   Future<Result<WaterUsageSettingsData>> readWaterUsageSettings() => guard(
-        () => resolveFake(
-          scenario,
-          data: () =>
-              _savedWaterUsage ?? waterUsageSettings ?? fakeWaterUsageSettings(),
-          empty: () =>
-              _savedWaterUsage ?? waterUsageSettings ?? fakeWaterUsageSettings(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () =>
+          _savedWaterUsage ?? waterUsageSettings ?? fakeWaterUsageSettings(),
+      empty: () =>
+          _savedWaterUsage ?? waterUsageSettings ?? fakeWaterUsageSettings(),
+    ),
+  );
 
   @override
   Future<Result<void>> saveWaterUsageSettings(
     String amountYuan,
     String volumeMl,
     bool visible,
-  ) =>
-      guardUnit(() async {
-        await resolveFakeUnit(scenario);
-        _savedWaterUsage = WaterUsageSettingsData(
-          visible: visible,
-          amountYuan: amountYuan,
-          volumeMl: volumeMl,
-        );
-      });
+  ) => guardUnit(() async {
+    await resolveFakeUnit(scenario);
+    _savedWaterUsage = WaterUsageSettingsData(
+      visible: visible,
+      amountYuan: amountYuan,
+      volumeMl: volumeMl,
+    );
+  });
 
   @override
   Future<Result<AppearanceSettings>> readAppearanceSettings() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => appearanceSettings ?? fakeAppearanceSettings(),
-          empty: () => appearanceSettings ?? fakeAppearanceSettings(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => appearanceSettings ?? fakeAppearanceSettings(),
+      empty: () => appearanceSettings ?? fakeAppearanceSettings(),
+    ),
+  );
 
   @override
   Future<Result<void>> setThemeMode(AppThemeModeEnum mode) =>
@@ -148,32 +148,33 @@ class FakeSettingsRepository implements SettingsRepository {
 
   @override
   Future<Result<AutoTaskSettingsData>> readAutoTaskSettings() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => _savedAutoTask ?? autoTaskSettings ?? fakeAutoTaskSettings(),
-          empty: () => _savedAutoTask ?? autoTaskSettings ?? fakeAutoTaskSettings(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => _savedAutoTask ?? autoTaskSettings ?? fakeAutoTaskSettings(),
+      empty: () => _savedAutoTask ?? autoTaskSettings ?? fakeAutoTaskSettings(),
+    ),
+  );
 
   @override
-  Future<Result<void>> setAutoTaskEnabled(bool enabled) =>
-      guardUnit(() async {
-        await resolveFakeUnit(scenario);
-        final current = _savedAutoTask ?? autoTaskSettings ?? fakeAutoTaskSettings();
-        _savedAutoTask = AutoTaskSettingsData(
-          enabled: enabled,
-          hour: current.hour,
-          minute: current.minute,
-          canScheduleExactAlarms: current.canScheduleExactAlarms,
-          ignoringBatteryOptimizations: current.ignoringBatteryOptimizations,
-        );
-      });
+  Future<Result<void>> setAutoTaskEnabled(bool enabled) => guardUnit(() async {
+    await resolveFakeUnit(scenario);
+    final current =
+        _savedAutoTask ?? autoTaskSettings ?? fakeAutoTaskSettings();
+    _savedAutoTask = AutoTaskSettingsData(
+      enabled: enabled,
+      hour: current.hour,
+      minute: current.minute,
+      canScheduleExactAlarms: current.canScheduleExactAlarms,
+      ignoringBatteryOptimizations: current.ignoringBatteryOptimizations,
+    );
+  });
 
   @override
   Future<Result<void>> setAutoTaskTime(int hour, int minute) =>
       guardUnit(() async {
         await resolveFakeUnit(scenario);
-        final current = _savedAutoTask ?? autoTaskSettings ?? fakeAutoTaskSettings();
+        final current =
+            _savedAutoTask ?? autoTaskSettings ?? fakeAutoTaskSettings();
         _savedAutoTask = AutoTaskSettingsData(
           enabled: current.enabled,
           hour: hour,

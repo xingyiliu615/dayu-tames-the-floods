@@ -48,10 +48,7 @@ void main() {
     expect(tiles, findsNWidgets(2));
     for (var index = 0; index < 2; index++) {
       expect(
-        find.descendant(
-          of: tiles.at(index),
-          matching: find.byType(StatusChip),
-        ),
+        find.descendant(of: tiles.at(index), matching: find.byType(StatusChip)),
         findsOneWidget,
       );
     }
@@ -143,7 +140,9 @@ void main() {
 
   testWidgets('没有账号时显示空态与添加入口，设置仍可用', (tester) async {
     _setPhoneSize(tester);
-    await tester.pumpWidget(_app(repository: MemoryAccountRepository(const [])));
+    await tester.pumpWidget(
+      _app(repository: MemoryAccountRepository(const [])),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text(MeStrings.accountEmptyTitle), findsOneWidget);
@@ -172,20 +171,20 @@ Future<void> _openDeleteMenu(WidgetTester tester) async {
 Widget _app({MemoryAccountRepository? repository}) {
   return ProviderScope(
     overrides: [
-      accountRepositoryProvider
-          .overrideWithValue(repository ?? MemoryAccountRepository(fakeAccounts())),
-      settingsRepositoryProvider
-          .overrideWithValue(FakeSettingsRepository(FakeScenario.data)),
+      accountRepositoryProvider.overrideWithValue(
+        repository ?? MemoryAccountRepository(fakeAccounts()),
+      ),
+      settingsRepositoryProvider.overrideWithValue(
+        FakeSettingsRepository(FakeScenario.data),
+      ),
       loginStatusRepositoryProvider.overrideWithValue(
         FakeLoginStatusRepository(),
       ),
-      updateRepositoryProvider
-          .overrideWithValue(FakeUpdateRepository(FakeScenario.data)),
+      updateRepositoryProvider.overrideWithValue(
+        FakeUpdateRepository(FakeScenario.data),
+      ),
     ],
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      home: const MePage(),
-    ),
+    child: MaterialApp(theme: AppTheme.light(), home: const MePage()),
   );
 }
 

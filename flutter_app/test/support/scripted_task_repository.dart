@@ -12,10 +12,10 @@ class ScriptedTaskRepository implements TaskRepository {
     this.riskConfirmed = true,
     Result<TaskStartResult>? startResult,
     Result<void>? confirmResult,
-  })  : overview = overview ?? fakeTaskOverview(),
-        snapshot = snapshot ?? fakeTaskRunEmpty(),
-        startResult = startResult ?? Ok<TaskStartResult>(fakeTaskStartResult()),
-        confirmResult = confirmResult ?? const Ok<void>(null);
+  }) : overview = overview ?? fakeTaskOverview(),
+       snapshot = snapshot ?? fakeTaskRunEmpty(),
+       startResult = startResult ?? Ok<TaskStartResult>(fakeTaskStartResult()),
+       confirmResult = confirmResult ?? const Ok<void>(null);
 
   TaskOverview overview;
   TaskRunSnapshot snapshot;

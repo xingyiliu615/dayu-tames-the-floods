@@ -71,11 +71,10 @@ class UpdateController extends Notifier<UpdateState> {
 
   @override
   UpdateState build() {
-    _statusSubscription =
-        ref.watch(updateRepositoryProvider).watchStatus().listen(
-      _onStatus,
-      onError: (Object _) {},
-    );
+    _statusSubscription = ref
+        .watch(updateRepositoryProvider)
+        .watchStatus()
+        .listen(_onStatus, onError: (Object _) {});
     ref.onDispose(() {
       _statusSubscription?.cancel();
       _statusSubscription = null;
@@ -129,8 +128,7 @@ class UpdateController extends Notifier<UpdateState> {
 
   /// 自动检查：频率判断在 Kotlin，未到期不发起网络请求。
   Future<UpdateCheckResult?> checkIfDue() async {
-    final result =
-        await ref.read(updateRepositoryProvider).checkUpdateIfDue();
+    final result = await ref.read(updateRepositoryProvider).checkUpdateIfDue();
     if (!ref.mounted) return null;
     final check = result.valueOrNull;
     if (check == null || !check.checked) return null;
@@ -152,8 +150,9 @@ class UpdateController extends Notifier<UpdateState> {
   }
 
   Future<MeActionResult> setPolicy(AutoUpdateCheckEnum policy) async {
-    final result =
-        await ref.read(updateRepositoryProvider).setUpdatePolicy(policy);
+    final result = await ref
+        .read(updateRepositoryProvider)
+        .setUpdatePolicy(policy);
     if (!ref.mounted) return const MeActionResult();
     if (result case Err(:final error)) {
       return MeActionResult(
@@ -167,8 +166,9 @@ class UpdateController extends Notifier<UpdateState> {
 
   Future<MeActionResult> openUrl(String url) async {
     if (url.isEmpty) return const MeActionResult();
-    final result =
-        await ref.read(updateRepositoryProvider).openExternalUrl(url);
+    final result = await ref
+        .read(updateRepositoryProvider)
+        .openExternalUrl(url);
     if (!ref.mounted) return const MeActionResult();
     if (result case Err(:final error)) {
       return MeActionResult(message: error.message, isError: true);

@@ -94,8 +94,7 @@ ProviderContainer _container(SettingsRepository settings) {
 }
 
 class _RecordingSettingsRepository extends FakeSettingsRepository {
-  _RecordingSettingsRepository()
-      : super(FakeScenario.data);
+  _RecordingSettingsRepository() : super(FakeScenario.data);
 
   bool failSave = false;
   String? savedAmount;
@@ -120,11 +119,7 @@ class _RecordingSettingsRepository extends FakeSettingsRepository {
   ) async {
     if (failSave) {
       return const Err<void>(
-        AppError(
-          AppErrorCode.invalidInput,
-          '请输入大于 0 的有效金额',
-          'INVALID_INPUT',
-        ),
+        AppError(AppErrorCode.invalidInput, '请输入大于 0 的有效金额', 'INVALID_INPUT'),
       );
     }
     savedAmount = amountYuan;

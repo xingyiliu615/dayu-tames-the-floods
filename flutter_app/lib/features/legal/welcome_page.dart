@@ -110,7 +110,11 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                     ),
                   ),
                   // 「暂不登录，先看看」固定在底部：不随表单滚动，始终可见、可点。
-                  _SkipActions(width: width, onSkip: _skip, onPrivacy: _openPrivacy),
+                  _SkipActions(
+                    width: width,
+                    onSkip: _skip,
+                    onPrivacy: _openPrivacy,
+                  ),
                 ],
               ),
             ),

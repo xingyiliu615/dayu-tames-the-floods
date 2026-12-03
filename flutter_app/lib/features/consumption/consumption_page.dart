@@ -1,7 +1,8 @@
-﻿// 消费记录：按账号查看接水消费，分页加载与逐笔支付明细。
+// 消费记录：按账号查看接水消费，分页加载与逐笔支付明细。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/features/consumption/consumption_controller.dart';
@@ -44,7 +45,7 @@ class _ConsumptionPageState extends ConsumerState<ConsumptionPage> {
             constraints: const BoxConstraints(
               maxWidth: AppSpacing.contentMaxWidth,
             ),
-            child: RefreshIndicator(
+            child: M3ERefreshIndicator(
               onRefresh: controller.refresh,
               child: switch (state.status) {
                 ConsumptionStatus.loading => const _Skeleton(),
@@ -249,4 +250,3 @@ class _Skeleton extends StatelessWidget {
     );
   }
 }
-

@@ -38,20 +38,21 @@ class _WaterUsagePageState extends ConsumerState<WaterUsagePage> {
           child: switch (state.status) {
             WaterUsageStatus.loading => _loading(),
             WaterUsageStatus.error => ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  EmptyState(
-                    isError: true,
-                    icon: Icons.cloud_off,
-                    title: MeStrings.meLoadFailed,
-                    message: state.error?.message ?? MeStrings.meLoadFailedMessage,
-                    action: FilledButton(
-                      onPressed: controller.load,
-                      child: const Text(AppStrings.retry),
-                    ),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                EmptyState(
+                  isError: true,
+                  icon: Icons.cloud_off,
+                  title: MeStrings.meLoadFailed,
+                  message:
+                      state.error?.message ?? MeStrings.meLoadFailedMessage,
+                  action: FilledButton(
+                    onPressed: controller.load,
+                    child: const Text(AppStrings.retry),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
             WaterUsageStatus.data => _form(state, controller),
           },
         ),
@@ -79,7 +80,12 @@ class _WaterUsagePageState extends ConsumerState<WaterUsagePage> {
     final scheme = theme.colorScheme;
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(width, AppSpacing.lg, width, AppSpacing.xxxl),
+      padding: EdgeInsets.fromLTRB(
+        width,
+        AppSpacing.lg,
+        width,
+        AppSpacing.xxxl,
+      ),
       children: [
         ListItemGroup(
           semanticLabel: MeStrings.waterVisible,
@@ -104,7 +110,9 @@ class _WaterUsagePageState extends ConsumerState<WaterUsagePage> {
               TextFormField(
                 key: ValueKey<String>('water-amount-${state.formRevision}'),
                 initialValue: state.amountYuan,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 textInputAction: TextInputAction.next,
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
@@ -119,7 +127,9 @@ class _WaterUsagePageState extends ConsumerState<WaterUsagePage> {
               TextFormField(
                 key: ValueKey<String>('water-volume-${state.formRevision}'),
                 initialValue: state.volumeMl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 textInputAction: TextInputAction.done,
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),

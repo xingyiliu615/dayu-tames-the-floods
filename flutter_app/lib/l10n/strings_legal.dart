@@ -11,8 +11,7 @@ abstract final class LegalStrings {
   static const String docUpdatedPrefix = '更新日期：';
 
   /// 阅读页标题：显示文档名 + 版本，便于用户确认自己读过哪一版。
-  static String docTitle(String title, String version) =>
-      '$title（v$version）';
+  static String docTitle(String title, String version) => '$title（v$version）';
 
   static const String loadFailed = '文本加载失败';
   static const String loadFailedMessage = '请重新打开本页；若仍失败，请重新安装应用。';
@@ -39,8 +38,7 @@ abstract final class LegalStrings {
       '出现异常请停止任务并向官方核实。';
 
   static const String summaryData = '数据只保存在本机';
-  static const String summaryDataBody =
-      '账号、设备与统计只保存在这台手机上，不会发送给本应用的开发者。';
+  static const String summaryDataBody = '账号、设备与统计只保存在这台手机上，不会发送给本应用的开发者。';
 
   static const String summaryNetwork = '联网与权限';
   static const String summaryNetworkBody =
@@ -66,8 +64,7 @@ abstract final class LegalStrings {
 
   // ============================ 欢迎 / 登录引导 ============================
   static const String welcomeTitle = '欢迎使用';
-  static const String welcomeBody =
-      '用手机号短信登录后，即可查看额度与消费统计、控制饮水设备并运行积分任务。';
+  static const String welcomeBody = '用手机号短信登录后，即可查看额度与消费统计、控制饮水设备并运行积分任务。';
   static const String welcomeLater = '暂不登录，先看看';
   static const String welcomeLaterMessage = '未登录也可以先浏览界面；登录入口在「我的」页。';
   static const String welcomePrivacyLink = '阅读隐私说明';

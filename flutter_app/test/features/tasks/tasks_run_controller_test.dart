@@ -102,11 +102,7 @@ void main() {
     test('被限流时展示原文案并说明原因', () async {
       final repository = ScriptedTaskRepository(
         startResult: const Err<TaskStartResult>(
-          AppError(
-            AppErrorCode.rateLimited,
-            '请求过于频繁，请稍后再试',
-            'RATE_LIMITED',
-          ),
+          AppError(AppErrorCode.rateLimited, '请求过于频繁，请稍后再试', 'RATE_LIMITED'),
         ),
       );
       final container = buildTasksContainer(repository);
@@ -170,10 +166,7 @@ void main() {
       final repository = ScriptedTaskRepository(overview: fakeTaskOverview());
       final container = buildTasksContainer(repository);
       await container.read(tasksControllerProvider.notifier).load();
-      expect(
-        container.read(tasksControllerProvider).runnableAccounts,
-        2,
-      );
+      expect(container.read(tasksControllerProvider).runnableAccounts, 2);
 
       repository.nextOverview = TaskOverview(
         totalAccounts: 1,

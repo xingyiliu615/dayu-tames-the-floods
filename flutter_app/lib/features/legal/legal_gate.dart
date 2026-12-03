@@ -17,8 +17,9 @@ final consentStoreProvider = Provider<ConsentStore>(
 /// 可注入的时钟，便于测试同意时间。
 final legalClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-final legalGateProvider =
-    NotifierProvider<LegalGate, LegalGateState>(LegalGate.new);
+final legalGateProvider = NotifierProvider<LegalGate, LegalGateState>(
+  LegalGate.new,
+);
 
 class LegalGateState {
   const LegalGateState({
@@ -55,13 +56,14 @@ class LegalGateState {
 
 class LegalGate extends Notifier<LegalGateState> {
   @override
-  LegalGateState build() => LegalGateState.initial(ref.watch(consentStoreProvider));
+  LegalGateState build() =>
+      LegalGateState.initial(ref.watch(consentStoreProvider));
 
   /// 使用须知页点「同意并继续」：写入版本与时间，进入欢迎/登录引导。
   Future<void> agreeOnNotice() async {
-    final record = await ref.read(consentStoreProvider).agree(
-          ref.read(legalClockProvider)(),
-        );
+    final record = await ref
+        .read(consentStoreProvider)
+        .agree(ref.read(legalClockProvider)());
     if (!ref.mounted) return;
     state = LegalGateState(
       stage: LegalStage.welcome,

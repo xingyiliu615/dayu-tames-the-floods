@@ -59,10 +59,7 @@ class LoginController extends Notifier<LoginState> {
   }
 
   void setSmsCode(String value) {
-    state = state.copyWith(
-      smsCode: value.trim(),
-      clearLoginError: true,
-    );
+    state = state.copyWith(smsCode: value.trim(), clearLoginError: true);
   }
 
   Future<LoginActionResult?> loadCaptcha() async {
@@ -80,8 +77,9 @@ class LoginController extends Notifier<LoginState> {
       clearLoginError: true,
       smsSent: false,
     );
-    final result =
-        await ref.read(loginRepositoryProvider).loadCaptcha(state.phone);
+    final result = await ref
+        .read(loginRepositoryProvider)
+        .loadCaptcha(state.phone);
     if (!ref.mounted) return null;
     switch (result) {
       case Ok(:final value):
@@ -127,11 +125,9 @@ class LoginController extends Notifier<LoginState> {
       clearSendError: true,
       clearLoginError: true,
     );
-    final result = await ref.read(loginRepositoryProvider).sendSms(
-          state.phone,
-          state.graphCode,
-          state.captchaKey,
-        );
+    final result = await ref
+        .read(loginRepositoryProvider)
+        .sendSms(state.phone, state.graphCode, state.captchaKey);
     if (!ref.mounted) return null;
     switch (result) {
       case Ok():
@@ -162,11 +158,10 @@ class LoginController extends Notifier<LoginState> {
         message: LoginStrings.smsCodeError,
       );
     }
-    state = state.copyWith(
-      loggingIn: true,
-      clearLoginError: true,
-    );
-    final result = await ref.read(loginRepositoryProvider).login(
+    state = state.copyWith(loggingIn: true, clearLoginError: true);
+    final result = await ref
+        .read(loginRepositoryProvider)
+        .login(
           state.phone,
           state.smsCode,
           // 通道标识保持 app（=1,1）：源码两个旧入口都走这条通道，积分接口只校验 Authorization。

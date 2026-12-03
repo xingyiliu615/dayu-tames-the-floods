@@ -38,8 +38,10 @@ void main() {
     final container = _container(repository);
     await container.read(autoTaskControllerProvider.notifier).load();
 
-    expect(container.read(autoTaskControllerProvider).needsExactAlarmPermission,
-        isTrue);
+    expect(
+      container.read(autoTaskControllerProvider).needsExactAlarmPermission,
+      isTrue,
+    );
   });
 
   test('开启自动任务写入 SettingsApi 并同步状态', () async {
@@ -156,15 +158,16 @@ ProviderContainer _container(SettingsRepository settings) {
 
 class _ScriptedSettingsRepository extends FakeSettingsRepository {
   _ScriptedSettingsRepository({AutoTaskSettingsData? data})
-      : data = data ??
-            AutoTaskSettingsData(
-              enabled: true,
-              hour: 8,
-              minute: 30,
-              canScheduleExactAlarms: true,
-              ignoringBatteryOptimizations: false,
-            ),
-        super(FakeScenario.data);
+    : data =
+          data ??
+          AutoTaskSettingsData(
+            enabled: true,
+            hour: 8,
+            minute: 30,
+            canScheduleExactAlarms: true,
+            ignoringBatteryOptimizations: false,
+          ),
+      super(FakeScenario.data);
 
   AutoTaskSettingsData data;
   bool failEnable = false;

@@ -17,8 +17,9 @@ void main() {
 
     cases.forEach((code, expected) {
       test('code "$code" -> $expected', () {
-        final error =
-            AppError.fromPlatformException(PlatformException(code: code));
+        final error = AppError.fromPlatformException(
+          PlatformException(code: code),
+        );
         expect(error.code, expected);
       });
     });
@@ -31,8 +32,9 @@ void main() {
     });
 
     test('message 为空时回退到「未知错误」', () {
-      final error =
-          AppError.fromPlatformException(PlatformException(code: 'NETWORK'));
+      final error = AppError.fromPlatformException(
+        PlatformException(code: 'NETWORK'),
+      );
       expect(error.message, '未知错误');
     });
 

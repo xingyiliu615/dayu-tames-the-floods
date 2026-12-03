@@ -41,11 +41,7 @@ class MetricCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final valueLabel = '${symbol.isEmpty ? '' : symbol}$value${unit ?? ''}';
-    final labelText = [
-      label,
-      valueLabel,
-      ?secondary,
-    ].join('，');
+    final labelText = [label, valueLabel, ?secondary].join('，');
     final leading = icon == null
         ? null
         : Padding(

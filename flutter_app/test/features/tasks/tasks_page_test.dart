@@ -20,7 +20,9 @@ import '../../support/scripted_task_repository.dart';
 void main() {
   testWidgets('数据态展示可运行账号数、运行按钮与按账号分组的运行记录', (tester) async {
     _setSize(tester);
-    await tester.pumpWidget(_app(ScriptedTaskRepository(snapshot: fakeTaskRun())));
+    await tester.pumpWidget(
+      _app(ScriptedTaskRepository(snapshot: fakeTaskRun())),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text(TasksStrings.runnableAccountsLabel), findsOneWidget);
@@ -45,9 +47,7 @@ void main() {
     await tester.pumpWidget(_app(repository));
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.widgetWithText(FilledButton, TasksStrings.runAction),
-    );
+    await tester.tap(find.widgetWithText(FilledButton, TasksStrings.runAction));
     await tester.pumpAndSettle();
 
     expect(repository.startCalls, 1);
@@ -144,18 +144,12 @@ void main() {
     _setSize(tester);
     final repository = ScriptedTaskRepository(snapshot: fakeTaskRun())
       ..startResult = const Err<TaskStartResult>(
-        AppError(
-          AppErrorCode.rateLimited,
-          '请求过于频繁，请稍后再试',
-          'RATE_LIMITED',
-        ),
+        AppError(AppErrorCode.rateLimited, '请求过于频繁，请稍后再试', 'RATE_LIMITED'),
       );
     await tester.pumpWidget(_app(repository));
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.widgetWithText(FilledButton, TasksStrings.runAction),
-    );
+    await tester.tap(find.widgetWithText(FilledButton, TasksStrings.runAction));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('请求过于频繁，请稍后再试'), findsOneWidget);
@@ -210,7 +204,9 @@ void main() {
     _setSize(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(_app(ScriptedTaskRepository(snapshot: fakeTaskRun())));
+    await tester.pumpWidget(
+      _app(ScriptedTaskRepository(snapshot: fakeTaskRun())),
+    );
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

@@ -29,7 +29,9 @@ void main() {
 
     final accounts = store.list();
     expect(accounts.length, 2);
-    final updated = accounts.firstWhere((a) => a.accountId == current.accountId);
+    final updated = accounts.firstWhere(
+      (a) => a.accountId == current.accountId,
+    );
     expect(updated.isCurrent, isTrue);
     expect(updated.appLoginStatus, '有效');
   });
@@ -39,8 +41,10 @@ void main() {
     final accounts = store.list();
 
     store.setCurrent(accounts[1].accountId);
-    expect(store.list().firstWhere((a) => a.isCurrent).accountId,
-        accounts[1].accountId);
+    expect(
+      store.list().firstWhere((a) => a.isCurrent).accountId,
+      accounts[1].accountId,
+    );
 
     store.remove(accounts[1].accountId);
     final remaining = store.list();

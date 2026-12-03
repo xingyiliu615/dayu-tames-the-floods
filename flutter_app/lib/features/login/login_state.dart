@@ -57,7 +57,9 @@ class LoginState {
 
   /// 手机号错误只在能明确判断时提示（满 11 位或首位不是 1），避免输入过程中打扰。
   bool get phoneHasError =>
-      phone.isNotEmpty && !phoneValid && (phone.length >= 11 || !phone.startsWith('1'));
+      phone.isNotEmpty &&
+      !phoneValid &&
+      (phone.length >= 11 || !phone.startsWith('1'));
 
   bool get canLoadCaptcha => phoneValid && !busy;
 
@@ -107,8 +109,9 @@ class LoginState {
       loggingIn: loggingIn ?? this.loggingIn,
       smsSent: smsSent ?? this.smsSent,
       resendRemaining: resendRemaining ?? this.resendRemaining,
-      captchaError:
-          clearCaptchaError ? null : (captchaError ?? this.captchaError),
+      captchaError: clearCaptchaError
+          ? null
+          : (captchaError ?? this.captchaError),
       sendError: clearSendError ? null : (sendError ?? this.sendError),
       loginError: clearLoginError ? null : (loginError ?? this.loginError),
     );

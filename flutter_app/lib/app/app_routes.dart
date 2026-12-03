@@ -46,13 +46,12 @@ abstract final class AppRoutes {
   static Future<void> openQuotaDetail(
     BuildContext context, {
     VoidCallback? onOpenAccounts,
-  }) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: quotaDetail),
-          builder: (_) => QuotaPage(onOpenAccounts: onOpenAccounts),
-        ),
-      );
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: quotaDetail),
+      builder: (_) => QuotaPage(onOpenAccounts: onOpenAccounts),
+    ),
+  );
 
   static Future<void> openConsumption(BuildContext context) =>
       Navigator.of(context).push(
@@ -64,11 +63,13 @@ abstract final class AppRoutes {
 
   /// 添加设备需要把「已保存/已存在」结果带回首页以刷新设备列表，
   /// 因此使用可返回值的直接 push（命名路由仍保留给深链）。
-  static Future<AddDeviceOutcome?> openAddDevice(BuildContext context) =>
-      Navigator.of(context).push<AddDeviceOutcome>(
-        MaterialPageRoute<AddDeviceOutcome>(
-          settings: const RouteSettings(name: addDevice),
-          builder: (_) => const AddDevicePage(),
-        ),
-      );
+  static Future<AddDeviceOutcome?> openAddDevice(
+    BuildContext context, {
+    bool startWithScan = false,
+  }) => Navigator.of(context).push<AddDeviceOutcome>(
+    MaterialPageRoute<AddDeviceOutcome>(
+      settings: const RouteSettings(name: addDevice),
+      builder: (_) => AddDevicePage(startWithScan: startWithScan),
+    ),
+  );
 }

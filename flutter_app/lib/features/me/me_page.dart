@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/nav_bar_scope.dart';
@@ -49,26 +50,29 @@ class _MePageState extends ConsumerState<MePage> {
       appBar: AppBar(title: const Text(MeStrings.meTitle)),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSpacing.contentMaxWidth),
-          child: RefreshIndicator(
+          constraints: const BoxConstraints(
+            maxWidth: AppSpacing.contentMaxWidth,
+          ),
+          child: M3ERefreshIndicator(
             onRefresh: _refresh,
             child: switch (state.status) {
               MeStatus.loading => const MeSkeleton(),
               MeStatus.error => _statusScroll(
-                  EmptyState(
-                    isError: true,
-                    icon: Icons.cloud_off,
-                    title: MeStrings.meLoadFailed,
-                    message: state.error?.message ?? MeStrings.meLoadFailedMessage,
-                    action: FilledButton(
-                      onPressed: () =>
-                          ref.read(meControllerProvider.notifier).load(),
-                      child: const Text(AppStrings.retry),
-                    ),
+                EmptyState(
+                  isError: true,
+                  icon: Icons.cloud_off,
+                  title: MeStrings.meLoadFailed,
+                  message:
+                      state.error?.message ?? MeStrings.meLoadFailedMessage,
+                  action: FilledButton(
+                    onPressed: () =>
+                        ref.read(meControllerProvider.notifier).load(),
+                    child: const Text(AppStrings.retry),
                   ),
                 ),
-              MeStatus.empty || MeStatus.data =>
-                _content(state, update.subtitle),
+              ),
+              MeStatus.empty ||
+              MeStatus.data => _content(state, update.subtitle),
             },
           ),
         ),
@@ -148,8 +152,8 @@ class _MePageState extends ConsumerState<MePage> {
             child: Text(
               MeStrings.accountSectionHint,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           for (final account in accounts)
@@ -204,9 +208,8 @@ class _MePageState extends ConsumerState<MePage> {
   }
 
   Future<void> _push(Widget page) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => page),
-    );
+    await Navigator.of(context)
+        .push<void>(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   Future<void> _openWaterUsage() async {
@@ -222,8 +225,9 @@ class _MePageState extends ConsumerState<MePage> {
   }
 
   Future<void> _switchAccount(AccountSummary account) async {
-    final result =
-        await ref.read(meControllerProvider.notifier).switchAccount(account);
+    final result = await ref
+        .read(meControllerProvider.notifier)
+        .switchAccount(account);
     if (!mounted) return;
     // F4：切换账号成功的轻触觉；失败不震动（错误提示已足够明确）。
     if (!result.isError && result.message.isNotEmpty) {
@@ -269,8 +273,9 @@ class _MePageState extends ConsumerState<MePage> {
       destructive: true,
     );
     if (confirmed != true || !mounted) return;
-    final result =
-        await ref.read(meControllerProvider.notifier).deleteAccount(account);
+    final result = await ref
+        .read(meControllerProvider.notifier)
+        .deleteAccount(account);
     if (!mounted) return;
     _show(result);
   }

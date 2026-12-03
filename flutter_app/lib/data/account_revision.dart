@@ -4,8 +4,9 @@
 // 这里只通知其它页面（首页）重新经 AccountApi 拉取数据，保证全应用使用同一当前账号。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final accountRevisionProvider =
-    NotifierProvider<AccountRevision, int>(AccountRevision.new);
+final accountRevisionProvider = NotifierProvider<AccountRevision, int>(
+  AccountRevision.new,
+);
 
 class AccountRevision extends Notifier<int> {
   @override

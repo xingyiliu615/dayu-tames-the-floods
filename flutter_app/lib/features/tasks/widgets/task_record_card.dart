@@ -23,7 +23,9 @@ class TaskRecordGroup {
 List<TaskRecordGroup> groupTaskRecords(List<TaskRunRecord> records) {
   final groups = <String, List<TaskRunRecord>>{};
   for (final record in records) {
-    groups.putIfAbsent(record.accountLabel, () => <TaskRunRecord>[]).add(record);
+    groups
+        .putIfAbsent(record.accountLabel, () => <TaskRunRecord>[])
+        .add(record);
   }
   final labels = groups.keys.toList()..sort((a, b) => a.compareTo(b));
   return <TaskRecordGroup>[
@@ -122,16 +124,20 @@ class TaskRecordRow extends StatelessWidget {
     final status = AppStatusColors.of(context);
     final (icon, tone, iconLabel) = switch (record) {
       TaskRunRecord(failure: true) => (
-          Icons.error_outline,
-          scheme.error,
-          TasksStrings.recordFailure,
-        ),
+        Icons.error_outline,
+        scheme.error,
+        TasksStrings.recordFailure,
+      ),
       TaskRunRecord(verified: true) => (
-          Icons.check_circle_outline,
-          status.success,
-          TasksStrings.recordVerified,
-        ),
-      _ => (Icons.info_outline, scheme.onSurfaceVariant, TasksStrings.recordInfo),
+        Icons.check_circle_outline,
+        status.success,
+        TasksStrings.recordVerified,
+      ),
+      _ => (
+        Icons.info_outline,
+        scheme.onSurfaceVariant,
+        TasksStrings.recordInfo,
+      ),
     };
 
     return Padding(

@@ -91,32 +91,31 @@ class FakeUpdateRepository implements UpdateRepository {
 
   @override
   Future<Result<UpdateCheckResult>> checkUpdate() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => checkResult ?? fakeUpdateCheckResult(),
-          empty: () => checkResult ?? fakeUpdateCheckResult(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => checkResult ?? fakeUpdateCheckResult(),
+      empty: () => checkResult ?? fakeUpdateCheckResult(),
+    ),
+  );
 
   @override
   Future<Result<AutoCheckResult>> checkUpdateIfDue() => guard(
-        () => resolveFake(
-          scenario,
-          data: () =>
-              autoCheckResult ??
-              AutoCheckResult(checked: false, result: null),
-          empty: () => AutoCheckResult(checked: false, result: null),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () =>
+          autoCheckResult ?? AutoCheckResult(checked: false, result: null),
+      empty: () => AutoCheckResult(checked: false, result: null),
+    ),
+  );
 
   @override
   Future<Result<AutoUpdateCheckEnum>> readUpdatePolicy() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => policy ?? fakeUpdatePolicy(),
-          empty: () => policy ?? fakeUpdatePolicy(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => policy ?? fakeUpdatePolicy(),
+      empty: () => policy ?? fakeUpdatePolicy(),
+    ),
+  );
 
   @override
   Future<Result<void>> setUpdatePolicy(AutoUpdateCheckEnum policy) =>
@@ -124,12 +123,8 @@ class FakeUpdateRepository implements UpdateRepository {
 
   @override
   Future<Result<String>> appVersion() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => version,
-          empty: () => version,
-        ),
-      );
+    () => resolveFake(scenario, data: () => version, empty: () => version),
+  );
 
   @override
   Future<Result<void>> openExternalUrl(String url) async {

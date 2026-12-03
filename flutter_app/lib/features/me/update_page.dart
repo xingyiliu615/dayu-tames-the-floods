@@ -200,7 +200,9 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
       constraints: const BoxConstraints(maxHeight: AppSizes.dialogScrollMax),
       child: SingleChildScrollView(
         child: Text(
-          result.notes.isNotEmpty ? result.notes : MeStrings.updateNotesFallback,
+          result.notes.isNotEmpty
+              ? result.notes
+              : MeStrings.updateNotesFallback,
         ),
       ),
     );
@@ -208,8 +210,9 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
 
   Future<void> _openDownload(UpdateCheckResult? result) async {
     if (result == null || result.url.isEmpty) return;
-    final outcome =
-        await ref.read(updateControllerProvider.notifier).openUrl(result.url);
+    final outcome = await ref
+        .read(updateControllerProvider.notifier)
+        .openUrl(result.url);
     if (!mounted) return;
     if (outcome.isError) _show(outcome.message);
   }
@@ -231,9 +234,9 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
   }
 
   static String _policyLabel(AutoUpdateCheckEnum policy) => switch (policy) {
-        AutoUpdateCheckEnum.off => MeStrings.updatePolicyOff,
-        AutoUpdateCheckEnum.onOpen => MeStrings.updatePolicyOnOpen,
-        AutoUpdateCheckEnum.daily => MeStrings.updatePolicyDaily,
-        AutoUpdateCheckEnum.weekly => MeStrings.updatePolicyWeekly,
-      };
+    AutoUpdateCheckEnum.off => MeStrings.updatePolicyOff,
+    AutoUpdateCheckEnum.onOpen => MeStrings.updatePolicyOnOpen,
+    AutoUpdateCheckEnum.daily => MeStrings.updatePolicyDaily,
+    AutoUpdateCheckEnum.weekly => MeStrings.updatePolicyWeekly,
+  };
 }

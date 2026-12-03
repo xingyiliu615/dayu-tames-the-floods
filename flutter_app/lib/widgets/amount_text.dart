@@ -1,4 +1,4 @@
-﻿// 金额/数字：官方 `Text` 静态渲染（F4.5 降级：不再做数字滚动）。
+// 金额/数字：官方 `Text` 静态渲染（F4.5 降级：不再做数字滚动）。
 //
 // 只保留等宽数字（`FontFeature.tabularFigures`，属于字体特性而非动画/尺寸 token）
 // 与「符号小一号」的排版；`animate` 参数为兼容旧调用保留，已无动画。
@@ -31,11 +31,11 @@ class AmountText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base =
-        style ??
-        Theme.of(context).textTheme.headlineSmall ??
-        const TextStyle();
-    final resolved = base
-        .copyWith(color: color, fontFeatures: const [FontFeature.tabularFigures()]);
+        style ?? Theme.of(context).textTheme.headlineSmall ?? const TextStyle();
+    final resolved = base.copyWith(
+      color: color,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
     return Semantics(
       label: semanticLabel ?? '$symbol$amount',

@@ -15,8 +15,8 @@ import 'package:water_widget/l10n/strings_me.dart';
 
 final waterUsageControllerProvider =
     NotifierProvider<WaterUsageController, WaterUsageState>(
-  WaterUsageController.new,
-);
+      WaterUsageController.new,
+    );
 
 enum WaterUsageStatus { loading, error, data }
 
@@ -93,8 +93,9 @@ class WaterUsageController extends Notifier<WaterUsageState> {
 
   Future<void> load() async {
     state = state.copyWith(status: WaterUsageStatus.loading, clearError: true);
-    final result =
-        await ref.read(settingsRepositoryProvider).readWaterUsageSettings();
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .readWaterUsageSettings();
     if (!ref.mounted) return;
     switch (result) {
       case Ok(:final value):
@@ -135,12 +136,13 @@ class WaterUsageController extends Notifier<WaterUsageState> {
   Future<MeActionResult> save() async {
     if (state.saving) return const MeActionResult();
     state = state.copyWith(saving: true, clearSaveError: true);
-    final result =
-        await ref.read(settingsRepositoryProvider).saveWaterUsageSettings(
-              state.amountYuan.trim(),
-              state.volumeMl.trim(),
-              state.visible,
-            );
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .saveWaterUsageSettings(
+          state.amountYuan.trim(),
+          state.volumeMl.trim(),
+          state.visible,
+        );
     if (!ref.mounted) return const MeActionResult();
     switch (result) {
       case Ok():

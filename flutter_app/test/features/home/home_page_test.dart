@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,10 +107,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(account.calls, 1);
 
-      expect(find.byType(RefreshIndicator), findsOneWidget);
+      expect(find.byType(M3ERefreshIndicator), findsOneWidget);
       expect(find.byIcon(Icons.refresh), findsNothing);
 
-      await tester.fling(find.byType(ListView).first, const Offset(0, 320), 1200);
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 320),
+        1200,
+      );
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
@@ -160,7 +164,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(AppStrings.devicesEmptyTitle), findsOneWidget);
-      expect(find.byTooltip(AppStrings.addDevice), findsOneWidget);
+      expect(find.byType(M3EFabMenu), findsOneWidget);
       expect(
         find.widgetWithText(FilledButton, AppStrings.addDevice),
         findsNothing,
@@ -192,10 +196,7 @@ void main() {
       );
       expect(tester.widget<M3EButton>(busyButton).onPressed, isNull);
       expect(
-        find.descendant(
-          of: tile,
-          matching: find.byType(M3ELoadingIndicator),
-        ),
+        find.descendant(of: tile, matching: find.byType(M3ELoadingIndicator)),
         findsOneWidget,
       );
 
@@ -286,7 +287,9 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip(AppStrings.addDevice));
+      await tester.tap(find.byType(M3EFabMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.addDeviceManual));
       await tester.pumpAndSettle();
       expect(find.text(DeviceAddStrings.title), findsWidgets);
     });
@@ -425,7 +428,8 @@ class _CountingAccountRepository extends FakeAccountRepository {
   }
 }
 
-class _HangingStartRepository extends FakeDeviceRepository {  _HangingStartRepository() : super(FakeScenario.data, stateful: true);
+class _HangingStartRepository extends FakeDeviceRepository {
+  _HangingStartRepository() : super(FakeScenario.data, stateful: true);
 
   final Completer<Result<DeviceStartResult>> completer =
       Completer<Result<DeviceStartResult>>();

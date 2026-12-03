@@ -54,21 +54,22 @@ class _AutoTaskPageState extends ConsumerState<AutoTaskPage>
           child: switch (state.status) {
             AutoTaskStatus.loading => _loading(),
             AutoTaskStatus.error => ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  EmptyState(
-                    isError: true,
-                    icon: Icons.cloud_off,
-                    title: MeStrings.autoTaskLoadFailed,
-                    message: state.error?.message ??
-                        MeStrings.autoTaskLoadFailedMessage,
-                    action: FilledButton(
-                      onPressed: controller.load,
-                      child: const Text(AppStrings.retry),
-                    ),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                EmptyState(
+                  isError: true,
+                  icon: Icons.cloud_off,
+                  title: MeStrings.autoTaskLoadFailed,
+                  message:
+                      state.error?.message ??
+                      MeStrings.autoTaskLoadFailedMessage,
+                  action: FilledButton(
+                    onPressed: controller.load,
+                    child: const Text(AppStrings.retry),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
             AutoTaskStatus.data => _content(state, controller),
           },
         ),
@@ -96,7 +97,12 @@ class _AutoTaskPageState extends ConsumerState<AutoTaskPage>
     final scheme = theme.colorScheme;
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(width, AppSpacing.lg, width, AppSpacing.xxxl),
+      padding: EdgeInsets.fromLTRB(
+        width,
+        AppSpacing.lg,
+        width,
+        AppSpacing.xxxl,
+      ),
       children: [
         CommonCard(
           child: Text(
@@ -124,7 +130,9 @@ class _AutoTaskPageState extends ConsumerState<AutoTaskPage>
               trailing: Text(state.timeText),
               showChevron: true,
               enabled: state.enabled && !state.busy,
-              onTap: state.enabled && !state.busy ? () => _pickTime(state) : null,
+              onTap: state.enabled && !state.busy
+                  ? () => _pickTime(state)
+                  : null,
             ),
           ],
         ),
@@ -146,8 +154,7 @@ class _AutoTaskPageState extends ConsumerState<AutoTaskPage>
                   alignment: AlignmentDirectional.centerEnd,
                   child: FilledButton(
                     onPressed: () async {
-                      final result =
-                          await controller.openExactAlarmSettings();
+                      final result = await controller.openExactAlarmSettings();
                       if (!mounted) return;
                       _show(result.message);
                     },

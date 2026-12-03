@@ -14,8 +14,9 @@ import 'package:water_widget/data/result.dart';
 import 'package:water_widget/features/home/home_state.dart';
 import 'package:water_widget/l10n/strings.dart';
 
-final homeControllerProvider =
-    NotifierProvider<HomeController, HomeState>(HomeController.new);
+final homeControllerProvider = NotifierProvider<HomeController, HomeState>(
+  HomeController.new,
+);
 
 class HomeController extends Notifier<HomeState> {
   StreamSubscription<DeviceControlState>? _subscription;
@@ -27,9 +28,9 @@ class HomeController extends Notifier<HomeState> {
   HomeState build() {
     final repository = ref.watch(deviceStateRepositoryProvider);
     _subscription = repository.watch().listen(
-          _onDeviceState,
-          onError: (Object _) {},
-        );
+      _onDeviceState,
+      onError: (Object _) {},
+    );
     ref.onDispose(() {
       _subscription?.cancel();
       _subscription = null;
@@ -110,8 +111,9 @@ class HomeController extends Notifier<HomeState> {
       }
     }
 
-    final devicesResult =
-        await ref.read(deviceRepositoryProvider).syncFavoriteDevices();
+    final devicesResult = await ref
+        .read(deviceRepositoryProvider)
+        .syncFavoriteDevices();
     switch (devicesResult) {
       case Ok(:final value):
         return Ok<HomeData>(
@@ -200,10 +202,10 @@ class HomeController extends Notifier<HomeState> {
 
   Future<HomeActionResult> startDevice(String deviceId) async {
     if (state.isBusy(deviceId)) return const HomeActionResult();
-    state = state.copyWith(
-      pendingStart: {...state.pendingStart, deviceId},
-    );
-    final result = await ref.read(deviceRepositoryProvider).startDevice(deviceId);
+    state = state.copyWith(pendingStart: {...state.pendingStart, deviceId});
+    final result = await ref
+        .read(deviceRepositoryProvider)
+        .startDevice(deviceId);
     if (!ref.mounted) return const HomeActionResult();
     state = state.copyWith(
       pendingStart: _without(state.pendingStart, deviceId),
@@ -222,14 +224,12 @@ class HomeController extends Notifier<HomeState> {
 
   Future<HomeActionResult> stopDevice(String deviceId) async {
     if (state.isBusy(deviceId)) return const HomeActionResult();
-    state = state.copyWith(
-      pendingStop: {...state.pendingStop, deviceId},
-    );
-    final result = await ref.read(deviceRepositoryProvider).stopDevice(deviceId);
+    state = state.copyWith(pendingStop: {...state.pendingStop, deviceId});
+    final result = await ref
+        .read(deviceRepositoryProvider)
+        .stopDevice(deviceId);
     if (!ref.mounted) return const HomeActionResult();
-    state = state.copyWith(
-      pendingStop: _without(state.pendingStop, deviceId),
-    );
+    state = state.copyWith(pendingStop: _without(state.pendingStop, deviceId));
     switch (result) {
       case Ok(:final value):
         if (value.isNotEmpty) {
@@ -267,13 +267,11 @@ class HomeController extends Notifier<HomeState> {
     }
   }
 
-  Future<HomeActionResult> renameDevice(
-    DeviceInfo device,
-    String alias,
-  ) async {
+  Future<HomeActionResult> renameDevice(DeviceInfo device, String alias) async {
     final trimmed = alias.trim();
-    final result =
-        await ref.read(deviceRepositoryProvider).editDeviceAlias(device.id, trimmed);
+    final result = await ref
+        .read(deviceRepositoryProvider)
+        .editDeviceAlias(device.id, trimmed);
     if (!ref.mounted) return const HomeActionResult();
     switch (result) {
       case Ok():
@@ -309,7 +307,9 @@ class HomeController extends Notifier<HomeState> {
     final previousDefault = state.devices
         .where((item) => item.isControlCenterDevice)
         .firstOrNull;
-    final result = await ref.read(deviceRepositoryProvider).removeDevice(device.id);
+    final result = await ref
+        .read(deviceRepositoryProvider)
+        .removeDevice(device.id);
     if (!ref.mounted) return const HomeActionResult();
     switch (result) {
       case Ok(:final value):

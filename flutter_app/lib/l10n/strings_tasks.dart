@@ -45,8 +45,7 @@ abstract final class TasksStrings {
   static const String overallGroup = '整体运行';
   static String groupCount(int count) => '$count 条记录 · 最新在前';
   static const String recordsEmptyTitle = '还没有运行记录';
-  static const String recordsEmptyMessage =
-      '运行一次任务后，这里会按账号显示结果与已核验的积分变化。';
+  static const String recordsEmptyMessage = '运行一次任务后，这里会按账号显示结果与已核验的积分变化。';
   static String expandRecords(int count) => '展开全部 $count 条记录';
   static const String collapseRecords = '收起记录';
   static const String recordFailure = '失败';
@@ -78,8 +77,7 @@ abstract final class TasksStrings {
       '2. 无法获取积分：任务可能失败、奖励不到账，或长期无法继续获取积分；提示成功不代表实际到账。';
   static const String riskItemAccount =
       '3. 账号风控：账号可能被限制登录、限制功能或冻结，具体处理以官方平台为准。';
-  static const String riskOutro =
-      '请谨慎使用重要账号，优先通过官方渠道完成任务；出现异常时立即停止任务，并联系官方核实。';
+  static const String riskOutro = '请谨慎使用重要账号，优先通过官方渠道完成任务；出现异常时立即停止任务，并联系官方核实。';
   static const String riskDisclaimerTitle = '免责声明';
   static const String riskDisclaimer =
       '本应用为非官方第三方工具，与官方平台无关联。任务是否成功、积分是否发放及账号处理结果均由官方平台决定。开发者不保证收益、积分到账或账号不受限制，也不承诺恢复积分或解除风控。请自行评估风险并自愿使用，因使用本功能产生的相关风险及损失由使用者自行承担；依法不得免除或限制的责任不受此提示影响。';

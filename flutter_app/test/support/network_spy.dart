@@ -80,7 +80,8 @@ class SpyAccountRepository implements AccountRepository {
   Future<Result<DashboardSummary>> dashboardSummary() {
     _spy.record('account.dashboardSummary');
     final override = dashboardOverride;
-    if (override != null) return Future<Result<DashboardSummary>>.value(Ok(override));
+    if (override != null)
+      return Future<Result<DashboardSummary>>.value(Ok(override));
     return _inner.dashboardSummary();
   }
 
@@ -172,20 +173,30 @@ class SpyLoginRepository implements LoginRepository {
   }
 
   @override
-  Future<Result<void>> sendSms(String phone, String graphCode, String captchaKey) {
+  Future<Result<void>> sendSms(
+    String phone,
+    String graphCode,
+    String captchaKey,
+  ) {
     _spy.record('login.sendSms');
     return _inner.sendSms(phone, graphCode, captchaKey);
   }
 
   @override
-  Future<Result<LoginResult>> login(String phone, String smsCode, LoginPlatformEnum platform) {
+  Future<Result<LoginResult>> login(
+    String phone,
+    String smsCode,
+    LoginPlatformEnum platform,
+  ) {
     _spy.record('login.login');
     return _inner.login(phone, smsCode, platform);
   }
 
   @override
-  Future<Result<TokenInspection>> inspectToken(String token, String expectedPhone) =>
-      _inner.inspectToken(token, expectedPhone);
+  Future<Result<TokenInspection>> inspectToken(
+    String token,
+    String expectedPhone,
+  ) => _inner.inspectToken(token, expectedPhone);
 }
 
 class SpyLoginStatusRepository implements LoginStatusRepository {
@@ -232,15 +243,19 @@ class SpySettingsRepository implements SettingsRepository {
       _inner.readWaterUsageSettings();
 
   @override
-  Future<Result<void>> saveWaterUsageSettings(String amountYuan, String volumeMl, bool visible) =>
-      _inner.saveWaterUsageSettings(amountYuan, volumeMl, visible);
+  Future<Result<void>> saveWaterUsageSettings(
+    String amountYuan,
+    String volumeMl,
+    bool visible,
+  ) => _inner.saveWaterUsageSettings(amountYuan, volumeMl, visible);
 
   @override
   Future<Result<AppearanceSettings>> readAppearanceSettings() =>
       _inner.readAppearanceSettings();
 
   @override
-  Future<Result<void>> setThemeMode(AppThemeModeEnum mode) => _inner.setThemeMode(mode);
+  Future<Result<void>> setThemeMode(AppThemeModeEnum mode) =>
+      _inner.setThemeMode(mode);
 
   @override
   Future<Result<void>> setDynamicColor(bool enabled) =>
@@ -259,7 +274,8 @@ class SpySettingsRepository implements SettingsRepository {
       _inner.setAutoTaskTime(hour, minute);
 
   @override
-  Future<Result<void>> openExactAlarmSettings() => _inner.openExactAlarmSettings();
+  Future<Result<void>> openExactAlarmSettings() =>
+      _inner.openExactAlarmSettings();
 
   @override
   Future<Result<void>> openBatteryOptimizationSettings() =>
@@ -355,7 +371,8 @@ class SpyUpdateRepository implements UpdateRepository {
   Future<Result<String>> appVersion() => _inner.appVersion();
 
   @override
-  Future<Result<void>> openExternalUrl(String url) => _inner.openExternalUrl(url);
+  Future<Result<void>> openExternalUrl(String url) =>
+      _inner.openExternalUrl(url);
 
   @override
   Stream<UpdateCheckResult> watchStatus() => _inner.watchStatus();
@@ -374,7 +391,9 @@ class SpyWalletRepository implements WalletRepository {
   }
 
   @override
-  Future<Result<List<RechargeProductInfo>>> loadRechargeProducts(String endpointId) {
+  Future<Result<List<RechargeProductInfo>>> loadRechargeProducts(
+    String endpointId,
+  ) {
     _spy.record('wallet.loadRechargeProducts');
     return _inner.loadRechargeProducts(endpointId);
   }
@@ -392,8 +411,11 @@ class SpyWalletRepository implements WalletRepository {
   }
 
   @override
-  Future<Result<ExchangeQuote>> exchangeQuote(int unitScore, int quantity, int availableScore) =>
-      _inner.exchangeQuote(unitScore, quantity, availableScore);
+  Future<Result<ExchangeQuote>> exchangeQuote(
+    int unitScore,
+    int quantity,
+    int availableScore,
+  ) => _inner.exchangeQuote(unitScore, quantity, availableScore);
 
   @override
   Future<Result<ExchangeResult>> exchangeScore(String endpointId, int score) {
@@ -402,7 +424,11 @@ class SpyWalletRepository implements WalletRepository {
   }
 
   @override
-  Future<Result<AlipayResultData>> startRecharge(String endpointId, String ownerId, String productId) {
+  Future<Result<AlipayResultData>> startRecharge(
+    String endpointId,
+    String ownerId,
+    String productId,
+  ) {
     _spy.record('wallet.startRecharge');
     return _inner.startRecharge(endpointId, ownerId, productId);
   }

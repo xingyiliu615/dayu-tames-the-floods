@@ -71,9 +71,7 @@ void main() {
     });
 
     test('空字符串版本视为没有记录', () async {
-      final consent = ConsentStore(
-        await fresh({"legal.consent_version": ''}),
-      );
+      final consent = ConsentStore(await fresh({"legal.consent_version": ''}));
       expect(consent.read(), isNull);
       expect(consent.needsConsent(), isTrue);
     });
@@ -91,12 +89,18 @@ void main() {
       final consent = ConsentStore(prefs);
       await consent.agree(DateTime(2026, 12, 3));
       // 其它设置原样保留（键名前缀由 shared_preferences 自行处理，这里只看值）。
-      expect(prefs.getString('theme.mode') ?? prefs.getString('flutter.theme.mode'), 'dark');
+      expect(
+        prefs.getString('theme.mode') ?? prefs.getString('flutter.theme.mode'),
+        'dark',
+      );
       // 写入后缓存里能看到完整的两个键（shared_preferences 写入时保留调用方的键名）。
-      expect(prefs.getKeys(), containsAll(<String>[
-        ConsentStore.versionKey,
-        ConsentStore.agreedAtKey,
-      ]));
+      expect(
+        prefs.getKeys(),
+        containsAll(<String>[
+          ConsentStore.versionKey,
+          ConsentStore.agreedAtKey,
+        ]),
+      );
     });
   });
 }

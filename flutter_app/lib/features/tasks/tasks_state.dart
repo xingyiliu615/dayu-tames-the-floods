@@ -87,8 +87,7 @@ class TasksState {
   bool get hasRefreshError => status == TasksStatus.data && error != null;
 
   /// 结果已产生（非运行中且不是初始 NONE）。
-  bool get hasFinished =>
-      !isRunning && result != TaskRunResultEnum.none;
+  bool get hasFinished => !isRunning && result != TaskRunResultEnum.none;
 
   TasksState copyWith({
     TasksStatus? status,

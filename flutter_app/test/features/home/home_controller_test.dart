@@ -147,7 +147,10 @@ void main() {
       await controller.load();
 
       final first = controller.startDevice('dev-1');
-      expect(container.read(homeControllerProvider).isStarting('dev-1'), isTrue);
+      expect(
+        container.read(homeControllerProvider).isStarting('dev-1'),
+        isTrue,
+      );
 
       final second = await controller.startDevice('dev-1');
       expect(second.message, isEmpty);
@@ -162,7 +165,10 @@ void main() {
 
       expect(result.isError, isFalse);
       expect(result.message, AppStrings.deviceStarted);
-      expect(container.read(homeControllerProvider).isStarting('dev-1'), isFalse);
+      expect(
+        container.read(homeControllerProvider).isStarting('dev-1'),
+        isFalse,
+      );
     });
 
     test('启动失败返回原生文案', () async {
@@ -265,11 +271,15 @@ void main() {
       final state = container.read(homeControllerProvider);
       expect(state.devices.any((item) => item.id == 'dev-2'), isTrue);
       expect(
-        state.devices.firstWhere((item) => item.id == 'dev-1').isControlCenterDevice,
+        state.devices
+            .firstWhere((item) => item.id == 'dev-1')
+            .isControlCenterDevice,
         isTrue,
       );
       expect(
-        state.devices.firstWhere((item) => item.id == 'dev-2').isControlCenterDevice,
+        state.devices
+            .firstWhere((item) => item.id == 'dev-2')
+            .isControlCenterDevice,
         isFalse,
       );
     });
@@ -316,11 +326,15 @@ void main() {
 
       expect(result.isError, isFalse);
       expect(
-        state.devices.firstWhere((item) => item.id == 'dev-2').isControlCenterDevice,
+        state.devices
+            .firstWhere((item) => item.id == 'dev-2')
+            .isControlCenterDevice,
         isTrue,
       );
       expect(
-        state.devices.firstWhere((item) => item.id == 'dev-1').isControlCenterDevice,
+        state.devices
+            .firstWhere((item) => item.id == 'dev-1')
+            .isControlCenterDevice,
         isFalse,
       );
     });
@@ -377,7 +391,10 @@ void main() {
       );
       await pumpEventQueue();
       expect(devices.syncCalls, 2);
-      expect(container.read(homeControllerProvider).isRunning('dev-1'), isFalse);
+      expect(
+        container.read(homeControllerProvider).isRunning('dev-1'),
+        isFalse,
+      );
     });
   });
 }
@@ -403,19 +420,19 @@ ProviderContainer _container({
 }
 
 DashboardSummary _loggedOutDashboard() => DashboardSummary(
-      accountTitle: '未登录',
-      accountSubtitle: '完成用水登录后即可使用设备',
-      scoreTitle: '--',
-      scoreSubtitle: '登录后查看积分与钱包',
-      hasAccount: false,
-      hasAppToken: false,
-      hasDevices: false,
-      accountCount: 0,
-      devices: const [],
-      usage: fakeUsageSummary(),
-      appLoginStatusText: '未完成',
-      alipayLoginStatusText: '未完成',
-    );
+  accountTitle: '未登录',
+  accountSubtitle: '完成用水登录后即可使用设备',
+  scoreTitle: '--',
+  scoreSubtitle: '登录后查看积分与钱包',
+  hasAccount: false,
+  hasAppToken: false,
+  hasDevices: false,
+  accountCount: 0,
+  devices: const [],
+  usage: fakeUsageSummary(),
+  appLoginStatusText: '未完成',
+  alipayLoginStatusText: '未完成',
+);
 
 class _AuthExpiredDeviceRepository extends FakeDeviceRepository {
   _AuthExpiredDeviceRepository() : super(FakeScenario.data, stateful: true);
@@ -442,8 +459,7 @@ class _HangingStartRepository extends FakeDeviceRepository {
 }
 
 class _CountingDeviceRepository extends FakeDeviceRepository {
-  _CountingDeviceRepository()
-      : super(FakeScenario.data, stateful: true);
+  _CountingDeviceRepository() : super(FakeScenario.data, stateful: true);
 
   int syncCalls = 0;
 
@@ -474,14 +490,14 @@ class _ScriptedAccountRepository implements AccountRepository {
 
   @override
   Future<Result<DashboardSummary>> dashboardSummary() async {
-    final index =
-        _index < _results.length - 1 ? _index : _results.length - 1;
+    final index = _index < _results.length - 1 ? _index : _results.length - 1;
     _index++;
     return _results[index];
   }
 
   @override
-  Future<Result<List<AccountSummary>>> listAccounts() async => Ok(fakeAccounts());
+  Future<Result<List<AccountSummary>>> listAccounts() async =>
+      Ok(fakeAccounts());
 
   @override
   Future<Result<void>> setCurrentAccount(String accountId) async =>

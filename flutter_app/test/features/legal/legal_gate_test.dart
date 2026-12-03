@@ -1,4 +1,4 @@
-﻿// 启动门禁的 widget 测试：首次启动、已同意、版本升级后重新弹出、跳过登录、不同意退出，
+// 启动门禁的 widget 测试：首次启动、已同意、版本升级后重新弹出、跳过登录、不同意退出，
 // 并用 Fake repository + NetworkSpy 断言「同意前网络调用为零」。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,7 +104,9 @@ void main() {
 
   testWidgets('使用须知可滚动到结尾，完整条款页显示版本', (tester) async {
     await seedConsent();
-    await tester.pumpWidget(_app(await prefs(), NetworkSpy(), _RecordingExit()));
+    await tester.pumpWidget(
+      _app(await prefs(), NetworkSpy(), _RecordingExit()),
+    );
     await tester.pump();
 
     await tester.dragUntilVisible(
@@ -116,8 +118,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // 阅读页标题带版本号，正文来自 assets/legal/privacy.md。
-    expect(find.text(LegalStrings.docTitle(LegalStrings.privacyTitle, kLegalVersion)),
-        findsWidgets);
+    expect(
+      find.text(
+        LegalStrings.docTitle(LegalStrings.privacyTitle, kLegalVersion),
+      ),
+      findsWidgets,
+    );
     expect(find.textContaining('本应用在本机保存哪些数据'), findsOneWidget);
   });
 
@@ -269,7 +275,9 @@ void main() {
     await seedConsent();
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(_app(await prefs(), NetworkSpy(), _RecordingExit()));
+    await tester.pumpWidget(
+      _app(await prefs(), NetworkSpy(), _RecordingExit()),
+    );
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text(LegalStrings.agree), findsOneWidget);
@@ -285,10 +293,12 @@ void main() {
     final prefsInstance = await prefs();
     // 通过主题控制器切到深色（与用户在外观页的操作一致）：使用须知不另设主题，
     // 应随应用主题一起变化。
-    ThemeStore(prefsInstance).write(
-      ThemeStore(prefsInstance).read().copyWith(mode: AppThemeMode.dark),
+    ThemeStore(
+      prefsInstance,
+    ).write(ThemeStore(prefsInstance).read().copyWith(mode: AppThemeMode.dark));
+    await tester.pumpWidget(
+      _app(prefsInstance, NetworkSpy(), _RecordingExit()),
     );
-    await tester.pumpWidget(_app(prefsInstance, NetworkSpy(), _RecordingExit()));
     await tester.pump();
 
     final titleContext = tester.element(
@@ -312,10 +322,7 @@ Widget _app(
       appExitProvider.overrideWithValue(exit),
       nativeEntrySourceProvider.overrideWithValue(FakeNativeEntrySource()),
       loginRepositoryProvider.overrideWithValue(
-        SpyLoginRepository(
-          FakeLoginRepository(scenario),
-          spy,
-        ),
+        SpyLoginRepository(FakeLoginRepository(scenario), spy),
       ),
       accountRepositoryProvider.overrideWithValue(
         SpyAccountRepository(
@@ -327,8 +334,9 @@ Widget _app(
       deviceRepositoryProvider.overrideWithValue(
         SpyDeviceRepository(FakeDeviceRepository(scenario), spy),
       ),
-      deviceStateRepositoryProvider
-          .overrideWithValue(FakeDeviceStateRepository()),
+      deviceStateRepositoryProvider.overrideWithValue(
+        FakeDeviceStateRepository(),
+      ),
       loginStatusRepositoryProvider.overrideWithValue(
         SpyLoginStatusRepository(FakeLoginStatusRepository()),
       ),

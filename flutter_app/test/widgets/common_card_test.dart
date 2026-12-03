@@ -8,9 +8,9 @@ import 'package:water_widget/theme/app_theme.dart';
 import 'package:water_widget/widgets/common_card.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
-      theme: AppTheme.light(),
-      home: Scaffold(body: Center(child: child)),
-    );
+  theme: AppTheme.light(),
+  home: Scaffold(body: Center(child: child)),
+);
 
 void main() {
   testWidgets('CommonCard 选中态写入语义并绘制勾选标记', (tester) async {
@@ -27,7 +27,9 @@ void main() {
       ),
     );
 
-    final data = tester.getSemantics(find.byType(CommonCard)).getSemanticsData();
+    final data = tester
+        .getSemantics(find.byType(CommonCard))
+        .getSemanticsData();
     expect(data.flagsCollection.isSelected, Tristate.isTrue);
     expect(data.flagsCollection.isButton, isTrue);
     expect(data.hasAction(SemanticsAction.tap), isTrue);
@@ -42,15 +44,12 @@ void main() {
   testWidgets('CommonCard 未选中时无选中标志', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
-      _wrap(
-        const CommonCard(
-          semanticLabel: '普通卡片',
-          child: Text('内容'),
-        ),
-      ),
+      _wrap(const CommonCard(semanticLabel: '普通卡片', child: Text('内容'))),
     );
 
-    final data = tester.getSemantics(find.byType(CommonCard)).getSemanticsData();
+    final data = tester
+        .getSemantics(find.byType(CommonCard))
+        .getSemanticsData();
     expect(data.flagsCollection.isSelected, isNot(Tristate.isTrue));
     expect(data.flagsCollection.isButton, isFalse);
     expect(find.byIcon(Icons.check), findsNothing);
@@ -61,10 +60,7 @@ void main() {
     var longPresses = 0;
     await tester.pumpWidget(
       _wrap(
-        CommonCard(
-          onLongPress: () => longPresses++,
-          child: const Text('长按'),
-        ),
+        CommonCard(onLongPress: () => longPresses++, child: const Text('长按')),
       ),
     );
     await tester.longPress(find.byType(CommonCard));

@@ -88,9 +88,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('login-sms-code')), '123456');
     await tester.pump();
-    await tester.tap(
-      find.widgetWithText(FilledButton, LoginStrings.action),
-    );
+    await tester.tap(find.widgetWithText(FilledButton, LoginStrings.action));
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginForm), findsNothing);
@@ -127,7 +125,8 @@ void _setPhoneSize(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _fillSmsReady(WidgetTester tester) async {  await tester.enterText(find.byKey(const Key('login-phone')), '13800138000');
+Future<void> _fillSmsReady(WidgetTester tester) async {
+  await tester.enterText(find.byKey(const Key('login-phone')), '13800138000');
   await tester.pump();
   await tester.tap(find.byTooltip(LoginStrings.captchaRefresh));
   await tester.pumpAndSettle();
@@ -140,10 +139,7 @@ ButtonStyleButton _loginButton(WidgetTester tester) {
   return tester.widget<FilledButton>(find.byType(FilledButton));
 }
 
-Widget _app({
-  String maskedPhone = '',
-  LoginRepository? repository,
-}) {
+Widget _app({String maskedPhone = '', LoginRepository? repository}) {
   return ProviderScope(
     overrides: [
       loginRepositoryProvider.overrideWithValue(

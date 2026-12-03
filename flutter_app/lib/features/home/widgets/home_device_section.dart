@@ -1,4 +1,5 @@
-// 首页设备分区：标题 + 唯一添加入口 + 列表 / 空态 / 非致命提示。
+// 首页设备分区：标题 + 唯一添加入口（官方 FAB menu）+ 列表 / 空态 / 非致命提示。
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -14,6 +15,7 @@ class HomeDeviceSection extends StatelessWidget {
     super.key,
     required this.state,
     required this.onAddDevice,
+    required this.onScanDevice,
     required this.onStart,
     required this.onStop,
     required this.onSetDefault,
@@ -24,7 +26,12 @@ class HomeDeviceSection extends StatelessWidget {
   });
 
   final HomeState state;
+
+  /// 手动输入（FAB menu「手动输入」）。
   final VoidCallback onAddDevice;
+
+  /// 扫码添加（FAB menu「扫码添加」）。
+  final VoidCallback onScanDevice;
   final void Function(DeviceInfo device) onStart;
   final void Function(DeviceInfo device) onStop;
   final void Function(DeviceInfo device) onSetDefault;
@@ -49,10 +56,19 @@ class HomeDeviceSection extends StatelessWidget {
             width,
             AppSpacing.sm,
           ),
-          trailing: IconButton(
-            tooltip: AppStrings.addDevice,
-            icon: const Icon(Icons.add),
-            onPressed: onAddDevice,
+          trailing: M3EFabMenu(
+            items: [
+              M3EFabMenuItem(
+                icon: const Icon(Icons.qr_code_scanner),
+                label: AppStrings.addDeviceScan,
+                onPressed: onScanDevice,
+              ),
+              M3EFabMenuItem(
+                icon: const Icon(Icons.keyboard_alt_outlined),
+                label: AppStrings.addDeviceManual,
+                onPressed: onAddDevice,
+              ),
+            ],
           ),
         ),
         Padding(

@@ -1,4 +1,4 @@
-﻿// 登录表单：手机号、图形验证码图片与刷新、短信验证码、登录按钮。
+// 登录表单：手机号、图形验证码图片与刷新、短信验证码、登录按钮。
 //
 // 键盘类型、粘贴与焦点顺序按移动端输入习惯处理；手机号/验证码只存在于本页状态，不写日志。
 import 'package:flutter/services.dart';
@@ -97,7 +97,9 @@ class LoginForm extends StatelessWidget {
             decoration: InputDecoration(
               labelText: LoginStrings.graphCodeLabel,
               hintText: LoginStrings.graphCodeHint,
-              helperText: state.captchaLoaded ? LoginStrings.graphCodeHint : null,
+              helperText: state.captchaLoaded
+                  ? LoginStrings.graphCodeHint
+                  : null,
             ),
             onChanged: onGraphChanged,
             onSubmitted: (_) =>

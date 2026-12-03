@@ -33,15 +33,15 @@ AccountLoginState accountLoginState(AccountSummary account) {
 }
 
 String accountLoginLabel(AccountLoginState state) => switch (state) {
-      AccountLoginState.valid => MeStrings.accountLoginValid,
-      AccountLoginState.expired => MeStrings.accountLoginExpired,
-      AccountLoginState.notLoggedIn => MeStrings.accountLoginNone,
-      AccountLoginState.unchecked => MeStrings.accountLoginUnchecked,
-    };
+  AccountLoginState.valid => MeStrings.accountLoginValid,
+  AccountLoginState.expired => MeStrings.accountLoginExpired,
+  AccountLoginState.notLoggedIn => MeStrings.accountLoginNone,
+  AccountLoginState.unchecked => MeStrings.accountLoginUnchecked,
+};
 
 StatusTone accountLoginTone(AccountLoginState state) => switch (state) {
-      AccountLoginState.valid => StatusTone.success,
-      AccountLoginState.expired => StatusTone.warning,
-      AccountLoginState.notLoggedIn => StatusTone.neutral,
-      AccountLoginState.unchecked => StatusTone.primary,
-    };
+  AccountLoginState.valid => StatusTone.success,
+  AccountLoginState.expired => StatusTone.warning,
+  AccountLoginState.notLoggedIn => StatusTone.neutral,
+  AccountLoginState.unchecked => StatusTone.primary,
+};

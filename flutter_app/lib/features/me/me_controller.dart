@@ -14,8 +14,9 @@ import 'package:water_widget/data/result.dart';
 import 'package:water_widget/features/me/me_state.dart';
 import 'package:water_widget/l10n/strings_me.dart';
 
-final meControllerProvider =
-    NotifierProvider<MeController, MeState>(MeController.new);
+final meControllerProvider = NotifierProvider<MeController, MeState>(
+  MeController.new,
+);
 
 class MeController extends Notifier<MeState> {
   StreamSubscription<List<AccountLoginStatus>>? _statusSubscription;
@@ -29,9 +30,9 @@ class MeController extends Notifier<MeState> {
   MeState build() {
     final repository = ref.watch(loginStatusRepositoryProvider);
     _statusSubscription = repository.watch().listen(
-          (_) => _onStatusesChanged(),
-          onError: (Object _) {},
-        );
+      (_) => _onStatusesChanged(),
+      onError: (Object _) {},
+    );
     ref.onDispose(() {
       _statusSubscription?.cancel();
       _statusSubscription = null;
@@ -63,8 +64,9 @@ class MeController extends Notifier<MeState> {
   }
 
   Future<void> reloadWaterUsage() async {
-    final result =
-        await ref.read(settingsRepositoryProvider).readWaterUsageSettings();
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .readWaterUsageSettings();
     if (!ref.mounted) return;
     final value = result.valueOrNull;
     if (value != null) state = state.copyWith(waterUsage: value);
@@ -72,8 +74,9 @@ class MeController extends Notifier<MeState> {
 
   /// 从「自动任务」页返回后刷新设置分组摘要。
   Future<void> reloadAutoTask() async {
-    final result =
-        await ref.read(settingsRepositoryProvider).readAutoTaskSettings();
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .readAutoTaskSettings();
     if (!ref.mounted) return;
     final value = result.valueOrNull;
     if (value != null) state = state.copyWith(autoTask: value);
@@ -83,10 +86,7 @@ class MeController extends Notifier<MeState> {
     if (state.busyAccountId != null || account.isCurrent) {
       return const MeActionResult();
     }
-    state = state.copyWith(
-      busyAccountId: account.accountId,
-      clearError: true,
-    );
+    state = state.copyWith(busyAccountId: account.accountId, clearError: true);
     final result = await ref
         .read(accountRepositoryProvider)
         .setCurrentAccount(account.accountId);
@@ -107,10 +107,7 @@ class MeController extends Notifier<MeState> {
 
   Future<MeActionResult> deleteAccount(AccountSummary account) async {
     if (state.busyAccountId != null) return const MeActionResult();
-    state = state.copyWith(
-      busyAccountId: account.accountId,
-      clearError: true,
-    );
+    state = state.copyWith(busyAccountId: account.accountId, clearError: true);
     final result = await ref
         .read(accountRepositoryProvider)
         .deleteAccount(account.accountId);
@@ -178,8 +175,10 @@ class MeController extends Notifier<MeState> {
       if (!force) return running;
       await running;
     }
-    final future = _execute(initial: initial, checkStatuses: checkStatuses)
-        .whenComplete(() => _inFlight = null);
+    final future = _execute(
+      initial: initial,
+      checkStatuses: checkStatuses,
+    ).whenComplete(() => _inFlight = null);
     _inFlight = future;
     return future;
   }
@@ -202,17 +201,20 @@ class MeController extends Notifier<MeState> {
   }
 
   Future<Result<_MeData>> _fetch() async {
-    final accountsResult =
-        await ref.read(accountRepositoryProvider).listAccounts();
+    final accountsResult = await ref
+        .read(accountRepositoryProvider)
+        .listAccounts();
     if (accountsResult case Err(:final error)) {
       return Err<_MeData>(error);
     }
     final accounts = (accountsResult as Ok<List<AccountSummary>>).value;
     // 水量/自动任务设置只影响设置分组摘要，读取失败不阻断账号列表。
-    final waterResult =
-        await ref.read(settingsRepositoryProvider).readWaterUsageSettings();
-    final autoTaskResult =
-        await ref.read(settingsRepositoryProvider).readAutoTaskSettings();
+    final waterResult = await ref
+        .read(settingsRepositoryProvider)
+        .readWaterUsageSettings();
+    final autoTaskResult = await ref
+        .read(settingsRepositoryProvider)
+        .readAutoTaskSettings();
     return Ok<_MeData>(
       _MeData(
         accounts: accounts,

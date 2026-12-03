@@ -21,13 +21,21 @@ class AppearancePage extends ConsumerWidget {
       appBar: AppBar(title: const Text(MeStrings.appearanceTitle)),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSpacing.contentMaxWidth),
+          constraints: const BoxConstraints(
+            maxWidth: AppSpacing.contentMaxWidth,
+          ),
           child: DynamicColorBuilder(
             builder: (lightDynamic, darkDynamic) {
-              final dynamicAvailable = lightDynamic != null || darkDynamic != null;
+              final dynamicAvailable =
+                  lightDynamic != null || darkDynamic != null;
               final width = AppSpacing.widthOf(context);
               return ListView(
-                padding: EdgeInsets.fromLTRB(width, AppSpacing.lg, width, AppSpacing.xxxl),
+                padding: EdgeInsets.fromLTRB(
+                  width,
+                  AppSpacing.lg,
+                  width,
+                  AppSpacing.xxxl,
+                ),
                 children: [
                   ListItemGroup(
                     semanticLabel: MeStrings.appearanceSeedColor,
@@ -45,8 +53,9 @@ class AppearancePage extends ConsumerWidget {
                             ? MeStrings.appearanceDynamicColorSubtitle
                             : MeStrings.appearanceDynamicUnsupported,
                         value: dynamicAvailable && settings.dynamicColor,
-                        onChanged:
-                            dynamicAvailable ? controller.setDynamicColor : null,
+                        onChanged: dynamicAvailable
+                            ? controller.setDynamicColor
+                            : null,
                       ),
                     ],
                   ),
@@ -63,7 +72,8 @@ class AppearancePage extends ConsumerWidget {
                       ..._modeItems(context, controller, settings),
                       SwitchListItem(
                         title: MeStrings.appearanceBlack,
-                        subtitle: '${MeStrings.appearanceBlackSubtitle}；'
+                        subtitle:
+                            '${MeStrings.appearanceBlackSubtitle}；'
                             '${MeStrings.appearanceBlackDisabled}',
                         value: settings.mode == AppThemeMode.black,
                         onChanged: (enabled) => controller.setMode(
@@ -121,14 +131,16 @@ class AppearancePage extends ConsumerWidget {
       return MeStrings.appearanceDynamicActive;
     }
     final index = AppColors.seeds.indexOf(settings.seedColor);
-    return MeStrings.seedColorName(index < 0 ? AppColors.seeds.length - 1 : index);
+    return MeStrings.seedColorName(
+      index < 0 ? AppColors.seeds.length - 1 : index,
+    );
   }
 
   static String _modeLabel(AppThemeMode mode) => switch (mode) {
-        AppThemeMode.system => MeStrings.appearanceSystem,
-        AppThemeMode.light => MeStrings.appearanceLight,
-        AppThemeMode.dark || AppThemeMode.black => MeStrings.appearanceDark,
-      };
+    AppThemeMode.system => MeStrings.appearanceSystem,
+    AppThemeMode.light => MeStrings.appearanceLight,
+    AppThemeMode.dark || AppThemeMode.black => MeStrings.appearanceDark,
+  };
 
   Future<void> _pickSeedColor(BuildContext context, WidgetRef ref) {
     return CommonBottomSheet.show<void>(
@@ -175,9 +187,7 @@ class _SeedDot extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
     );
   }
@@ -201,15 +211,13 @@ class _SeedOption extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final checkColor =
         ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-            ? Colors.white
-            : Colors.black;
+        ? Colors.white
+        : Colors.black;
     return Semantics(
       container: true,
       button: true,
       selected: selected,
-      label: selected
-          ? '$name，${MeStrings.appearanceSeedSelected}'
-          : name,
+      label: selected ? '$name，${MeStrings.appearanceSeedSelected}' : name,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
@@ -236,9 +244,8 @@ class _SeedOption extends StatelessWidget {
               Text(
                 name,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
           ),

@@ -56,19 +56,23 @@ class CommonCard extends StatelessWidget {
         excludeFromSemantics: true,
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: minHeight),
-      child: Stack(
-        children: [
-          Padding(padding: padding, child: child),
-          if (selected && showSelectedMark)
-            PositionedDirectional(
-              top: AppSpacing.md,
-              end: AppSpacing.md,
-              child: ExcludeSemantics(
-                child: Icon(Icons.check, size: AppSizes.iconLg, color: scheme.primary),
-              ),
-            ),
-        ],
-      ),
+          child: Stack(
+            children: [
+              Padding(padding: padding, child: child),
+              if (selected && showSelectedMark)
+                PositionedDirectional(
+                  top: AppSpacing.md,
+                  end: AppSpacing.md,
+                  child: ExcludeSemantics(
+                    child: Icon(
+                      Icons.check,
+                      size: AppSizes.iconLg,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

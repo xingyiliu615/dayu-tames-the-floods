@@ -85,5 +85,5 @@ final legalTextLoaderProvider = Provider<LegalTextLoader>(
 
 final legalDocumentProvider =
     FutureProvider.family<LegalDocumentText, LegalDocument>(
-  (ref, document) => ref.watch(legalTextLoaderProvider).load(document),
-);
+      (ref, document) => ref.watch(legalTextLoaderProvider).load(document),
+    );

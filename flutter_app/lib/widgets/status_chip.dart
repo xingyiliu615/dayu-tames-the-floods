@@ -30,9 +30,18 @@ class StatusChip extends StatelessWidget {
         scheme.surfaceContainerHighest,
         scheme.onSurfaceVariant,
       ),
-      StatusTone.primary => (scheme.primaryContainer, scheme.onPrimaryContainer),
-      StatusTone.success => (status.successContainer, status.onSuccessContainer),
-      StatusTone.warning => (status.warningContainer, status.onWarningContainer),
+      StatusTone.primary => (
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+      ),
+      StatusTone.success => (
+        status.successContainer,
+        status.onSuccessContainer,
+      ),
+      StatusTone.warning => (
+        status.warningContainer,
+        status.onWarningContainer,
+      ),
       StatusTone.error => (scheme.errorContainer, scheme.onErrorContainer),
     };
     final effectiveIcon = icon ?? _defaultIcon(tone);
@@ -45,9 +54,8 @@ class StatusChip extends StatelessWidget {
           label: Text(label),
           avatar: effectiveIcon == null ? null : Icon(effectiveIcon),
           backgroundColor: background,
-          labelStyle: Theme.of(
-            context,
-          ).textTheme.labelMedium?.copyWith(color: foreground),
+          labelStyle: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: foreground),
           side: BorderSide.none,
           visualDensity: VisualDensity.compact,
         ),

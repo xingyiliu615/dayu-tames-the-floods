@@ -12,7 +12,10 @@ class CommonBottomSheet extends StatelessWidget {
     super.key,
     required this.title,
     required this.child,
-    this.snapSizes = const [AppSizes.sheetDefaultInitial, AppSizes.sheetDefaultMax],
+    this.snapSizes = const [
+      AppSizes.sheetDefaultInitial,
+      AppSizes.sheetDefaultMax,
+    ],
     this.initialSize,
   });
 
@@ -70,7 +73,9 @@ class CommonBottomSheet extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
+                  Expanded(
+                    child: Text(title, style: theme.textTheme.titleLarge),
+                  ),
                   IconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
                     tooltip: AppStrings.close,

@@ -111,10 +111,7 @@ void main() {
 Widget _app(SettingsRepository repository) {
   return ProviderScope(
     overrides: [settingsRepositoryProvider.overrideWithValue(repository)],
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      home: const AutoTaskPage(),
-    ),
+    child: MaterialApp(theme: AppTheme.light(), home: const AutoTaskPage()),
   );
 }
 
@@ -126,15 +123,16 @@ void _setPhoneSize(WidgetTester tester) {
 
 class _PageSettingsRepository extends FakeSettingsRepository {
   _PageSettingsRepository({AutoTaskSettingsData? data})
-      : data = data ??
-            AutoTaskSettingsData(
-              enabled: true,
-              hour: 8,
-              minute: 30,
-              canScheduleExactAlarms: true,
-              ignoringBatteryOptimizations: false,
-            ),
-        super(FakeScenario.data);
+    : data =
+          data ??
+          AutoTaskSettingsData(
+            enabled: true,
+            hour: 8,
+            minute: 30,
+            canScheduleExactAlarms: true,
+            ignoringBatteryOptimizations: false,
+          ),
+      super(FakeScenario.data);
 
   AutoTaskSettingsData data;
   bool failRead = false;

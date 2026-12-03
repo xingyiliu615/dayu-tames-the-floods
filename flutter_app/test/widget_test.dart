@@ -1,4 +1,4 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,22 +41,28 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           nativeEntrySourceProvider.overrideWithValue(FakeNativeEntrySource()),
-          accountRepositoryProvider
-              .overrideWithValue(FakeAccountRepository(FakeScenario.data)),
-          deviceRepositoryProvider
-              .overrideWithValue(FakeDeviceRepository(FakeScenario.data)),
-          deviceStateRepositoryProvider
-              .overrideWithValue(FakeDeviceStateRepository()),
-          settingsRepositoryProvider
-              .overrideWithValue(FakeSettingsRepository(FakeScenario.data)),
-          loginStatusRepositoryProvider
-              .overrideWithValue(FakeLoginStatusRepository()),
-          taskRepositoryProvider
-              .overrideWithValue(FakeTaskRepository(FakeScenario.data)),
-          taskRunRepositoryProvider
-              .overrideWithValue(FakeTaskRunRepository()),
-          updateRepositoryProvider
-              .overrideWithValue(FakeUpdateRepository(FakeScenario.data)),
+          accountRepositoryProvider.overrideWithValue(
+            FakeAccountRepository(FakeScenario.data),
+          ),
+          deviceRepositoryProvider.overrideWithValue(
+            FakeDeviceRepository(FakeScenario.data),
+          ),
+          deviceStateRepositoryProvider.overrideWithValue(
+            FakeDeviceStateRepository(),
+          ),
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(FakeScenario.data),
+          ),
+          loginStatusRepositoryProvider.overrideWithValue(
+            FakeLoginStatusRepository(),
+          ),
+          taskRepositoryProvider.overrideWithValue(
+            FakeTaskRepository(FakeScenario.data),
+          ),
+          taskRunRepositoryProvider.overrideWithValue(FakeTaskRunRepository()),
+          updateRepositoryProvider.overrideWithValue(
+            FakeUpdateRepository(FakeScenario.data),
+          ),
         ],
         child: const WaterWidgetApp(),
       ),

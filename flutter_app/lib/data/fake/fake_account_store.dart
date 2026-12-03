@@ -44,8 +44,9 @@ class FakeAccountStore {
         _accounts[index] = _copy(
           _accounts[index],
           isCurrent: index == existing,
-          appLoginStatus:
-              index == existing ? '有效' : _accounts[index].appLoginStatus,
+          appLoginStatus: index == existing
+              ? '有效'
+              : _accounts[index].appLoginStatus,
           hasAppToken: index == existing || _accounts[index].hasAppToken,
         );
       }

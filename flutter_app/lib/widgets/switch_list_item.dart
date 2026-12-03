@@ -35,10 +35,7 @@ class SwitchListItem extends StatelessWidget {
         toggled: value,
         enabled: enabled,
         child: ExcludeSemantics(
-          child: Switch(
-            value: value,
-            onChanged: onChanged,
-          ),
+          child: Switch(value: value, onChanged: onChanged),
         ),
       ),
     );

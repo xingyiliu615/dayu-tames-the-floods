@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -156,15 +156,18 @@ Widget _app({NativeEntrySource? nativeEntries}) {
       nativeEntrySourceProvider.overrideWithValue(
         nativeEntries ?? FakeNativeEntrySource(),
       ),
-      accountRepositoryProvider
-          .overrideWithValue(FakeAccountRepository(FakeScenario.data)),
+      accountRepositoryProvider.overrideWithValue(
+        FakeAccountRepository(FakeScenario.data),
+      ),
       deviceRepositoryProvider.overrideWithValue(
         FakeDeviceRepository(FakeScenario.data, stateful: true),
       ),
-      deviceStateRepositoryProvider
-          .overrideWithValue(FakeDeviceStateRepository()),
-      settingsRepositoryProvider
-          .overrideWithValue(FakeSettingsRepository(FakeScenario.data)),
+      deviceStateRepositoryProvider.overrideWithValue(
+        FakeDeviceStateRepository(),
+      ),
+      settingsRepositoryProvider.overrideWithValue(
+        FakeSettingsRepository(FakeScenario.data),
+      ),
       loginStatusRepositoryProvider.overrideWithValue(
         FakeLoginStatusRepository(),
       ),
@@ -172,13 +175,11 @@ Widget _app({NativeEntrySource? nativeEntries}) {
         FakeTaskRepository(FakeScenario.data),
       ),
       taskRunRepositoryProvider.overrideWithValue(FakeTaskRunRepository()),
-      updateRepositoryProvider
-          .overrideWithValue(FakeUpdateRepository(FakeScenario.data)),
+      updateRepositoryProvider.overrideWithValue(
+        FakeUpdateRepository(FakeScenario.data),
+      ),
     ],
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      home: const AppShell(),
-    ),
+    child: MaterialApp(theme: AppTheme.light(), home: const AppShell()),
   );
 }
 

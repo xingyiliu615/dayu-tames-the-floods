@@ -85,8 +85,9 @@ class AutoTaskController extends Notifier<AutoTaskState> {
 
   Future<void> load() async {
     state = state.copyWith(status: AutoTaskStatus.loading, clearError: true);
-    final result =
-        await ref.read(settingsRepositoryProvider).readAutoTaskSettings();
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .readAutoTaskSettings();
     if (!ref.mounted) return;
     switch (result) {
       case Ok(:final value):
@@ -111,8 +112,9 @@ class AutoTaskController extends Notifier<AutoTaskState> {
   /// 从系统设置页返回后重新读取授权状态（对应原 AutoTaskSettings 的 ON_RESUME）。
   Future<void> reloadQuietly() async {
     if (state.status != AutoTaskStatus.data) return;
-    final result =
-        await ref.read(settingsRepositoryProvider).readAutoTaskSettings();
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .readAutoTaskSettings();
     if (!ref.mounted) return;
     if (result case Ok(:final value)) {
       state = state.copyWith(
@@ -128,8 +130,9 @@ class AutoTaskController extends Notifier<AutoTaskState> {
   Future<MeActionResult> setEnabled(bool enabled) async {
     if (state.busy) return const MeActionResult();
     state = state.copyWith(enabled: enabled, busy: true, clearError: true);
-    final result =
-        await ref.read(settingsRepositoryProvider).setAutoTaskEnabled(enabled);
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .setAutoTaskEnabled(enabled);
     if (!ref.mounted) return const MeActionResult();
     switch (result) {
       case Ok():
@@ -151,8 +154,9 @@ class AutoTaskController extends Notifier<AutoTaskState> {
     final previousHour = state.hour;
     final previousMinute = state.minute;
     state = state.copyWith(hour: hour, minute: minute, busy: true);
-    final result =
-        await ref.read(settingsRepositoryProvider).setAutoTaskTime(hour, minute);
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .setAutoTaskTime(hour, minute);
     if (!ref.mounted) return const MeActionResult();
     switch (result) {
       case Ok():
@@ -173,15 +177,16 @@ class AutoTaskController extends Notifier<AutoTaskState> {
   }
 
   Future<MeActionResult> openExactAlarmSettings() async {
-    final result =
-        await ref.read(settingsRepositoryProvider).openExactAlarmSettings();
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .openExactAlarmSettings();
     if (!ref.mounted) return const MeActionResult();
     return switch (result) {
       Ok() => const MeActionResult(),
       Err(:final error) => MeActionResult(
-          message: '${MeStrings.autoTaskOpenSettingsFailed}${error.message}',
-          isError: true,
-        ),
+        message: '${MeStrings.autoTaskOpenSettingsFailed}${error.message}',
+        isError: true,
+      ),
     };
   }
 
@@ -193,9 +198,9 @@ class AutoTaskController extends Notifier<AutoTaskState> {
     return switch (result) {
       Ok() => const MeActionResult(),
       Err(:final error) => MeActionResult(
-          message: '${MeStrings.autoTaskOpenSettingsFailed}${error.message}',
-          isError: true,
-        ),
+        message: '${MeStrings.autoTaskOpenSettingsFailed}${error.message}',
+        isError: true,
+      ),
     };
   }
 }

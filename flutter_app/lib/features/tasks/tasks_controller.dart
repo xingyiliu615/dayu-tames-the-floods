@@ -14,8 +14,9 @@ import 'package:water_widget/data/result.dart';
 import 'package:water_widget/features/tasks/tasks_state.dart';
 import 'package:water_widget/l10n/strings_tasks.dart';
 
-final tasksControllerProvider =
-    NotifierProvider<TasksController, TasksState>(TasksController.new);
+final tasksControllerProvider = NotifierProvider<TasksController, TasksState>(
+  TasksController.new,
+);
 
 class TasksController extends Notifier<TasksState> {
   StreamSubscription<TaskRunSnapshot>? _subscription;
@@ -26,9 +27,9 @@ class TasksController extends Notifier<TasksState> {
   TasksState build() {
     final repository = ref.watch(taskRunRepositoryProvider);
     _subscription = repository.watch().listen(
-          _onSnapshot,
-          onError: (Object _) {},
-        );
+      _onSnapshot,
+      onError: (Object _) {},
+    );
     ref.onDispose(() {
       _subscription?.cancel();
       _subscription = null;
@@ -71,8 +72,9 @@ class TasksController extends Notifier<TasksState> {
     if (initial && !state.hasData) {
       state = state.copyWith(status: TasksStatus.loading, clearError: true);
     }
-    final overviewResult =
-        await ref.read(taskRepositoryProvider).taskOverview();
+    final overviewResult = await ref
+        .read(taskRepositoryProvider)
+        .taskOverview();
     if (!ref.mounted) return;
     final overview = overviewResult.valueOrNull;
     if (overview == null) {
@@ -91,7 +93,9 @@ class TasksController extends Notifier<TasksState> {
     if (!ref.mounted) return;
     final riskConfirmed = riskResult.valueOrNull ?? state.riskConfirmed;
     state = state.copyWith(
-      status: overview.totalAccounts == 0 ? TasksStatus.empty : TasksStatus.data,
+      status: overview.totalAccounts == 0
+          ? TasksStatus.empty
+          : TasksStatus.data,
       overview: overview,
       run: run,
       riskConfirmed: riskConfirmed,
@@ -125,7 +129,8 @@ class TasksController extends Notifier<TasksState> {
       return const TasksActionResult();
     }
     return TasksActionResult(
-      message: '${TasksStrings.confirmFailed}${result.errorOrNull?.message ?? ''}',
+      message:
+          '${TasksStrings.confirmFailed}${result.errorOrNull?.message ?? ''}',
       isError: true,
     );
   }
@@ -204,8 +209,7 @@ class TasksController extends Notifier<TasksState> {
     if (result case Ok(:final value)) {
       state = state.copyWith(
         overview: value,
-        status:
-            value.totalAccounts == 0 ? TasksStatus.empty : TasksStatus.data,
+        status: value.totalAccounts == 0 ? TasksStatus.empty : TasksStatus.data,
       );
     }
   }

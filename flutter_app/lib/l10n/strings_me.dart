@@ -9,8 +9,7 @@ abstract final class MeStrings {
   // F1：全应用只有一种登录（短信登录），不再出现「用水登录 / 积分登录」二分。
   static const String currentAccount = '当前账号';
   static const String currentAccountNoLogin = '未登录';
-  static const String currentAccountNoLoginHint =
-      '添加账号并登录后，即可接水、使用钱包与积分任务。';
+  static const String currentAccountNoLoginHint = '添加账号并登录后，即可接水、使用钱包与积分任务。';
   static const String accountSection = '账号管理';
   static const String accountSectionHint = '切换账号只在这里进行，首页不提供账号切换。';
   static const String accountAdd = '添加账号';
@@ -28,13 +27,11 @@ abstract final class MeStrings {
   static const String accountCopyToken = '复制登录信息';
   static const String accountCopyTitle = '复制敏感登录信息？';
   static const String accountCopyConfirm = '复制';
-  static const String accountCopyMessage =
-      '将通过系统剪贴板复制登录凭据，请勿发送给他人或粘贴到不可信应用。';
+  static const String accountCopyMessage = '将通过系统剪贴板复制登录凭据，请勿发送给他人或粘贴到不可信应用。';
   static const String accountCopied = '已复制敏感凭据';
   static const String accountDelete = '删除账号';
   static const String accountDeleteTitle = '删除账号？';
-  static const String accountDeleteMessage =
-      '将从此手机移除该账号的登录信息与设备记录，不影响官方账号。';
+  static const String accountDeleteMessage = '将从此手机移除该账号的登录信息与设备记录，不影响官方账号。';
   static const String accountDeleted = '账号已删除';
   static const String accountSwitched = '已切换当前账号';
   static const String accountSwitchFailed = '切换账号失败：';
@@ -63,8 +60,7 @@ abstract final class MeStrings {
   static const String appearanceDynamicColorSubtitle = '跟随系统壁纸颜色（Android 12+）';
   static const String appearanceDynamicUnsupported =
       '当前系统不支持动态取色（需要 Android 12 及以上），开关已禁用。';
-  static const String appearanceDynamicActive =
-      '已开启：主题色由系统壁纸决定，种子色暂不生效。';
+  static const String appearanceDynamicActive = '已开启：主题色由系统壁纸决定，种子色暂不生效。';
   static const String appearanceDarkMode = '深色模式';
   static const String appearanceBlack = '纯黑';
   static const String appearanceBlackSubtitle = '深色模式下使用纯黑背景，更省电';
@@ -113,8 +109,7 @@ abstract final class MeStrings {
   static const String autoTaskAllowExactAlarm = '允许定时执行';
   static const String autoTaskBattery = '忽略电池优化';
   static const String autoTaskBatteryDone = '已忽略电池优化';
-  static const String autoTaskBatteryHint =
-      '部分系统会限制后台定时任务；忽略电池优化可提高按时运行的概率。';
+  static const String autoTaskBatteryHint = '部分系统会限制后台定时任务；忽略电池优化可提高按时运行的概率。';
   static const String autoTaskExplanation =
       '自动任务在设定时间由系统闹钟触发，即使应用未打开也会运行；运行结果与手动运行一致，'
       '仍受积分任务风险与官方频率限制影响。';
@@ -165,7 +160,8 @@ abstract final class MeStrings {
   static const String aboutVersion = '版本';
   static const String aboutProject = '开源地址';
   static const String aboutProjectValue = 'github.com/nocookies111/life-798';
-  static const String aboutProjectUrl = 'https://github.com/nocookies111/life-798';
+  static const String aboutProjectUrl =
+      'https://github.com/nocookies111/life-798';
   static const String aboutLicense = '许可证';
   static const String aboutLicenseValue = 'GPL-3.0';
   static const String aboutSupport = '支持开发者';
@@ -178,12 +174,12 @@ abstract final class MeStrings {
   static const String aboutLinkFailed = '打开链接失败：';
 
   static String seedColorName(int index) => switch (index) {
-        0 => appearanceSeedBlue,
-        1 => appearanceSeedIndigo,
-        2 => appearanceSeedPurple,
-        3 => appearanceSeedPink,
-        4 => appearanceSeedOrange,
-        5 => appearanceSeedGreen,
-        _ => appearanceSeedSlate,
-      };
+    0 => appearanceSeedBlue,
+    1 => appearanceSeedIndigo,
+    2 => appearanceSeedPurple,
+    3 => appearanceSeedPink,
+    4 => appearanceSeedOrange,
+    5 => appearanceSeedGreen,
+    _ => appearanceSeedSlate,
+  };
 }

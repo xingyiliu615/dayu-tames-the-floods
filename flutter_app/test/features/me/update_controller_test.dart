@@ -89,8 +89,9 @@ void main() {
       ),
     );
 
-    final result =
-        await container.read(updateControllerProvider.notifier).checkIfDue();
+    final result = await container
+        .read(updateControllerProvider.notifier)
+        .checkIfDue();
 
     expect(result, isNull);
     expect(
@@ -108,7 +109,10 @@ void main() {
 
     expect(result.isError, isFalse);
     expect(result.message, MeStrings.updatePolicySaved);
-    expect(container.read(updateControllerProvider).policy, AutoUpdateCheckEnum.off);
+    expect(
+      container.read(updateControllerProvider).policy,
+      AutoUpdateCheckEnum.off,
+    );
   });
 
   test('打开外部链接记录 URL；失败返回错误', () async {
@@ -120,8 +124,7 @@ void main() {
     expect(result.isError, isFalse);
     expect(repository.lastOpenedUrl, 'https://example.com/release');
 
-    final failing =
-        _container(FakeUpdateRepository(FakeScenario.error));
+    final failing = _container(FakeUpdateRepository(FakeScenario.error));
     final failed = await failing
         .read(updateControllerProvider.notifier)
         .openUrl('https://example.com/release');
@@ -131,8 +134,10 @@ void main() {
   test('更新事件流更新状态文案', () async {
     final repository = FakeUpdateRepository(FakeScenario.data);
     final container = _container(repository);
-    final subscription =
-        container.listen(updateControllerProvider, (previous, next) {});
+    final subscription = container.listen(
+      updateControllerProvider,
+      (previous, next) {},
+    );
     addTearDown(subscription.close);
 
     repository.emitStatus(

@@ -1,6 +1,5 @@
-﻿// 账号首字母头像：统一从标题（或脱敏手机号）取首字符，不含任何账号逻辑。
+// 账号首字母头像：统一从标题（或脱敏手机号）取首字符，不含任何账号逻辑。
 import 'package:material_ui/material_ui.dart';
-
 
 class AccountAvatar extends StatelessWidget {
   const AccountAvatar({super.key, required this.label, this.size = 48});
@@ -23,9 +22,9 @@ class AccountAvatar extends StatelessWidget {
         child: Text(
           initialOf(label),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: scheme.onPrimaryContainer,
-                fontWeight: FontWeight.w600,
-              ),
+            color: scheme.onPrimaryContainer,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

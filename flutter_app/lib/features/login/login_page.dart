@@ -55,7 +55,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSpacing.formMaxWidth),
+            constraints: const BoxConstraints(
+              maxWidth: AppSpacing.formMaxWidth,
+            ),
             child: ListView(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.widthOf(context),
@@ -64,10 +66,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 AppSpacing.huge,
               ),
               children: [
-                LoginHeader(
-                  state: state,
-                  maskedPhone: widget.maskedPhone,
-                ),
+                LoginHeader(state: state, maskedPhone: widget.maskedPhone),
                 const SizedBox(height: AppSpacing.lg),
                 LoginForm(
                   state: state,
@@ -89,8 +88,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  String get _title =>
-      widget.maskedPhone.isEmpty ? LoginStrings.title : LoginStrings.reloginTitle;
+  String get _title => widget.maskedPhone.isEmpty
+      ? LoginStrings.title
+      : LoginStrings.reloginTitle;
 
   Future<void> _loadCaptcha() async {
     final result = await ref.read(_provider.notifier).loadCaptcha();

@@ -11,19 +11,19 @@ enum AppThemeMode {
   black;
 
   ThemeMode get materialMode => switch (this) {
-        AppThemeMode.system => ThemeMode.system,
-        AppThemeMode.light => ThemeMode.light,
-        AppThemeMode.dark || AppThemeMode.black => ThemeMode.dark,
-      };
+    AppThemeMode.system => ThemeMode.system,
+    AppThemeMode.light => ThemeMode.light,
+    AppThemeMode.dark || AppThemeMode.black => ThemeMode.dark,
+  };
 
   bool get isDark => this == AppThemeMode.dark || this == AppThemeMode.black;
 
   String get storageValue => name;
 
   static AppThemeMode fromStorage(String? value) => values.firstWhere(
-        (mode) => mode.storageValue == value,
-        orElse: () => AppThemeMode.system,
-      );
+    (mode) => mode.storageValue == value,
+    orElse: () => AppThemeMode.system,
+  );
 }
 
 @immutable

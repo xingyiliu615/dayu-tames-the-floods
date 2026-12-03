@@ -8,7 +8,11 @@ import 'package:water_widget/data/result.dart';
 abstract class LoginRepository {
   Future<Result<Captcha>> loadCaptcha(String phone);
 
-  Future<Result<void>> sendSms(String phone, String graphCode, String captchaKey);
+  Future<Result<void>> sendSms(
+    String phone,
+    String graphCode,
+    String captchaKey,
+  );
 
   Future<Result<LoginResult>> login(
     String phone,
@@ -16,7 +20,10 @@ abstract class LoginRepository {
     LoginPlatformEnum platform,
   );
 
-  Future<Result<TokenInspection>> inspectToken(String token, String expectedPhone);
+  Future<Result<TokenInspection>> inspectToken(
+    String token,
+    String expectedPhone,
+  );
 }
 
 /// 通过 Pigeon 通道调用 Kotlin 原生核心。
@@ -34,23 +41,20 @@ class PigeonLoginRepository implements LoginRepository {
     String phone,
     String graphCode,
     String captchaKey,
-  ) =>
-      guardUnit(() => _api.sendSms(phone, graphCode, captchaKey));
+  ) => guardUnit(() => _api.sendSms(phone, graphCode, captchaKey));
 
   @override
   Future<Result<LoginResult>> login(
     String phone,
     String smsCode,
     LoginPlatformEnum platform,
-  ) =>
-      guard(() => _api.login(phone, smsCode, platform));
+  ) => guard(() => _api.login(phone, smsCode, platform));
 
   @override
   Future<Result<TokenInspection>> inspectToken(
     String token,
     String expectedPhone,
-  ) =>
-      guard(() => _api.inspectToken(token, expectedPhone));
+  ) => guard(() => _api.inspectToken(token, expectedPhone));
 }
 
 /// 内存假数据实现，用于契约测试与 debug。
@@ -73,48 +77,45 @@ class FakeLoginRepository implements LoginRepository {
 
   @override
   Future<Result<Captcha>> loadCaptcha(String phone) => guard(
-        () => resolveFake(
-          scenario,
-          data: () => captcha ?? fakeCaptcha(),
-          empty: fakeCaptchaEmpty,
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => captcha ?? fakeCaptcha(),
+      empty: fakeCaptchaEmpty,
+    ),
+  );
 
   @override
   Future<Result<void>> sendSms(
     String phone,
     String graphCode,
     String captchaKey,
-  ) =>
-      guardUnit(() => resolveFakeUnit(scenario));
+  ) => guardUnit(() => resolveFakeUnit(scenario));
 
   @override
   Future<Result<LoginResult>> login(
     String phone,
     String smsCode,
     LoginPlatformEnum platform,
-  ) =>
-      guard(
-        () => resolveFake(
-          scenario,
-          data: () {
-            store?.applyLogin(phone, platform);
-            return loginResult ?? fakeLoginResult();
-          },
-          empty: () => loginResult ?? fakeLoginResult(),
-        ),
-      );
+  ) => guard(
+    () => resolveFake(
+      scenario,
+      data: () {
+        store?.applyLogin(phone, platform);
+        return loginResult ?? fakeLoginResult();
+      },
+      empty: () => loginResult ?? fakeLoginResult(),
+    ),
+  );
 
   @override
   Future<Result<TokenInspection>> inspectToken(
     String token,
     String expectedPhone,
-  ) =>
-      guard(
-        () => resolveFake(
-          scenario,
-          data: () => tokenInspection ?? fakeTokenInspection(),
-          empty: () => tokenInspection ?? fakeTokenInspection(),
-        ),
-      );
+  ) => guard(
+    () => resolveFake(
+      scenario,
+      data: () => tokenInspection ?? fakeTokenInspection(),
+      empty: () => tokenInspection ?? fakeTokenInspection(),
+    ),
+  );
 }

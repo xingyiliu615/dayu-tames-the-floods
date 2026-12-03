@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/nav_bar_scope.dart';
@@ -97,26 +98,28 @@ class _TasksPageState extends ConsumerState<TasksPage>
       appBar: AppBar(title: const Text(TasksStrings.tasksTitle)),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSpacing.contentMaxWidth),
-          child: RefreshIndicator(
+          constraints: const BoxConstraints(
+            maxWidth: AppSpacing.contentMaxWidth,
+          ),
+          child: M3ERefreshIndicator(
             onRefresh: controller.refresh,
             child: switch (state.status) {
               TasksStatus.loading => const TasksSkeleton(),
               TasksStatus.error => _statusScroll(
-                  EmptyState(
-                    isError: true,
-                    icon: Icons.cloud_off,
-                    title: TasksStrings.loadFailedTitle,
-                    message: _messageWith(
-                      state.error?.message,
-                      TasksStrings.loadFailedMessage,
-                    ),
-                    action: FilledButton(
-                      onPressed: controller.load,
-                      child: const Text(AppStrings.retry),
-                    ),
+                EmptyState(
+                  isError: true,
+                  icon: Icons.cloud_off,
+                  title: TasksStrings.loadFailedTitle,
+                  message: _messageWith(
+                    state.error?.message,
+                    TasksStrings.loadFailedMessage,
+                  ),
+                  action: FilledButton(
+                    onPressed: controller.load,
+                    child: const Text(AppStrings.retry),
                   ),
                 ),
+              ),
               TasksStatus.empty => _content(state, controller, widget),
               TasksStatus.data => _content(state, controller, widget),
             },
@@ -189,8 +192,7 @@ class _TasksPageState extends ConsumerState<TasksPage>
                     onSelected: (value) =>
                         setState(() => _onlyFailures = value),
                     label: const Text(TasksStrings.recordsFilterFailures),
-                    selectedColor:
-                        Theme.of(context).colorScheme.errorContainer,
+                    selectedColor: Theme.of(context).colorScheme.errorContainer,
                   )
                 : null,
           ),
@@ -202,8 +204,8 @@ class _TasksPageState extends ConsumerState<TasksPage>
                     ? TasksStrings.recordsFailuresCount(visibleRecords.length)
                     : TasksStrings.recordsCount(allRecords.length),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           if (groups.isEmpty)
@@ -265,8 +267,7 @@ class _TasksPageState extends ConsumerState<TasksPage>
     if (!mounted || _riskDialogOpen) return;
     final state = ref.read(tasksControllerProvider);
     if (state.riskConfirmed) return;
-    if (state.status != TasksStatus.data &&
-        state.status != TasksStatus.empty) {
+    if (state.status != TasksStatus.data && state.status != TasksStatus.empty) {
       return;
     }
     _riskDialogOpen = true;
@@ -290,8 +291,9 @@ class _TasksPageState extends ConsumerState<TasksPage>
     if (_confirmingRisk) return;
     _confirmingRisk = true;
     try {
-      final result =
-          await ref.read(tasksControllerProvider.notifier).confirmRisk();
+      final result = await ref
+          .read(tasksControllerProvider.notifier)
+          .confirmRisk();
       if (!mounted) return;
       if (!result.isError) {
         if (dialogContext.mounted) Navigator.of(dialogContext).pop();

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/fake/fake_data.dart';
@@ -15,6 +16,11 @@ import 'package:water_widget/l10n/strings_quota.dart';
 import 'package:water_widget/theme/app_theme.dart';
 
 import '../../support/memory_account_repository.dart';
+
+Future<void> _tapScoreSegment(WidgetTester tester) async {
+  final rect = tester.getRect(find.byType(M3EButtonGroup));
+  await tester.tapAt(Offset(rect.left + rect.width * 0.75, rect.center.dy));
+}
 
 void main() {
   testWidgets('钱包段显示余额与充值档位', (tester) async {
@@ -61,7 +67,7 @@ void main() {
   testWidgets('字体 200% 不溢出', (tester) async {
     await _pump(tester, textScale: 2);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text(QuotaStrings.scoreSegment));
+    await _tapScoreSegment(tester);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -113,7 +119,7 @@ void main() {
   testWidgets('积分段显示多账号概览并可打开兑换对话框', (tester) async {
     final wallet = _Wallet();
     await _pump(tester, wallet: wallet);
-    await tester.tap(find.text(QuotaStrings.scoreSegment));
+    await _tapScoreSegment(tester);
     await tester.pumpAndSettle();
     expect(find.text(QuotaStrings.scoreOverview), findsOneWidget);
     expect(find.text('默认账户'), findsOneWidget);

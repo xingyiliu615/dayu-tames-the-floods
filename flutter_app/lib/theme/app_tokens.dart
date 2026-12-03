@@ -25,8 +25,10 @@ abstract final class AppSpacing {
 
   /// 卡片内边距（`baseInfoEdgeInsetsOf` 16；dashboard 移动端 20×18）。
   static const EdgeInsets cardPadding = EdgeInsets.all(16);
-  static const EdgeInsets metricPadding =
-      EdgeInsets.symmetric(horizontal: 20, vertical: 18);
+  static const EdgeInsets metricPadding = EdgeInsets.symmetric(
+    horizontal: 20,
+    vertical: 18,
+  );
 
   /// 页面分区间距（`infoSectionSpacing = 16`）。
   static const double sectionGap = 16;

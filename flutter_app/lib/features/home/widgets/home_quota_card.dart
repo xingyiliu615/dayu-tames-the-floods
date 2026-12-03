@@ -1,4 +1,4 @@
-﻿// 首页额度卡（hero）：额度大字 + 钱包/积分构成 + 只读脱敏账号标签，整卡进入额度详情。
+// 首页额度卡（hero）：额度大字 + 钱包/积分构成 + 只读脱敏账号标签，整卡进入额度详情。
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -23,17 +23,19 @@ class HomeQuotaCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final amount = dashboard.scoreTitle;
-    final composition =
-        dashboard.hasAccount ? dashboard.scoreSubtitle : AppStrings.quotaUnavailable;
+    final composition = dashboard.hasAccount
+        ? dashboard.scoreSubtitle
+        : AppStrings.quotaUnavailable;
     final account = maskedAccount.isNotEmpty
         ? maskedAccount
         : dashboard.accountTitle.isNotEmpty
-            ? dashboard.accountTitle
-            : '—';
+        ? dashboard.accountTitle
+        : '—';
 
     return CommonCard(
       onTap: onTap,
-      semanticLabel: '${AppStrings.quotaLabel} $amount，${AppStrings.quotaOpenDetail}',
+      semanticLabel:
+          '${AppStrings.quotaLabel} $amount，${AppStrings.quotaOpenDetail}',
       color: scheme.surfaceContainerHigh,
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(

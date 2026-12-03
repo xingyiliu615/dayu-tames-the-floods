@@ -25,14 +25,14 @@ class PigeonTaskRepository implements TaskRepository {
   final TaskApi _api;
 
   @override
-  Future<Result<bool>> isRiskConfirmed() =>
-      guard(() => _api.isRiskConfirmed());
+  Future<Result<bool>> isRiskConfirmed() => guard(() => _api.isRiskConfirmed());
 
   @override
   Future<Result<void>> confirmRisk() => guardUnit(() => _api.confirmRisk());
 
   @override
-  Future<Result<TaskStartResult>> startTasks() => guard(() => _api.startTasks());
+  Future<Result<TaskStartResult>> startTasks() =>
+      guard(() => _api.startTasks());
 
   @override
   Future<Result<TaskRunSnapshot>> currentTaskRun() =>
@@ -65,43 +65,44 @@ class FakeTaskRepository implements TaskRepository {
 
   @override
   Future<Result<bool>> isRiskConfirmed() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => riskConfirmed ?? fakeRiskConfirmed(),
-          empty: () => riskConfirmed ?? fakeRiskConfirmed(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => riskConfirmed ?? fakeRiskConfirmed(),
+      empty: () => riskConfirmed ?? fakeRiskConfirmed(),
+    ),
+  );
 
   @override
-  Future<Result<void>> confirmRisk() => guardUnit(() => resolveFakeUnit(scenario));
+  Future<Result<void>> confirmRisk() =>
+      guardUnit(() => resolveFakeUnit(scenario));
 
   @override
   Future<Result<TaskStartResult>> startTasks() => guard(() async {
-        final value = await resolveFake(
-          scenario,
-          data: () => startResult ?? fakeTaskStartResult(),
-          empty: () => startResult ?? fakeTaskStartResult(),
-        );
-        if (value.result == TaskStartResultEnum.started) run?.simulateRun();
-        return value;
-      });
+    final value = await resolveFake(
+      scenario,
+      data: () => startResult ?? fakeTaskStartResult(),
+      empty: () => startResult ?? fakeTaskStartResult(),
+    );
+    if (value.result == TaskStartResultEnum.started) run?.simulateRun();
+    return value;
+  });
 
   @override
   Future<Result<TaskRunSnapshot>> currentTaskRun() => guard(
-        () => resolveFake(
-          scenario,
-          // fake 运行过程由事件流推进；拉取时同样返回最新快照，模拟后台恢复。
-          data: () => run?.current ?? taskRun ?? fakeTaskRun(),
-          empty: fakeTaskRunEmpty,
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      // fake 运行过程由事件流推进；拉取时同样返回最新快照，模拟后台恢复。
+      data: () => run?.current ?? taskRun ?? fakeTaskRun(),
+      empty: fakeTaskRunEmpty,
+    ),
+  );
 
   @override
   Future<Result<TaskOverview>> taskOverview() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => overview ?? fakeTaskOverview(),
-          empty: () => overview ?? fakeTaskOverviewEmpty(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => overview ?? fakeTaskOverview(),
+      empty: () => overview ?? fakeTaskOverviewEmpty(),
+    ),
+  );
 }

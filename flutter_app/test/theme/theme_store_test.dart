@@ -31,9 +31,7 @@ void main() {
   });
 
   test('未知 mode 回退跟随系统', () async {
-    SharedPreferences.setMockInitialValues({
-      ThemeStoreKeys.mode: 'unknown',
-    });
+    SharedPreferences.setMockInitialValues({ThemeStoreKeys.mode: 'unknown'});
     final prefs = await SharedPreferences.getInstance();
     expect(ThemeStore(prefs).read().mode, AppThemeMode.system);
   });

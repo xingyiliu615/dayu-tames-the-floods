@@ -18,8 +18,9 @@ ProviderContainer buildTasksContainer(
     overrides: [
       taskRepositoryProvider.overrideWithValue(repository),
       taskRunRepositoryProvider.overrideWithValue(fakeRun),
-      accountRepositoryProvider
-          .overrideWithValue(FakeAccountRepository(FakeScenario.data)),
+      accountRepositoryProvider.overrideWithValue(
+        FakeAccountRepository(FakeScenario.data),
+      ),
     ],
   );
   addTearDown(container.dispose);

@@ -1,4 +1,4 @@
-﻿// 法律文档阅读页：展示 assets/legal/*.md 的完整正文（版本 + 更新日期 + Markdown 正文）。
+// 法律文档阅读页：展示 assets/legal/*.md 的完整正文（版本 + 更新日期 + Markdown 正文）。
 //
 // 使用须知页的「查看完整条款/隐私说明」、「关于」页的「使用须知/隐私说明/开源许可」
 // 都跳到这一页，保证只有一个阅读页面与一套排版。
@@ -30,10 +30,10 @@ class LegalDocumentPage extends ConsumerWidget {
   final bool embedded;
 
   static String defaultTitle(LegalDocument document) => switch (document) {
-        LegalDocument.disclaimer => LegalStrings.disclaimerTitle,
-        LegalDocument.privacy => LegalStrings.privacyTitle,
-        LegalDocument.licenses => LegalStrings.licensesTitle,
-      };
+    LegalDocument.disclaimer => LegalStrings.disclaimerTitle,
+    LegalDocument.privacy => LegalStrings.privacyTitle,
+    LegalDocument.licenses => LegalStrings.licensesTitle,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -89,7 +89,12 @@ class LegalDocumentPage extends ConsumerWidget {
     final width = AppSpacing.widthOf(context);
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(width, AppSpacing.lg, width, AppSpacing.xxxl),
+      padding: EdgeInsets.fromLTRB(
+        width,
+        AppSpacing.lg,
+        width,
+        AppSpacing.xxxl,
+      ),
       children: [
         // 文档标题与版本：让用户知道当前读的是哪一版。
         Semantics(

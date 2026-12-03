@@ -86,8 +86,10 @@ void main() {
       expect(result.isError, isFalse);
       expect(result.message, MeStrings.accountSwitched);
       expect(repository.switchCalls, 1);
-      expect(container.read(meControllerProvider).currentAccount?.accountId,
-          'acct-2');
+      expect(
+        container.read(meControllerProvider).currentAccount?.accountId,
+        'acct-2',
+      );
       expect(container.read(accountRevisionProvider), revision + 1);
     });
 
@@ -99,13 +101,16 @@ void main() {
       await controller.load();
 
       final revision = container.read(accountRevisionProvider);
-      final result =
-          await controller.switchAccount(container.read(meControllerProvider).accounts[1]);
+      final result = await controller.switchAccount(
+        container.read(meControllerProvider).accounts[1],
+      );
 
       expect(result.isError, isTrue);
       expect(result.message, contains(MeStrings.accountSwitchFailed));
-      expect(container.read(meControllerProvider).currentAccount?.accountId,
-          'acct-1');
+      expect(
+        container.read(meControllerProvider).currentAccount?.accountId,
+        'acct-1',
+      );
       expect(container.read(accountRevisionProvider), revision);
     });
 
@@ -199,13 +204,15 @@ ProviderContainer _container({
 }) {
   return ProviderContainer.test(
     overrides: [
-      accountRepositoryProvider
-          .overrideWithValue(account ?? MemoryAccountRepository(fakeAccounts())),
+      accountRepositoryProvider.overrideWithValue(
+        account ?? MemoryAccountRepository(fakeAccounts()),
+      ),
       settingsRepositoryProvider.overrideWithValue(
         settings ?? FakeSettingsRepository(FakeScenario.data),
       ),
-      loginStatusRepositoryProvider
-          .overrideWithValue(statuses ?? FakeLoginStatusRepository()),
+      loginStatusRepositoryProvider.overrideWithValue(
+        statuses ?? FakeLoginStatusRepository(),
+      ),
     ],
   );
 }
