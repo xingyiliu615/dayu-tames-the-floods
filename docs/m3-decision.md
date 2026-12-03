@@ -26,3 +26,5 @@
 - é£é™©ï¼šç¤¾åŒºåŒ…ï¼ˆé Google/Flutter å›¢é˜Ÿï¼‰ï¼Œ44 ä¸ª M3E* ç»„ä»¶å‡ä¸ºä½œè€…å®ç°ï¼›æœªæ¥ç‰ˆæœ¬å¯èƒ½ä¸ material_ui å†²çªï¼Œæ•…å›ºå®š 1.2.3 å¹¶è½åœ° third_partyï¼›M3ETheme èƒ½å¦æ¥ç®¡å…¨åº”ç”¨ä¸»é¢˜ç•™æ­¥éª¤ 4 å®æµ‹ã€‚
 
 - ²Ëµ¥£ºmaterial_3_expressive Ìá¹© M3EMenu/M3EMenuEntry/M3EMenuPopup£¬ÒÑÌæ»»È«Õ¾ PopupMenuButton£¨Éè±¸Òç³ö²Ëµ¥¡¢ÕËºÅ²Ëµ¥£©£¬Î´±£Áô¹Ù·½ PopupMenuButton¡£
+
+- NAV_STYLE = **floating**£¨Ğü¸¡´óÔ²½Çµ×À¸£©£º²ÉÓÃµÚ 3 ÖÖÊµÏÖ¡£ÀíÓÉ£º¢Ù M3ENavigationBar Ö»ÓĞ padding/safeArea£¬Ã»ÓĞÍâ±ß¾à/Ğü¸¡ÈİÆ÷/Ô²½Ç²ÎÊı£»¢Ú M3EToolbar.floating ÓĞ ctiveIndex/onActiveIndexChanged£¬µ« M3EToolbarAction.label **½öÔÚ active Ê±**ÏÔÊ¾£¨Î´Ñ¡ÖĞÖ»ÓĞÍ¼±ê£©£¬²»Âú×ã¡¸Í¼±ê£«±êÇ©¡¹£¬ÇÒÃ»ÓĞ¹Ù·½ 	ab ½ÇÉ«Óë¡¸µÚ x ¸ö±êÇ©£¬¹² 3 ¸ö¡¹ÓïÒå£»¢Û ¹ÊÓÃ¹Ù·½×é¼ş×éºÏ£ºSafeArea + Padding(16) + Material(StadiumBorder, surfaceContainer) + ¹Ù·½ NavigationBar£¨Í¸Ã÷±³¾°£©£¬Âú×ãĞü¸¡¡¢ÎŞÄ£ºı¡¢¡İ48dp¡¢¹Ù·½ tab ÓïÒå¡£

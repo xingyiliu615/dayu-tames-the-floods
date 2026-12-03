@@ -1,9 +1,9 @@
-// 应用外壳：官方 M3E 导航栏（窄屏）/ M3E 导航轨（宽屏）、animations 包 FadeThrough 页签转场、
-// 返回键回首页；同时负责启动/回前台时按策略检查更新（频率判断在 Kotlin）。
+// 应用外壳：悬浮大圆角底栏（窄屏，官方组件组合）/ M3E 导航轨（宽屏）、
+// animations 包 FadeThrough 页签转场、返回键回首页；同时负责启动/回前台时按策略检查更新。
 //
-// F4.5：删除 F3 自绘悬浮底栏与自写 TabFadeThrough，改用
-// `M3ENavigationBar` / `M3ENavigationRail` 与官方 `PageTransitionSwitcher` +
-// `FadeThroughTransition`；页面底部间距由官方底栏自身的 Scaffold inset 负责。
+// F4.5（NAV_STYLE=floating）：底栏 = SafeArea + Padding(16) + Material(StadiumBorder,
+// surfaceContainer) + 官方 NavigationBar（透明背景），不使用 ClipPath/模糊；
+// 页面底部间距由 NavBarScope 统一提供。
 import 'dart:async';
 
 import 'package:animations/animations.dart';
@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/native_entry.dart';
 import 'package:water_widget/app/native_entry_source.dart';
+import 'package:water_widget/app/nav_bar_scope.dart';
 import 'package:water_widget/features/home/home_page.dart';
 import 'package:water_widget/features/me/me_page.dart';
 import 'package:water_widget/features/me/update_controller.dart';
@@ -200,19 +201,68 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   Widget _buildCompact(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // 内容底部留白 = 系统手势区 + 底栏下外边距 + 栏高 + 8dp 间隙，
+    // 与悬浮底栏实际占位一致（最后一屏内容不会被遮挡）。
+    final pageBottom =
+        media.padding.bottom +
+        AppSpacing.lg +
+        AppSizes.navigationBarHeight +
+        AppSpacing.sm;
+
     return Scaffold(
-      body: RepaintBoundary(child: _pages()),
-      bottomNavigationBar: M3ENavigationBar(
-        selectedIndex: _tab.index,
-        onDestinationSelected: (index) => _select(AppTab.values[index]),
-        destinations: [
-          for (final item in _navItems)
-            M3ENavigationBarDestination(
-              icon: Icon(item.icon),
-              selectedIcon: Icon(item.selectedIcon),
-              label: item.label,
-            ),
-        ],
+      // 内容延伸到悬浮底栏之下；系统栏保持透明。
+      extendBody: true,
+      body: MediaQuery(
+        data: media.copyWith(
+          padding: media.padding.copyWith(bottom: pageBottom),
+          viewPadding: media.viewPadding.copyWith(bottom: pageBottom),
+        ),
+        child: NavBarScope(
+          pageBottom: pageBottom,
+          scrollBottom: pageBottom,
+          child: RepaintBoundary(child: _pages()),
+        ),
+      ),
+      bottomNavigationBar: _floatingBar(context),
+    );
+  }
+
+  /// 悬浮大圆角底栏：官方组件组合（Padding + Material + NavigationBar），
+  /// 不使用 ClipPath/模糊；形状为官方 `StadiumBorder`，底色取 ColorScheme。
+  Widget _floatingBar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      // 左右与底部留出外边距，栏体不贴屏幕边缘/手势区。
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Material(
+          color: scheme.surfaceContainer,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          elevation: 0,
+          child: NavigationBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            selectedIndex: _tab.index,
+            onDestinationSelected: (index) => _select(AppTab.values[index]),
+            destinations: [
+              for (final item in _navItems)
+                NavigationDestination(
+                  icon: Icon(item.icon),
+                  selectedIcon: Icon(item.selectedIcon),
+                  label: item.label,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

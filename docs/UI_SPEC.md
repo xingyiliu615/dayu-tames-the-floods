@@ -1,15 +1,15 @@
 # UI 规范（页面会话必读）
 
-## 导航
+## 导航（NAV_STYLE = floating）
 - 窄屏：**悬浮底栏**（大圆角、与屏幕左右和底部手势区留出间距），3 个目的地：首页 / 任务 / 我的。
-    - 形状：栏体 28dp 连续圆角（超椭圆），四周外边距 16dp，栏高 64dp；surfaceContainer 底色，无阴影、**不使用模糊/毛玻璃**。
-    - 选中项：secondaryContainer 胶囊指示器（200ms 滑到新位置）+ 图标 filled/outlined 切换 + 标签加粗；**标签常显**，不靠颜色单独表达状态。
-    - 内容不被遮挡：`Scaffold.extendBody`，页面底部内边距 = 栏高 64 + 外边距 16 + 安全区 + 8dp（所有可滚动页面统一，见 `NavBarScope`）。
-    - 无障碍：每项 ≥48dp 点击目标，语义为 `tab` 角色 + 选中状态 + 「第 x 个，共 N 个」（中文由 Material 本地化提供）。
+    - 实现：官方组件组合——`SafeArea` + `Padding`（左右与底部 16dp）+ `Material`（`StadiumBorder`，`colorScheme.surfaceContainer`，无阴影）+ 官方 `NavigationBar`（背景透明、`elevation: 0`）。不使用 ClipPath、模糊或毛玻璃。
+    - 栏高：官方 `NavigationBar` 默认 80dp；每项点击目标 ≥48dp。**标签常显**，图标 filled/outlined 切换，选中指示器为官方 `secondaryContainer` 胶囊（官方动画）。
+    - 内容不被遮挡：`Scaffold.extendBody`，页面底部内边距 = 栏高 80 + 外边距 16 + 安全区 + 8dp（所有可滚动页面统一走 `NavBarScope`）。
+    - 无障碍：直接使用官方 `NavigationBar` 的语义——`tab` 角色 + 选中状态 + 「第 x 个标签，共 3 个」（中文由 Material 本地化提供）。
     - 触觉：切换时 `selectionClick`；点击当前页不震动。
-    - **不随滚动隐藏**（可选特性默认关闭，避免点击目标移位造成误触）。
-- 宽屏（≥600dp）：改用 NavigationRail，**不显示**悬浮底栏；页面不再留底栏间距。
-- 切换动画：M3 FadeThrough（淡出 → 换页 → 淡入并放大），总时长 300ms；系统「移除动画」时立即切换。不用左右滑的 `PageView`。三个页签始终挂在 `IndexedStack` 上（不重建、不重新请求），隐藏页 `TickerMode` 关闭。
+    - **不随滚动隐藏**，点击目标位置稳定。
+- 宽屏（≥600dp）：改用包的 `M3ENavigationRail`，**不显示**悬浮底栏；页面不再留底栏间距。
+- 切换动画：官方 `PageTransitionSwitcher` + `FadeThroughTransition`（300ms）；系统「移除动画」时立即切换。不用左右滑的 `PageView`，也不使用自写形变/波浪动画。
 - 返回语义不变：非首页按返回先回首页；二级页仍走 `Navigator` + 预测性返回。
 - 任何功能在全应用只有一个入口，同一页面内不重复。所有页面顶栏都不放头像和账号入口。
 

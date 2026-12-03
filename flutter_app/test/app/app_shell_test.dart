@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +36,7 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pump();
 
-    expect(find.byType(M3ENavigationBar), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(M3ENavigationRail), findsNothing);
 
     await _tapNav(tester, AppStrings.navTasks);
@@ -55,7 +55,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(M3ENavigationRail), findsOneWidget);
-    expect(find.byType(M3ENavigationBar), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
 
     await tester.tap(find.text(AppStrings.navMe));
     await tester.pumpAndSettle();
