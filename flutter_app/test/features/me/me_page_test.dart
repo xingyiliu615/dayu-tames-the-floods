@@ -30,6 +30,8 @@ void main() {
     expect(find.text(MeStrings.accountAdd), findsOneWidget);
     expect(find.text(MeStrings.settingsAppearance), findsOneWidget);
     expect(find.text(MeStrings.settingsWater), findsOneWidget);
+    expect(find.text(MeStrings.autoTaskTitle), findsOneWidget);
+    expect(find.text('2 台设备'), findsWidgets);
     expect(find.text(MeStrings.settingsUpdate), findsOneWidget);
   });
 

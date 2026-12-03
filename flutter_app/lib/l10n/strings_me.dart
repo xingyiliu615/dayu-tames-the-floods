@@ -98,6 +98,34 @@ abstract final class MeStrings {
   static String waterSummary(String amount, String volume) =>
       '¥$amount 对应 $volume ml · 统一比例';
 
+  // ============================ 自动任务 ============================
+  static const String autoTaskTitle = '自动任务';
+  static const String autoTaskSectionSubtitle = '每天定时运行签到与积分任务';
+  static const String autoTaskDescription = '每天运行全部账号的签到和积分任务。';
+  static const String autoTaskEnable = '自动积分任务';
+  static const String autoTaskOff = '已关闭';
+  static const String autoTaskPendingAuth = '待授权';
+  static const String autoTaskTime = '每日执行时间';
+  static const String autoTaskExactAlarmNeeded = '允许设置闹钟与提醒后，即可按时运行。';
+  static const String autoTaskAllowExactAlarm = '允许定时执行';
+  static const String autoTaskBattery = '忽略电池优化';
+  static const String autoTaskBatteryDone = '已忽略电池优化';
+  static const String autoTaskBatteryHint =
+      '部分系统会限制后台定时任务；忽略电池优化可提高按时运行的概率。';
+  static const String autoTaskExplanation =
+      '自动任务在设定时间由系统闹钟触发，即使应用未打开也会运行；运行结果与手动运行一致，'
+      '仍受积分任务风险与官方频率限制影响。';
+  static const String autoTaskLoadFailed = '自动任务设置加载失败';
+  static const String autoTaskLoadFailedMessage = '请检查系统设置后重试。';
+  static const String autoTaskSaveFailed = '保存自动任务设置失败：';
+  static const String autoTaskTimeSaved = '执行时间已保存';
+  static const String autoTaskOpenSettingsFailed = '无法打开系统设置：';
+
+  static String autoTaskEveryDay(String time) => '每天 $time';
+
+  static String autoTaskTimeOf(int hour, int minute) =>
+      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
   // ============================ 应用更新 ============================
   static const String updateTitle = '应用更新';
   static const String updateCurrentVersion = '当前版本';
@@ -137,6 +165,9 @@ abstract final class MeStrings {
   static const String aboutProjectUrl = 'https://github.com/nocookies111/life-798';
   static const String aboutLicense = '许可证';
   static const String aboutLicenseValue = 'GPL-3.0';
+  static const String aboutSupport = '支持开发者';
+  static const String aboutSupportValue = '通过爱发电支持开发与维护';
+  static const String aboutSupportUrl = 'https://afdian.com/a/liaoruo';
   static const String aboutDisclaimerTitle = '免责声明';
   static const String aboutDisclaimer =
       '本项目为非官方客户端，与慧生活798服务提供方无关；按现状提供，不对可用性、准确性或使用结果作保证，'

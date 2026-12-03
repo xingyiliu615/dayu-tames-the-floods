@@ -3450,6 +3450,10 @@ interface SettingsApi {
   suspend fun readAutoTaskSettings(): AutoTaskSettingsData
   suspend fun setAutoTaskEnabled(enabled: Boolean)
   suspend fun setAutoTaskTime(hour: Long, minute: Long)
+  /** 打开系统的「闹钟与提醒」授权页（精确闹钟）。 */
+  suspend fun openExactAlarmSettings()
+  /** 打开系统的电池优化设置（忽略电池优化）。 */
+  suspend fun openBatteryOptimizationSettings()
 
   companion object {
     /** The codec used by SettingsApi. */
@@ -3603,6 +3607,42 @@ interface SettingsApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.setAutoTaskTime(hourArg, minuteArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.SettingsApi.openExactAlarmSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.openExactAlarmSettings()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.SettingsApi.openBatteryOptimizationSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.openBatteryOptimizationSettings()
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)

@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate Android build
+    name: Validate Flutter build
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
 
@@ -35,24 +35,43 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install required Android SDK packages
-        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.5.0'
 
-      - name: Use offline test configuration
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Use example secrets for PR builds
         run: cp secrets.properties.example secrets.properties
 
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace --info
+      - name: Flutter dependencies
+        working-directory: flutter_app
+        run: flutter pub get
 
-      - name: Run Android lint
-        run: ./gradlew lintDebug --no-daemon --stacktrace
+      - name: Flutter analyze
+        working-directory: flutter_app
+        run: flutter analyze
+
+      - name: Flutter tests
+        working-directory: flutter_app
+        run: flutter test
+
+      - name: Kotlin CORE unit tests
+        working-directory: flutter_app
+        run: |
+          FLUTTER_SDK="$(dirname "$(dirname "$(command -v flutter)")")"
+          printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$FLUTTER_SDK" "$ANDROID_HOME" > android/local.properties
+          cd android && ./gradlew testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace --info
+        working-directory: flutter_app
+        run: flutter build apk --debug --target-platform android-arm64
 
       - name: Upload test reports
         if: always()
@@ -60,15 +79,15 @@ jobs:
         with:
           name: WaterWidget-test-reports
           path: |
-            app/build/reports/tests/**
-            app/build/test-results/**
+            flutter_app/build/app/reports/tests/**
+            flutter_app/build/app/test-results/**
           if-no-files-found: ignore
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: WaterWidget-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: flutter_app/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
   release:
@@ -92,16 +111,21 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install required Android SDK packages
-        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
-          gradle-version: '9.5.0'
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
 
       - name: Verify release tag matches app version
         run: |
-          version_name="$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n 1)"
+          version_name="$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' flutter_app/android/app/build.gradle.kts | head -n 1)"
           test -n "$version_name"
           test "$GITHUB_REF_NAME" = "v$version_name"
 
@@ -136,11 +160,19 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
 
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace --info
+      - name: Run Flutter tests
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
 
-      - name: Run Android lint
-        run: ./gradlew lintDebug --no-daemon --stacktrace
+      - name: Run Kotlin CORE unit tests and Android lint
+        working-directory: flutter_app
+        run: |
+          FLUTTER_SDK="$(dirname "$(dirname "$(command -v flutter)")")"
+          printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$FLUTTER_SDK" "$ANDROID_HOME" > android/local.properties
+          cd android && ./gradlew testDebugUnitTest lintDebug --no-daemon --stacktrace
 
       - name: Build signed release APK
         env:
@@ -148,9 +180,10 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: flutter_app
         run: |
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/waterwidget-release.jks"
-          ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/waterwidget-release.jks" ./gradlew assembleRelease --no-daemon --stacktrace --info
+          ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/waterwidget-release.jks" flutter build apk --release --target-platform android-arm64
 
       - name: Verify release APK signature
         env:
@@ -162,7 +195,7 @@ jobs:
         run: |
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/waterwidget-release.jks"
           keytool -list -v -keystore "$RUNNER_TEMP/waterwidget-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep "SHA256:"
-          apk_path="app/build/outputs/apk/release/app-release.apk"
+          apk_path="flutter_app/build/app/outputs/flutter-apk/app-release.apk"
           signer_output="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk_path")"
           printf '%s\n' "$signer_output"
           actual_cert_sha256="$(printf '%s\n' "$signer_output" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
@@ -172,12 +205,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: WaterWidget-${{ github.ref_name }}-r8-mapping
-          path: app/build/outputs/mapping/release/mapping.txt
+          path: flutter_app/build/app/outputs/mapping/release/mapping.txt
           if-no-files-found: error
 
       - name: Prepare release APK
         run: |
-          apk_path="app/build/outputs/apk/release/app-release.apk"
+          apk_path="flutter_app/build/app/outputs/flutter-apk/app-release.apk"
           test -f "$apk_path"
           mkdir -p "$RUNNER_TEMP/release-assets"
           cp "$apk_path" "$RUNNER_TEMP/release-assets/WaterWidget-${GITHUB_REF_NAME}-release.apk"

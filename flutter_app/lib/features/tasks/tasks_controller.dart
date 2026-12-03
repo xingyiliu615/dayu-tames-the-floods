@@ -217,8 +217,9 @@ class TasksController extends Notifier<TasksState> {
     final wasRunning = state.isRunning;
     _applySnapshot(snapshot);
     if (wasRunning && !snapshot.running) {
-      // 运行结束后核心会重新允许启动：刷新账号统计里的 canRun。
-      unawaited(_refreshOverview());
+      // 运行结束：积分可能变化，通知首页/额度/消费记录重新拉取。
+      // （对应原 ConfigActivity.kt:206-222 observeTaskCompletion 的 refreshCurrentScore。）
+      ref.read(accountRevisionProvider.notifier).bump();
     }
   }
 

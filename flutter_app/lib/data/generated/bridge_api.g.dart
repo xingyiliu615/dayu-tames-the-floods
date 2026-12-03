@@ -3574,6 +3574,42 @@ class SettingsApi {
     )
     ;
   }
+
+  /// 打开系统的「闹钟与提醒」授权页（精确闹钟）。
+  Future<void> openExactAlarmSettings() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.water_widget.SettingsApi.openExactAlarmSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// 打开系统的电池优化设置（忽略电池优化）。
+  Future<void> openBatteryOptimizationSettings() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.water_widget.SettingsApi.openBatteryOptimizationSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 class UpdateApi {

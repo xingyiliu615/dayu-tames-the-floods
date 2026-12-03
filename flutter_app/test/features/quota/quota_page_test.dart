@@ -66,6 +66,50 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('未完成用水登录时显示「前往账户管理」并可跳转', (tester) async {
+    var opened = false;
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          // 当前账号没有用水凭据 → 钱包段显示缺少用水登录。
+          accountRepositoryProvider.overrideWithValue(
+            MemoryAccountRepository([
+              AccountSummary(
+                accountId: 'acct-1',
+                maskedPhone: '138****8000',
+                title: '默认账户',
+                isCurrent: true,
+                appLoginStatus: '未登录',
+                alipayLoginStatus: '未登录',
+                deviceSummary: '无设备',
+                hasAppToken: false,
+              ),
+            ]),
+          ),
+          walletRepositoryProvider.overrideWithValue(_Wallet()),
+          scoreRepositoryProvider.overrideWithValue(
+            FakeScoreRepository(FakeScenario.data),
+          ),
+          pendingRechargeStoreProvider.overrideWithValue(_PendingStore()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: QuotaPage(onOpenAccounts: () => opened = true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(QuotaStrings.missingTokenAction), findsOneWidget);
+    await tester.tap(find.text(QuotaStrings.missingTokenAction));
+    await tester.pumpAndSettle();
+
+    expect(opened, isTrue);
+  });
+
   testWidgets('积分段显示多账号概览并可打开兑换对话框', (tester) async {
     final wallet = _Wallet();
     await _pump(tester, wallet: wallet);

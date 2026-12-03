@@ -15,6 +15,7 @@ abstract final class QuotaStrings {
   static const String missingTokenTitle = '需要用水登录';
   static const String missingTokenMessage =
       '钱包与充值使用用水登录信息，请先在「我的」页为当前账号完成用水登录。';
+  static const String missingTokenAction = '前往账户管理';
 
   static const String rechargeSection = '支付宝充值';
   static const String rechargeSelect = '选择充值金额';

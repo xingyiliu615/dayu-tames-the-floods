@@ -11,7 +11,7 @@
 | B-001 | `LoginApi.loadCaptcha(phone)` | `LoginApiImpl` | 已实现 | 返回验证码图片字节（`Uint8List`）+ captchaKey；手机号非法抛 `INVALID_INPUT`。Bitmap 解码校验随界面移到 Dart。 |
 | B-002 | `LoginApi.sendSms(phone, graphCode, captchaKey)` | `LoginApiImpl` | 已实现 | 走 App 通道（asApp=true）；失败文案逐字搬运。 |
 | B-003 | `LoginApi.login(phone, smsCode, platform)` | `LoginApiImpl` | 已实现 | 写入 `AccountStore`，后台补全 uid；成功文案按入口（app/alipay）逐字搬运。 |
-| B-004 | `LoginApi.inspectToken(token, expectedPhone)` | `LoginApiImpl` | 已实现（只读探测） | `probeToken` + `TokenImportResolver.inspect` 只读探测；会话 5 决定不新增导入 UI（原 Compose UI 无此入口，只有「复制登录信息」），`resolve` 写回 `AccountStore` 的入口继续不暴露（D29）。 |
+| B-004 | `LoginApi.inspectToken(token, expectedPhone)` | `LoginApiImpl` | 已实现（只读探测，无 UI 入口） | `probeToken` + `TokenImportResolver.inspect` 只读探测；原 Compose UI 无导入入口（只有「复制登录信息」），会话 5 决定不新增导入 UI，会话 9 删除 debug Playground 后该通道没有页面调用入口，保留给后续「导入登录信息」需求（D29）。 |
 | B-005 | `AccountApi.listAccounts / setCurrentAccount / checkLoginStatus / deleteAccount / copyTokenToClipboard` | `AccountApiImpl` | 已实现 | 登录状态、切换/删除、敏感凭据复制均在 Kotlin 侧（token 不进 DTO）。 |
 | B-006 | `AccountApi.dashboardSummary()` | `AccountApiImpl` | 已实现 | 复用 `DashboardUiStateFactory.from` 聚合积分/钱包/用量/登录态；手机号脱敏。 |
 | B-007 | `DeviceApi.syncFavoriteDevices()` | `DeviceApiImpl` | 已实现 | `masterWithToken` + 收藏设备合并；返回脱敏设备列表。 |
@@ -36,7 +36,7 @@
 | B-026 | `SettingsApi.readWaterUsageSettings / saveWaterUsageSettings` | `SettingsApiImpl` | 已实现 | `WaterUsageSettings` 读写 + 比例校验（文案逐字搬运）。 |
 | B-027 | `UpdateApi.checkUpdate()` | `UpdateApiImpl` | 已实现 | `AppUpdateClient.latest`；仅「前往下载」跳浏览器，无进程内安装。 |
 | B-028 | `UpdateApi.readUpdatePolicy / setUpdatePolicy` | `UpdateApiImpl` | 已实现 | `app_updates` 的 `policy` 读写。 |
-| B-029 | `SettingsApi.readAppearanceSettings / setThemeMode / setDynamicColor` | `SettingsApiImpl` | 已实现 | `ThemeSettings` 读写；`recreate()` 由 Flutter 外壳处理。 |
+| B-029 | `SettingsApi.readAppearanceSettings / setThemeMode / setDynamicColor` | `SettingsApiImpl` | 已实现（当前 UI 不调用） | 读写核心 `ThemeSettings`；会话 3 起 Flutter 主题用独立键 `flutter.theme.*`（D14），旧的 `appearance_settings` 键保持不动、新 UI 不读取；通道保留用于读取旧值/未来迁移，不是死代码清理对象。 |
 | B-030 | — | 不需要 | 桌面小部件 `WaterWidgetProvider` 直接调 `WaterService.start`，属原生组件，逻辑不变；Flutter 不参与。会话 8：未配置时点击改为「带路由参数打开 MainActivity」（`NativeRoutes`），样式经资源对齐新主题。 |
 | B-031 | — | 不需要 | 快捷设置磁贴 `WaterTileService` 原生触发，逻辑不变；Flutter 不参与。会话 8：未配置时 `openConfig` 与通知点击同样改为打开 MainActivity + 路由参数。 |
 | B-032 | `SettingsApi.readAutoTaskSettings / setAutoTaskEnabled / setAutoTaskTime` | `SettingsApiImpl` | 已实现（自动任务部分） | 共享状态键名由核心持有；`auto_tasks` 经 SettingsApi 暴露；其余键名经各 API 暴露；Intent 为原生组件内部。 |
@@ -47,7 +47,7 @@
 |---|---|---|---|---|
 | B-033 | `UpdateApi.checkUpdateIfDue()` | `UpdateApiImpl` | 已实现 | 把原 `AppUpdateViewModel.checkAutomatically` 的「策略是否到期」判断留在 Kotlin（`AutoUpdateCheck.isDue`）；到期才发起检查，结果同时写入 `UpdateStatusBus`；未到期返回 `checked=false`，不产生网络请求（D32）。 |
 | B-034 | `UpdateApi.appVersion()` | `UpdateApiImpl` | 已实现 | 返回 `BuildConfig.VERSION_NAME`，供「我的 → 应用更新」与「关于」显示，避免在 Dart 复制版本号。 |
-| B-035 | `UpdateApi.openExternalUrl(url)` | `UpdateApiImpl` | 已实现 | 用系统浏览器打开 http(s) 链接（`// moved from ConfigActivity.kt:151-157`）；更新页「前往下载」与关于页「开源地址」使用；非 http(s) 抛 `INVALID_INPUT`。 |
+| B-035 | `UpdateApi.openExternalUrl(url)` | `UpdateApiImpl` | 已实现 | 用系统浏览器打开 http(s) 链接（`// moved from ConfigActivity.kt:151-157`）；更新页「前往下载」、关于页「开源地址 / 支持开发者」使用；非 http(s) 抛 `INVALID_INPUT`。 |
 
 ## 1.2 会话 6 新增/扩展的任务通道
 
@@ -74,6 +74,16 @@
 |---|---|---|---|---|
 | B-045 | `com.water.widget/native_entry`：Dart `takeInitialEntry`；原生 `open` | `MainActivity` + `NativeRoutes` + `lib/app/native_entry_source.dart` | 已实现 | 通知/磁贴/小部件点击的 Intent 目标由已删除的 Compose `ConfigActivity` 改为 `MainActivity`，只带 `EXTRA_ROUTE`（当前仅 `home`）与恢复标记；冷启动由 Flutter 主动取走、热启动由 `onNewIntent` 推送。页面映射、未知路由兜底首页、回根页与「出水失败」提示都在 Dart（文案逐字沿用 `ConfigActivity.kt:136`）。 |
 | B-046 | （无 Dart 方法）`WidgetRefresh.request(context)` | `WidgetRefresh`（bridge 新增） | 已实现 | 设备新增/删除/设为默认成功后发送标准 `APPWIDGET_UPDATE` 广播，恢复原 `ConfigActivity.updateWidgets()` 的刷新时机；小部件触发条件、文案与数据来源不变（D49）。 |
+
+## 1.5 会话 9 新增/补齐的原生能力
+
+| 编号 | 通道方法 | Kotlin 适配类 | 状态 | 说明 / 理由 |
+|---|---|---|---|---|
+| B-047 | `SettingsApi.openExactAlarmSettings()` / `openBatteryOptimizationSettings()` | `SettingsApiImpl` | 已实现 | 补回原 `AutoTaskSettings.kt:79-89` 的「允许定时执行」「忽略电池优化」系统设置入口；用 `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` / `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`，不新增权限。 |
+| B-048 | （无 Dart 方法）通知运行时权限 | `BridgePermissions`（bridge 新增） | 已实现 | 对应 `ConfigActivity.kt:55-62,116,193-204`：启动设备/任务成功（STARTED 或 ALREADY_RUNNING）后、开启自动任务时申请 `POST_NOTIFICATIONS`；拒绝时 Toast 原文「未开启通知权限，功能仍会运行，但通知栏不会显示进度」。 |
+| B-049 | （无 Dart 方法）自动任务调度 | `SettingsApiImpl.setAutoTaskEnabled/setAutoTaskTime` | 已实现 | 沿用核心 `AutoTasks.setEnabled/setTime`（内部 cancel + `setExactAndAllowWhileIdle`）；Dart 不复制调度规则。 |
+
+会话 9 同时删除 debug Playground / 组件画廊，`inspectToken` 与外观读写通道因此没有页面调用入口（B-004/B-029 已注明），但契约与 Kotlin 实现保留。
 
 ## 2. 事件流
 

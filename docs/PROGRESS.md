@@ -10,7 +10,7 @@
 - [x] 会话6 任务页
 - [x] 会话7 设备添加、额度详情（钱包/积分）、消费记录
 - [x] 会话8 原生周边（小部件/磁贴/通知/图标/启动页）
-- [ ] 会话9 清理、回归、发布构建
+- [x] 会话9 清理、回归、发布构建
 
 ## 已确认的环境与命令
 
@@ -28,8 +28,10 @@
 - 镜像（本环境 `maven.google.com` 被阻断）：Gradle 分发用腾讯云 `mirrors.cloud.tencent.com`；Maven 的 google/central/gradle-plugin 用阿里云 `maven.aliyun.com`。
 - 验证命令（实际）：
   - `cd flutter_app && flutter pub get && flutter analyze && flutter test && flutter build apk --debug --target-platform android-arm64`
+  - `cd flutter_app && flutter build apk --release --target-platform android-arm64`（需签名环境变量）
   - CORE 单元测试：`cd flutter_app/android && ./gradlew testDebugUnitTest`（需 `JAVA_HOME=JDK21`）
-  - 核心一致性：`bash flutter_app/tool/check_core_unchanged.sh`（本机 bash 位于 `C:\Program Files\Git\bin\bash.exe`）
+  - 核心一致性：`bash flutter_app/tool/check_core_unchanged.sh` + `bash flutter_app/tool/check_core_vs_tag.sh`（本机 bash 位于 `C:\Program Files\Git\bin\bash.exe`）
+  - 原工程基线（会话 9 起在 legacy/）：`cd legacy && ./gradlew testDebugUnitTest assembleDebug`
   - 密钥检查：`git check-ignore -v secrets.properties` 有输出，且 `git log --all -- secrets.properties` 为空
 
 ## 决定记录（编号：决定 + 理由 + 日期）
@@ -83,9 +85,208 @@
 - D48：通知统一 `smallIcon=ic_water_drop` + `setColor(@color/notification_accent)`；任务通知的颜色行加在 `TaskForegroundService.buildNotification`（第 4 个 CORE 文件，仅样式一行，已纳入 check 脚本白名单）。渠道文案与强度不变：改渠道名会改变用户已有渠道设置，且属「文案逻辑」。（2026-12-03）
 - D49：新增 bridge `WidgetRefresh`：设备新增/删除/设为默认成功后发送标准 `APPWIDGET_UPDATE` 广播，补回原 `ConfigActivity.updateWidgets()` 的刷新时机（原 onResume 与 L381-423）；小部件触发条件、文案与数据来源均未改。仅发广播、不调用包内私有 `buildViews`，因此无需改 CORE。（2026-12-03）
 - D50：应用图标改 Adaptive Icon（`mipmap-anydpi-v33`，含 Android 13+ `monochrome`），启动页用 Android 12+ SplashScreen API（`windowSplashScreenBackground/AnimatedIcon/IconBackgroundColor`）。framework 没有 `android:postSplashScreenTheme`（首次构建即报错），首帧后切 `NormalTheme` 仍由 Flutter embedding 的 meta-data 负责。（2026-12-03）
+- D51：会话 9 完整性核对发现原 `MineTab` 的「自动任务」分组没有迁入 Flutter（仅 debug Playground 可调用）。补齐为二级页「我的 → 自动任务」（开关 / 每日时间 / 精确闹钟授权 / 忽略电池优化），读写与调度仍走核心 `AutoTasks`，新增 `SettingsApi.openExactAlarmSettings/openBatteryOptimizationSettings`。（2026-12-03）
+- D52：补回原 `TaskScreen` 的「仅看失败」筛选（FilterChip + 「N 条失败记录」/「没有失败记录」文案），筛选只在页面内对 bridge 已结构化的 `TaskRunRecord.failure` 生效，不重新解析日志。（2026-12-03）
+- D53：补回原 `WalletActivity` 缺用水登录时的「前往账户管理」按钮：额度详情页通过 `onOpenAccounts` 回调回外壳并切到「我的」页签；未从首页进入（深链）时不显示，避免凭空多一个入口。（2026-12-03）
+- D54：补回 Android 13+ 通知运行时权限：新增 bridge `BridgePermissions`，在启动设备/任务成功（STARTED 或 ALREADY_RUNNING）后与开启自动任务时申请 `POST_NOTIFICATIONS`；拒绝时 Toast 逐字沿用 `ConfigActivity.kt:60`。原来只声明权限不申请，release 下任务/接水通知不会出现。（2026-12-03）
+- D55：补回原 `ConfigActivity.onResume` 与 `observeTaskCompletion` 的刷新时机：首页监听生命周期，回前台且已有数据时静默刷新（2 秒去抖）；任务运行结束后自增 `accountRevisionProvider`，让首页/额度/钱包/消费记录重新拉取。仍不新增任何刷新按钮。（2026-12-03）
+- D56：按用户确认，把原 Compose 工程整体 `git mv` 到 `legacy/`（app、src、根 Gradle 脚本与 wrapper、local.properties）；`check_core_unchanged.sh` 基线改为 `legacy/src/main`，新增 `check_core_vs_tag.sh` 对比 `pre-flutter` tag。CI 只构建 Flutter；`legacy/` 可单独 `./gradlew` 构建，但需自行放 `legacy/secrets.properties`。（2026-12-03）
+- D57：删除 debug 专属的 Bridge Playground、组件画廊、debug 入口页、`placeholder_detail_page.dart` 与对应文案；release/debug 都不再有调试入口（不是靠 `kDebugMode` 隐藏）。`USE_FAKE_DATA` 仅保留为开发期 `--dart-define`，release 不设置时相关代码被常量折叠/裁剪。（2026-12-03）
+- D58：Release R8 规则补回原工程的 ML Kit keep 规则（Quickie/CameraX），并在注释中记录 Pigeon（直接调用 + StandardMessageCodec，无反射/序列化）、CORE（无反射）、manifest 组件（AGP 自动 keep）、支付宝 SDK（自带 consumer 规则）的审查结论。（2026-12-03）
+- D59：本机没有官方 release keystore，发布构建用临时测试 keystore 验证「可签名、可安装、R8 产物完整」；applicationId/versionCode/versionName/ABI/签名方式与原工程逐项一致，但「覆盖安装官方旧版」只能在 CI（固定证书 SHA-256 校验）或你本机用官方 keystore 验证。（2026-12-03）
+- D60：CI PR 验证改为 Flutter（示例 secrets、`flutter analyze/test`、Kotlin CORE 测试、debug APK）；标签发布保持原触发规则、Secrets 名称、证书校验、R8 mapping、Release 附件命名与「已存在则不覆盖」逻辑，只把构建入口换成 `flutter build apk --release --target-platform android-arm64`。（2026-12-03）
+- D61：「支持开发者」迁到关于页，只保留爱发电主页链接；原二维码海报 `reward_afdian.jpg` 未复制（`core-vs-ui.md:139` 已列为不复制的 UI 资源），不为了一个静态图新增打包资源。（2026-12-03）
+- D62：中文本地化使用 `material_ui` 自带的 `GlobalMaterialLocalizations`（不新增 `flutter_localizations` 依赖），固定 `zh_CN`，时间选择器/返回语义等系统组件不再显示英文。（2026-12-03）
+- D63：清理未使用依赖与资源：移除 `cupertino_icons`、模板占位 README、默认 launcher PNG（minSdk 33 下由 `mipmap-anydpi-v33` 自适应图标提供）与旧占位页文案。（2026-12-03）
+- D64：AGP 9 下 `defaultConfig.ndk.abiFilters` 只过滤 Flutter 自身的 `libflutter.so/libapp.so`，不会过滤依赖 AAR 自带的 `jniLibs`（Quickie/ML Kit 会带入 v7a/x86_64）。release 在 `buildTypes.release.packaging.jniLibs.excludes` 显式排除非 arm64 目录：APK 从 36.9 MB 降到 27.8 MB，`lib/` 只剩 `arm64-v8a`。debug 不排除，保留 fat APK 供 x86_64 模拟器验证。（2026-12-03）
+
+## 会话 9：完整性核对（原功能 → 新位置）
+
+> 方法：逐条对照 `docs/bridge-inventory.md`（B-001~B-046）、`docs/feature-checklist.md`（13 组）与 `legacy/src/main/kotlin/com/water/widget/` 下的原 Compose 页面，再与实际 Dart 页面/组件核对。「入口数」指用户可点的 UI 入口；`1` 表示全应用唯一。
+
+### A. 首页（原 `ui/DashboardScreen.kt` CONTROL 页签 / `ConfigActivity.kt`）
+
+| 原功能 | 新位置 | 入口数 | 备注 |
+|---|---|---|---|
+| 额度卡（额度、构成、未登录文案） | `lib/features/home/widgets/home_quota_card.dart` | 1 | 整卡进额度详情；只读脱敏账号 chip，不可切换（D27） |
+| 消费统计 今日/本月/本年 + 水量 + 估算说明 | `lib/features/home/widgets/home_metrics_section.dart` | 3（同一目标页） | 三张卡都进消费记录；说明在信息图标 |
+| 设备列表 / 默认设备 / 空态 | `lib/features/home/widgets/home_device_section.dart`、`home_device_tile.dart` | 1 | 默认=选中底色+图钉，无文字标签 |
+| 设备启动 / 停止 | `home_device_tile.dart` + `home_controller.dart` | 1 | 进行中禁用+进度；失败原生文案 Snackbar |
+| 设备菜单：设为默认 / 改别名 / 删除 | `home_device_tile.dart` 溢出菜单 + `home_page.dart` | 各 1 | 删除二次确认 + 撤销（仅恢复本地，D23） |
+| 同步设备名称 | 首页下拉刷新 `home_controller.refresh()` → `DeviceApi.syncFavoriteDevices` | 1 种手势 | 原「同步设备」按钮按 UI_SPEC 移除；刷新同时更新额度/统计/设备 |
+| 首页刷新 | 下拉刷新（`RefreshIndicator`） | 1 种手势 | 无刷新按钮 |
+| 回前台自动刷新 | `home_page.dart` 生命周期 → `HomeController.refresh()` | 自动 | 本次补回（D55），2 秒去抖 |
+| 未登录/未完成用水登录/无设备提示 | `home_notice.dart` + `home_page.dart` | 1 | 未登录为整页空态（刻意简化） |
+| 接水失败恢复提示 | `app/app_shell.dart`（`NativeEntry.waterRecovery`） | 1 | 文案逐字沿用 `ConfigActivity.kt:136` |
+| 启动/停止/别名/删除反馈 | `home_page.dart` SnackBar | 1 | 文案来自原生结果 |
+| 通知权限申请（Android 13+） | `bridge/BridgePermissions.kt` | 自动 | 本次补回（D54），含拒绝 Toast |
+| 冷/热图标 | 统一水滴图标 | — | D22：核心无逐设备冷热属性，不猜测 |
+
+### B. 任务（原 `ui/TaskScreen.kt`、`TaskRiskDialog.kt`）
+
+| 原功能 | 新位置 | 入口数 | 备注 |
+|---|---|---|---|
+| 风险提示（不可关闭、落盘） | `lib/features/tasks/widgets/task_risk_dialog.dart` + `tasks_page.dart` | 1 | 文案逐字沿用 |
+| 运行今日任务 / 进度 / 逐账号状态 | `task_status_card.dart`、`tasks_controller.dart` | 1 | 频率限制说明沿用 |
+| 已确认积分 / 未确认提示 | `task_status_card.dart` | 1 | 不暗示必到账 |
+| 运行记录按账号分组 + 展开/收起 | `task_record_card.dart` | 1 | 时间+结果+已核验 Chip |
+| 仅看失败筛选 | `tasks_page.dart` FilterChip | 1 | 本次补回（D52） |
+| 空态 / 加载 / 错误 | `tasks_page.dart` | 1 | 四态齐全 |
+| 任务完成刷新首页额度 | `tasks_controller.dart` → `accountRevisionProvider.bump()` | 自动 | 本次补回（D55） |
+| 任务运行中的通知 | 原生 `TaskForegroundService` | 原生 | 逻辑不变 |
+
+### C. 我的 / 账号（原 `ui/DashboardScreen.kt` MINE 页签、`AccountsActivity.kt`、`AccountsScreen.kt`）
+
+| 原功能 | 新位置 | 入口数 | 备注 |
+|---|---|---|---|
+| 当前账号卡 | `lib/features/me/widgets/current_account_card.dart` | 1（只读） | 头像+脱敏号+两个状态 Chip |
+| 切换账号 | `me_page.dart` 账号列表单选 | 1 | 全应用唯一；旧版顶栏/卡片/对话框三处已收敛 |
+| 添加账号 / 短信登录 | `me_page.dart` → `features/login/login_page.dart` | 1 | 标题按钮与空态按钮互斥 |
+| 每个账号的用水/积分状态 + 重新登录 | `account_tile.dart` | 每通道 1 | 只带脱敏号，不预填完整号码（D28） |
+| 检查登录状态 | `account_tile.dart` 溢出菜单 | 1 | |
+| 复制用水/积分登录信息 | `account_tile.dart` 溢出菜单 | 每通道 1 | 二次确认后复制，不展示明文 |
+| 删除账号（二次确认） | `account_tile.dart` + `me_page.dart` | 1 | 删除当前账号由原生回退 |
+| 账号设备数摘要 | `account_tile.dart`（`deviceSummary`） | 1 | 本次补显示（原先桥接未渲染） |
+| 积分与消费记录入口 | 额度卡→积分段；统计卡→消费记录 | 首页各 1 | 我的页不再重复提供（合并，D39） |
+| 钱包与充值入口 | 首页额度卡→钱包段 | 1 | 全应用唯一入口（任务 2 核对） |
+| 自动任务 | `lib/features/me/auto_task_page.dart` + `me_settings_section.dart` | 1 | 本次补回（D51） |
+| 水量显示与兑换比例 | `features/me/water_usage_page.dart` | 1 | 校验只在 Kotlin |
+| 外观（主题色/动态取色/深色/纯黑） | `features/me/appearance_page.dart` | 1 | 旧 `appearance_settings` 不迁移（D14） |
+| 检查更新 + 自动检查频率 | `features/me/update_page.dart` | 1 | 启动/回前台按策略检查 |
+| 项目地址 / 支持开发者 | `features/me/about_page.dart` | 各 1 | 支持开发者改为爱发电主页链接（D61） |
+| 版本号 | `about_page.dart`、`update_page.dart` | 2 处展示 | 信息重复，非操作入口 |
+| 账户与资金分组 | `me_page.dart` 账号列表 + 设置分组 | 1 | 不重复放钱包/积分 |
+
+### D. 登录（原 `LoginActivity.kt`、`ui/LoginScreen.kt`）
+
+| 原功能 | 新位置 | 入口数 | 备注 |
+|---|---|---|---|
+| 用水/积分通道 | `login_header.dart` + `login_page.dart` | 1 | 从「我的」进入 |
+| 手机号输入/校验 | `login_form.dart` + `login_state.dart` | 1 | 电话键盘、11 位校验 |
+| 图形验证码加载/刷新/焦点回填 | `login_form.dart` + `login_controller.dart` | 1 | 刷新后焦点回图形码 |
+| 发送短信 + 60 秒倒计时 | `login_controller.dart` | 1 | 防重复发送 |
+| 短信验证码登录 | `login_form.dart` + `login_controller.dart` | 1 | 成功按通道提示 |
+| 重新登录 | `me_page.dart` → 登录页 | 每通道 1 | 不预填完整手机号（D28） |
+| 失败提示/隐私说明 | `login_form.dart`、`login_header.dart` | 1 | 内联错误 + 新增隐私说明 |
+
+### E. 添加设备（原 `DeviceAddActivity.kt`）
+
+| 原功能 | 新位置 | 入口数 | 备注 |
+|---|---|---|---|
+| 手动输入 + 保存 | `features/device_add/add_device_page.dart` | 1 | 保存后设默认、回首页刷新 |
+| 扫码添加 + 相机权限 | `add_device_controller.dart` + `ScanApi` | 1 | Quickie 仍在 Kotlin |
+| 无效/重复设备提示 | `add_device_controller.dart` | 1 | 重复判断走原生 |
+| 相机权限被拒引导 | `add_device_page.dart` | 1 | 去系统设置/重试/手动输入 |
+
+### F. 额度详情·钱包（原 `WalletActivity.kt`）
+
+| 原功能 | 新位置 | 入口数 | 备注 |
+|---|---|---|---|
+| 钱包余额 / 钱包选择 | `features/quota/widgets/wallet_section.dart` | 1 | |
+| 充值产品 / 价格 | `wallet_section.dart` | 1 | |
+| 支付宝充值 | `wallet_section.dart` + Kotlin `WalletApi` | 1 | 真实支付由用户决定 |
+| 待核对订单查询/恢复 | `wallet_section.dart` + `data/pending_recharge_store.dart` | 1 | 新增独立本地键 |
+| 缺用水登录提示 + 前往账户管理 | `wallet_section.dart`（`missingTokenAction`） | 1 | 本次补回按钮（D53） |
+| 钱包页当前账号名 | 未展示 | — | 信息级差异：额度详情是账户作用域页，首页额度卡已有脱敏账号；不为一行文字新增账户查询 |
+| 积分兑换档位/份数/合计 | `features/quota/widgets/score_section.dart`、`exchange_dialog.dart` | 1 | 规则与金额在 Kotlin |
+
+### G. 积分 / 消费记录（原 `ScoreActivity.kt`、`ui/ScoreDashboardScreen.kt`）
+
+| 原功能 | 新位置 | 入口数 | 备注 |
+|---|---|---|---|
+| 积分概览（合计/账号数） | `score_section.dart` | 1 | |
+| 每账号可用/累计积分与记录 | `score_section.dart` | 1 | 分页展开 |
+| 积分明细 / 接水消费切换 | 额度详情积分段 + 独立消费记录页 | 各 1 | 拆分，D39 |
+| 接水消费列表/分页/支付明细/水量 | `features/consumption/consumption_page.dart`、`bill_card.dart` | 1 | 金额/水量由原生计算 |
+| 消费记录账号筛选 | `consumption_page.dart` | 1（页内） | 新增能力 |
+
+### H. 设置 / 更新 / 原生周边 / 跨页
+
+| 原功能 | 新位置 | 入口数 | 备注 |
+|---|---|---|---|
+| 检查更新 / 前往下载 | `features/me/update_page.dart` | 1 | 仅跳系统浏览器，无应用内安装（D12/D32） |
+| 自动检查策略 | `update_page.dart` + `app_shell.dart` | 1 | |
+| 桌面小部件 | 原生 `WaterWidgetProvider` | 原生 | 点击回 Flutter 首页 |
+| 快捷设置磁贴 | 原生 `WaterTileService` | 原生 | 点击回 Flutter 首页 |
+| 通知（接水/任务） | 原生 `AppNotifications`/`TaskForegroundService` | 原生 | 渠道/文案/颜色规则不变 |
+| 通知/磁贴/小部件点击路由 | `app/app_shell.dart` + `MainActivity` | 1 | 冷/热启动，未知路由回首页 |
+| 自动任务广播 | 原生 `AutoTasks`/`AutoTaskReceiver` | 原生 | 调度规则不变 |
+| 主题持久化 | `lib/theme/theme_*`（`flutter.theme.*`） | 1 | 不读旧键（D14） |
+| 账户变更后全局一致 | `data/account_revision.dart` | 自动 | 首页/任务/额度/消费监听 |
+
+### 结论（完整性）
+
+- 原功能均在新应用有且只有一个用户入口；**本次补齐 5 处**：自动任务页（D51）、仅看失败（D52）、钱包「前往账户管理」（D53）、通知权限申请与拒绝反馈（D54）、设备数摘要。
+- 刻意差异（非遗漏）：主题旧键不迁移（D14）、重新登录不预填完整手机号（D28）、冷/热图标不伪造（D22）、钱包页不重复显示账号名、支持开发者只保留链接（D61）、未登录首页为整页空态。
+- `bridge-inventory` 的 B-004（Token 导入）在原 Compose 中就没有 UI；会话 9 删除 Playground 后仍无 UI，已注明「无入口」。
+- `feature-checklist` 有两处描述与原实现不符（第 12 条「应用内下载 APK/系统安装」、第 2.5 条「触发设备名称同步按钮」）；原实现就是「浏览器下载」与「无同步按钮」，未按错误描述新增功能，也未删改清单条目。
+
+## 会话 9：重复入口与清理核对
+
+### 重复入口核对（全应用）
+
+- 头像/账号切换：无顶栏头像；`CurrentAccountCard` 只读；唯一可切换入口是「我的 → 账号列表」。**不重复**。
+- 刷新按钮：首页/任务/我的/额度/消费记录均无刷新 IconButton，只有下拉刷新（额度详情与消费记录也支持下拉）。**不重复**。
+- 钱包与积分：只有首页额度卡一个入口（→ 额度详情「钱包/积分」分段）；我的页没有钱包/积分行。**唯一**。
+- 添加设备：只有首页设备区标题右侧 `+`。**唯一**。
+- 添加账号：标题按钮与空态按钮互斥，不同时出现。
+- 同一目标页的多个入口：首页 3 张统计卡都进消费记录（同一功能 3 个入口，按信息卡语义保留）；版本号在关于/更新两处展示（信息，不是操作）。均已在上面标注。
+- 重新登录：用水/积分各一个，按通道区分，不是重复。
+
+### 清理清单
+
+- 删除：`lib/features/debug/**`（Bridge Playground、组件画廊、debug 入口）、`lib/app/placeholder_detail_page.dart`、debug/占位文案、`cupertino_icons` 依赖、默认 `mipmap-*dpi/ic_launcher.png`。
+- 保留但注明：`LoginApi.inspectToken` 与外观读写通道暂无页面调用（B-004/B-029 已注明，属保留契约而非死代码）。
+- TODO 扫描：`lib/` 与 `flutter_app/android/app/src/main` 已无 `TODO/FIXME/会话 9 移除` 等遗留标记。
+- release 不含调试入口：删除后源码中不再有 debug 页面；最终 release `libapp.so`/`classes.dex` 亦未出现「Bridge Playground / 组件画廊 / 调试入口」字符串（见发布构建核对）。
+
+### 原 Compose 工程处理（用户确认：移到 legacy/）
+
+- 移动：`legacy/{app,src,gradle/,gradlew,gradlew.bat,build.gradle.kts,settings.gradle.kts,gradle.properties,local.properties}`；Git 用 rename 保留历史。
+- 对原仓库构建的影响：`legacy/` 仍可独立 `./gradlew testDebugUnitTest assembleDebug`；`legacy/app/build.gradle.kts` 读取 `legacy/secrets.properties`（需自行复制，未提交）；根目录不再有 `./gradlew`。
+- 对 CI 的影响：PR 验证从根 Gradle 改为 Flutter；`legacy/` 不参与 CI；发布流水线仍只产出 Flutter APK。`check_core_unchanged.sh` 基线改为 `legacy/src/main`，并新增 `check_core_vs_tag.sh`。
+- 文档影响：`docs/bridge-inventory.md`/`core-vs-ui.md` 中的 `src/main` 路径为历史记录，实际旧源码现在 `legacy/src/main`；README 已写明。
+
+## 会话 9：核心一致性、发布构建、CI 与自检
+
+### 核心一致性
+
+- `bash flutter_app/tool/check_core_unchanged.sh` → `OK（34 个 CORE 文件与原仓库一致；其中 4 个仅允许 Intent 目标/通知颜色差异）`。
+- `bash flutter_app/tool/check_core_vs_tag.sh` → `OK（34 个 CORE 文件；与 pre-flutter 的差异仅 3 个基线文件）`。
+- 与 `pre-flutter` tag 的全部差异：
+  - 4 个会话 8 允许项：`AppNotifications.java`、`WaterTileService.java`、`WaterWidgetProvider.java`、`TaskForegroundService.kt`（仅 Intent 目标 `ConfigActivity→MainActivity` + 路由 extra + 通知颜色；已在 `ALLOWED` 归一化校验）。
+  - 3 个会话 0 前就存在的未提交基线（不是迁移引入，legacy 与 tag 同样不同）：`Account.java`（多一个空行）、`ThemeSettings.kt`（既有 `dynamic_color` 读写）、`ui/DashboardUiState.kt`（既有 `alipayLoginStatusText`）。三者 legacy 与 Flutter 副本逐字节一致。
+  - 结论：迁移未改动任何 CORE 逻辑；bridge 包为新增。
+
+### 发布构建（本机）
+
+- 命令：`flutter build apk --release --target-platform android-arm64`（签名环境变量四件套，与 CI/原工程同名；本机用临时测试 keystore `%TEMP%\ww-s9-verify.jks`）。
+- 产物：`flutter_app/build/app/outputs/flutter-apk/app-release.apk`（27.8 MB，`lib/` 仅 `arm64-v8a`；D64）。
+- 核对（本机实测）：`aapt2 dump badging` → `package: name='com.water.widget' versionCode='23' versionName='5.5.0'`、`minSdkVersion:'33'`、`targetSdkVersion:'35'`、`compileSdkVersion='37'`；`unzip -l` → `lib/arm64-v8a/{libapp,libflutter,libbarhopper_v3,libdartjni,...}.so`，无 v7a/x86_64；`apksigner verify` → v2 签名通过、单签名者（本机临时证书，DN=Session9 Verify）；`libapp.so` 中检索「Bridge Playground / 组件画廊 / 调试入口 / 会话 9 移除」均为 false。
+- R8：`isMinifyEnabled=true` / `isShrinkResources=true`；`proguard-rules.pro` 已补回 ML Kit keep 规则（D58）。Pigeon 生成代码为直接调用 + StandardMessageCodec，无反射/序列化，R8 可安全重命名；CORE 无反射；manifest 组件由 AGP 自动 keep；支付宝 SDK 自带规则。
+- 覆盖安装：本机无官方 keystore，已用临时 key 验证签名配置生效；**「覆盖安装官方 v5.5.0 并保留旧数据」必须用官方 keystore 或由 CI 发布会话验证**（CI 固定证书 SHA-256 校验）。
+- 真实登录/启动设备：无账号凭据，未在本会话执行；release 的启动、通道注册、R8 产物在模拟器冒烟通过，登录/启停见手动清单（必须真机）。
+
+### CI
+
+- `.github/workflows/android.yml`：PR `validate` 用 `secrets.properties.example`，跑 `flutter pub get/analyze/test`、Kotlin CORE `testDebugUnitTest`、`flutter build apk --debug --target-platform android-arm64`，上传测试报告与 debug APK。
+- Release 保持：`push tags v*` 触发、`contents: write`、五个 API Secrets + `ANDROID_KEYSTORE_BASE64`/密码/别名、版本 tag 校验、签名证书 SHA-256 校验（原常量不变）、R8 mapping artifact、release APK 命名与「已存在则不覆盖」。
+- 只把构建入口/产物路径从根 Gradle 换成 `flutter_app` + `flutter build apk`；新增 `subosito/flutter-action` 固定 3.50.1；SDK 安装步骤补 `ndk;28.2.13676358`（Flutter 模板的 `flutter.ndkVersion`）。Flutter 模板默认忽略的 `android/gradlew`、`gradlew.bat`、`gradle-wrapper.jar` 已显式提交（可执行位 100755），因为 CI 需要在 `flutter build` 之前直接跑 `./gradlew testDebugUnitTest/lintDebug`。
+
+### 无障碍与性能自检（本机模拟器 + 自动化）
+
+- 字体 200%：首页/任务/我的/额度/消费/登录/添加设备/自动任务/外观/水量/更新/关于均有 widget test 覆盖不溢出；本会话补自动任务与任务筛选的 200% 测试。模拟器 `font_scale=2.0` 实测首页空态与「我的」页文字换行、按钮完整，`logcat` 无 `RenderFlex overflowed`。
+- TalkBack：开启系统 TalkBack 后 `uiautomator dump` 实测朗读顺序——
+  - 首页：标题「饮水控制中心」→ 空态合并描述「尚未登录。登录后即可查看额度与消费统计，并控制设备。」→「去『我的』页」→「首页/任务/我的（第 N 个标签，共 3 个，selected）」。
+  - 我的：标题「我的」→ 当前账号卡合并语义（「当前账号，尚未完成用水登录」+ 说明）→「账号管理」→ 空态 →「添加账号」→「设置」→ 设置项（如「外观，主题色、动态取色、深色模式与纯黑」）→ 底部页签。
+  - 任务：首次进入的风险提示按「标题 → 说明 → 3 条风险 → 免责 → 我已阅读并确认」顺序朗读；对话框外内容不可聚焦。
+  - 可点元素均有 Semantics 标签；状态 Chip 同时有文字与图标，不只靠颜色。真机逐条朗读仍需按手动清单复验。
+- 冷启动与首帧：同一次 release（真实通道）冷启动 `am start -W` 实测 `TotalTime 1757ms`（模拟器，含系统启动页；真机需复测）。首帧后直接进入首页，无白屏；启动页与自适应图标沿用会话 8。
+- 列表滚动：首页/任务/消费记录均为 `ListView`/`CustomScrollView` 惰性构建，无嵌套滚动；消费记录分页，任务记录分组折叠。模拟器滑动目视无卡顿；`dumpsys gfxinfo` 对 Flutter 产物未给出有效帧统计（Total frames 0），因此不据此声称具体帧率，真机流畅度见手动清单。
+- Release 冒烟：最终 arm64 release（真实通道）在模拟器安装启动，首页/我的/登录页正常，无 `FATAL EXCEPTION`/`E/flutter`；另用 `--dart-define=USE_FAKE_DATA=true` 的 release 变体验证了已登录首页、启动设备（按钮变「停止」+「已开始接水」Snackbar）、我的页（设备数摘要）与登录页图形码加载，证明 R8 未破坏 Pigeon/Dart 代码（该 fake 包不用于发布）。
 
 ## 已知问题与风险
-- 本机模拟器为 x86_64（`ro.product.cpu.abilist` 含 arm64-v8a 转译）。会话 3 复验：`--target-platform android-arm64` 的 debug APK 可安装，但启动时 `FlutterLoader` 在 `lib/x86_64` 找不到 `libflutter.so` 而崩溃；画廊改用含 x86_64 的 fat debug APK（`flutter build apk --debug`）验证。真机（arm64）尚未验证。
+- 本机模拟器为 x86_64（`ro.product.cpu.abilist` 含 arm64-v8a 转译）。会话 3 曾出现「仅 arm64 的 debug APK 启动时 `FlutterLoader` 找不到 `lib/x86_64/libflutter.so` 而崩溃」；会话 9 复验：仅 arm64 的 debug 与 release APK 均可在该模拟器安装并正常启动（native bridge 生效），旧限制不再复现。真机（arm64）仍需最终验证。
 - Flutter 插件的 buildscript 会绕过工程镜像直连 `maven.google.com`；已在根 `android/build.gradle.kts` 注入镜像（D20），首次构建若仍慢需检查网络。
 - Flutter 模板 `gradle.properties` 自带 `android.newDsl=false` / `android.builtInKotlin=false`，会产生 AGP 弃用警告（模板默认，保留以兼容其 `android {}` DSL）。
 - 会话 8 已删除 `ConfigActivity` 占位类，通知/磁贴/小部件点击统一改为 `MainActivity` + 路由参数（`NativeRoutes`），CORE/资源/APK dex 均无 `ConfigActivity` 残留（D45）。
@@ -114,6 +315,14 @@
 - 会话 8：真机真实账号的「添加小部件 → 点击启动设备、磁贴启动真实设备、真实通知点击（冷/热启动各一次）」未执行（无真实账号与实体设备）。模拟器已验证：小部件添加/渲染/点击打开 App（未配置态）、`cmd statusbar click-tile` 打开 App、`am start` + 路由/恢复 extra 的冷启动与热启动、SplashScreen 与自适应图标。通知的点击 Intent 与上述入口同构（同为 `MainActivity` + `EXTRA_ROUTE`），但仍需真机复验一次。
 - 会话 8：`AppNotifications`/`WaterTileService`/`WaterWidgetProvider` 三个 CORE 文件只允许「Intent 目标」差异、`TaskForegroundService` 只允许「通知颜色」差异；若后续会话要改这些文件的业务逻辑，必须先把对应条目从 `check_core_unchanged.sh` 的 `ALLOWED` 移除，否则白名单会掩盖真实回归。
 - 会话 8：`WidgetRefresh` 依赖设备写操作成功后的显式刷新调用；若后续 bridge 新增其它会改变「当前设备」的入口（例如导入 token 后自动选择设备），需同样补一次刷新。
+- 会话 9：本机没有官方 release keystore，release 只验证了「签名配置生效 + 产物可安装」；覆盖安装官方 v5.5.0 与旧数据保留必须用官方 keystore（或 CI）验证。
+- 会话 9：真实账号登录、真实充值/扫码、真实设备启停仍未在 release 包上执行（无凭据/无实体设备）；release 冒烟只覆盖启动、页面、通道注册与 R8 产物。
+- 会话 9：首页「回前台自动刷新」与「任务完成刷新」已补回，但会增加回前台时的网络请求（与原 `ConfigActivity.onResume` 一致）；弱网下会显示保留旧数据 + 可重试提示。
+- 会话 9：通知权限只在「启动设备/任务成功」与「开启自动任务」时申请；若用户在系统设置里再次关闭，应用不会反复弹窗（与原逻辑一致）。
+- 会话 9：钱包页不再显示当前账号名（原 `WalletActivity` 标题下有账号名）；额度详情是账户作用域页，首页额度卡已显示脱敏账号，未为一行文字新增账户查询。
+- 会话 9：支持开发者只保留爱发电主页链接，原二维码海报与「前往赞助」下单页未迁移（图片资源未复制，D61）。
+- 会话 9：`legacy/` 不参与 CI；若以后要验证旧工程，需要单独 workflow 并补 `legacy/secrets.properties`。
+- 会话 9：本机 `lintDebug` 因 Windows 版 `local.properties` 的路径转义（lint `PropertyEscape`）失败，属本机环境文件问题；CI 在 Linux 生成的路径不含反斜杠/盘符，已改为 Flutter 流程。若要在 Windows 本地跑 lint，请使用转义后的 `local.properties` 或 `flutter build` 生成的版本并在 lint 前恢复转义。
 
 ## 新增依赖/权限/组件清单（含理由）
 - 依赖（均 CORE 所需，无 Compose/miuix/Quickie）：`androidx.core:core-ktx:1.17.0`、`org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2`、`com.android.tools:desugar_jdk_libs:2.1.5`；测试 `junit:junit:4.13.2`、`org.json:json:20250517`。Flutter 侧 `material_ui:1.12.0`（模板默认，替代已弃用的 `flutter/material`）。
@@ -126,8 +335,9 @@
 - 会话 7 新增 Flutter 本地键：`flutter.wallet.pending_recharge.<accountId>`（待核对充值订单，仅新键；旧 Kotlin 键与存储文件均未改）。
 - 会话 8 未新增依赖/权限/导出组件。删除未在 manifest 声明过的 `ConfigActivity` 占位类（无导出变化）；新增 bridge 文件 `WidgetRefresh`（包内工具，非通道方法，B-046）；新增 Flutter 文件 `lib/app/native_entry.dart`、`lib/app/native_entry_source.dart`（MethodChannel `com.water.widget/native_entry`，B-045）。
 - 会话 8 新增资源（均为样式，非组件）：`mipmap-anydpi-v33/ic_launcher.xml`（adaptive + monochrome）、`drawable/ic_launcher_foreground.xml`、`ic_launcher_monochrome.xml`、`widget_button_bg.xml`、`values-v31/colors.xml`、`values-night-v31/colors.xml`、`values-v31/styles.xml`、`values-night-v31/styles.xml`；删除 `drawable/ic_launcher.xml` 与 `drawable/btn_start_gradient.xml`（被替换）。
-- 权限：与原工程一致（9 项 + camera uses-feature），未新增权限。
+- 权限：与原工程一致（9 项 + camera uses-feature），未新增权限。会话 9 只是补回 Android 13+ `POST_NOTIFICATIONS` 的**运行时申请**（权限早已声明，不是新权限）。
 - 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。会话 8 删除未声明的 `ConfigActivity` 占位，未新增任何组件。
+- 会话 9 未新增依赖/权限/导出组件。bridge 新增：`SettingsApi.openExactAlarmSettings/openBatteryOptimizationSettings`（B-047）、`BridgePermissions` 通知权限适配（B-048）、`BridgePermissions` 注入 Device/Task/Settings 三个 Impl；Pigeon 契约随之重新生成。删除 Flutter 依赖 `cupertino_icons`（未使用）。`flutter_localizations` 未引入（`material_ui` 已自带 `GlobalMaterialLocalizations`）。
 
 ## 转换的前 10 大风险（按严重程度排序，附缓解）
 
@@ -199,29 +409,35 @@
 - 下一会话需知：会话 9 做清理/回归/发布构建。删除 debug 专属入口（`lib/features/debug/**`、Bridge Playground、`--dart-define=USE_FAKE_DATA` 分支）前先确认清单；`check_core_unchanged.sh` 的 `ALLOWED` 白名单是会话 8 的刻意例外，发布前请复核 4 个文件的 diff；release 构建需验证 R8 不裁剪 `NativeRoutes`/`MainActivity` 的反射使用（`PendingIntent` 直接引用类，通常安全）与图标/启动页资源；真机仍需复验通知点击与小部件/磁贴启动真实设备。
 
 
+### 会话9（清理、回归、发布构建）
+- 做了什么：① 完整性核对：对照 bridge-inventory（B-001~B-046）、feature-checklist 与原 Compose 页面逐条核对，产出「原功能 → 新位置」表（见上）并补齐 5 处遗漏：自动任务页（D51）、任务「仅看失败」（D52）、钱包「前往账户管理」（D53）、通知权限申请/拒绝反馈（D54）、账号设备数摘要；另补回首页回前台刷新与任务完成刷新（D55）。② 重复入口核对：头像/账号切换只在「我的」账号列表，全应用无刷新按钮，钱包与积分只有首页额度卡一个入口，添加设备只有首页 `+`。③ 清理：移原 Compose 工程到 `legacy/`（用户确认，D56）；删除 debug Playground/组件画廊/debug 入口/占位页与文案（D57）；移除 `cupertino_icons`、默认 launcher PNG、模板 README；修复 release R8 规则（D58）与 AGP 9 的 ABI 打包泄漏（D64）。④ 核心一致性：`check_core_unchanged.sh` + 新增 `check_core_vs_tag.sh` 均通过。⑤ 发布构建：arm64 release 27.8 MB，applicationId/版本/ABI/签名方式与 legacy 一致；真实通道 release 在模拟器启动、首页/我的/登录正常；另用 fake-data release 验证已登录首页、启动设备与登录页（证明 R8 产物可用）。⑥ CI 改为 Flutter 构建，发布触发/Secrets/证书校验/R8 mapping/Release 逻辑保持。⑦ README/NOTICE/UI_SPEC/bridge-coverage 更新（Flutter 版本、命令、legacy、miuix 移除、Quickie 保留、自动任务与 B-047~B-049）。
+- 验证：`flutter pub get`；`flutter analyze` 0 issue；`flutter test` **274 通过**（新增自动任务 view-model 8 项 + widget 6 项，以及仅看失败、钱包跳转、设备数摘要断言）；`flutter_app/android ./gradlew testDebugUnitTest` BUILD SUCCESSFUL；`flutter build apk --debug --target-platform android-arm64` 成功；`flutter build apk --release --target-platform android-arm64` 成功；`gen_pigeon.sh` 幂等；`check_core_unchanged.sh` / `check_core_vs_tag.sh` 通过；`git check-ignore -v secrets.properties` 有输出且 `git log --all -- secrets.properties` 为空。模拟器：release 冷启动 `TotalTime 1757ms`、TalkBack 三页朗读顺序核对、200% 字体无溢出/无 RenderFlex 日志、fake release 启动设备与登录图形码、安装启动无崩溃。
+- 改了哪些文件：新增 `flutter_app/lib/features/me/{auto_task_page,auto_task_controller}.dart`、`flutter_app/test/features/me/{auto_task_controller_test,auto_task_page_test}.dart`、`flutter_app/android/.../bridge/BridgePermissions.kt`、`flutter_app/tool/check_core_vs_tag.sh`；修改 `flutter_app/pigeons/bridge_api.dart` 与 Pigeon 生成文件、`bridge/{BridgeRegistrar,DeviceApiImpl,TaskApiImpl,SettingsApiImpl}.kt`、`lib/data/repositories/settings_repository.dart`、`lib/features/{tasks/tasks_page,quota/quota_page,quota/widgets/wallet_section,home/home_page,me/me_page,me/me_controller,me/me_state,me/widgets/me_settings_section,me/widgets/account_tile,me/about_page}.dart`、`lib/app/{app,app_routes}.dart`、`lib/l10n/{strings,strings_me,strings_tasks,strings_quota}.dart`、`pubspec.yaml`、`pubspec.lock`、`android/app/build.gradle.kts`、`android/app/proguard-rules.pro`、`.github/workflows/android.yml`、`README.md`、`NOTICE`、`docs/{UI_SPEC,bridge-coverage,PROGRESS}.md`、`flutter_app/README.md`；删除 `lib/features/debug/**`、`lib/app/placeholder_detail_page.dart`、`res/mipmap-*dpi/ic_launcher.png`；整体移动 `src/`、`app/`、根 Gradle 文件与 wrapper 到 `legacy/`（Git rename）。
+- 下一会话需知：发布前必须用官方 keystore 或 CI 验证「覆盖安装 v5.5.0 + 旧数据保留」与真实账号登录/启停；`legacy/` 不再参与 CI；新增 bridge 方法见 B-047~B-049；`check_core_vs_tag.sh` 的 3 个 BASELINE 文件是会话 0 前既有差异，不是迁移改动；如需再改 CORE，先按 AGENTS §5 询问。
+
 ## 你需要手动验证的清单（真机，逐条步骤与预期）
 
-> 前提：真机安装 debug APK 并登录真实账号。Playground 只在 debug 构建可见：首页 →「我的」→「调试入口」→「Bridge Playground」；release 构建使用同一外壳但没有调试入口。以下「Playground」指这里。
+> 前提：真机安装 **release APK**（`flutter build apk --release --target-platform android-arm64`，官方签名），登录真实账号。应用内已无任何调试入口/Playground。模拟器已验证项在条目中标注；未标注的必须真机复验。
 
-0. **组件画廊（模拟器/真机均可，会话 3）**：debug 启动 →「组件画廊」→ 逐屏检查浅色/深色/纯黑三段的字体 1.0×/1.5×/2.0×：卡片、指标、列表、开关、Chip、空态、骨架、底部弹窗、对话框均不截断、不溢出；底部弹窗可拖到 90% 再回弹；纯黑背景为 `#000000`；右上勾选标记只在选中卡出现。
-0b. **主题持久化（会话 3）**：调试入口切换「深色/纯黑/动态取色」→ 杀掉进程重开 → 预期仍是上次选择；旧版本 `appearance_settings` 不受影响（覆盖安装后旧键仍在，但新 UI 不读取）。
-0c. **动态取色（Android 12+ 真机，会话 3）**：设置动态取色开 → 换系统壁纸 → 预期主色跟随；关闭后回到青蓝种子色。
+0. **安装与启动（会话 9）**：用官方签名 release 覆盖安装旧版 → 预期安装成功、应用图标/启动页正常、首帧进入首页；`adb logcat` 无 `FATAL EXCEPTION`。**本变量：临时测试 keystore 安装启动通过，覆盖安装未验证。**
+0b. **主题回归（会话 3/5/9）**：我的 → 外观 → 依次切浅色/深色/跟随系统/纯黑/种子色/动态取色（Android 12+）→ 预期全应用即时变化、纯黑为 `#000000`、动态取色跟随壁纸；杀进程重开 → 选择保留；旧 `appearance_settings` 键仍在（可用 `run-as` 检查，不要求展示）。
+0c. **通知权限（会话 9）**：首次点设备「启动」或任务「运行今日任务」→ 预期弹出通知权限系统弹窗（Android 13+）；点「不允许」→ 预期 Toast「未开启通知权限，功能仍会运行，但通知栏不会显示进度」；到系统设置开启后，再触发一次接水/任务 → 通知栏出现对应通知。
 
-1. **登录（必须真机真实账号）**：Playground「LoginApi」→ `loadCaptcha`（输入真实手机号）→ 预期返回图片字节并在页面显示；`sendSms`（输入手机号+图形码+captchaKey）→ 预期手机收到短信；`login`（手机号+短信码+platform=app）→ 预期返回「用水登录已完成…」或「设备与积分登录均已完成」。
-2. **读取账号（脱敏）**：`AccountApi.listAccounts` → 预期列表含 `maskedPhone`（如 138****8000）、`accountId`（64 位 hex），**绝不出现完整手机号或 token**；`dashboardSummary` → 预期额度/积分/设备/登录状态文案正确。
-3. **设备列表（必须真机）**：`DeviceApi.syncFavoriteDevices` → 预期返回服务器收藏设备；`addDevice`（输入设备编号）→ 预期「设备已保存」；`editDeviceAlias`/`selectControlCenterDevice`/`removeDevice` 按序验证。
-4. **启停设备（必须真机，需实体设备）**：`startDevice`（选设备）→ 预期返回 STARTED 且设备出水/前台通知出现；`stopDevice` → 预期返回空串（成功）或错误文案；退到后台任务应继续跑（前台服务 + 通知）。
-5. **扫码（必须真机，需相机）**：`ScanApi.scanDevice` → 预期拉起竖屏扫码页，扫有效二维码返回归一化设备编号；拒绝相机权限返回「需要相机权限才能扫码…」。
-6. **钱包余额（必须真机真实账号）**：`WalletApi.loadWallets` → 预期返回余额字符串（`¥x.xx`）；`loadRechargeProducts`（endpointId）→ 预期返回充值产品；`loadAvailableScore` → 预期返回可用积分。
-7. **统计/账单（必须真机）**：`StatsApi.refreshRecentWaterBills` → 预期「近期账单已同步」或部分同步文案；`loadBills(accountId, 0)` → 预期返回接水消费记录；`loadBillPayment(accountId, billId)` → 预期支付明细。
-8. **任务（必须真机，需真实账号与风险确认）**：`TaskApi.isRiskConfirmed`（false）→ `confirmRisk` → `startTasks` → 预期返回 STARTED 且前台通知出现；订阅 `TaskRunStream` 观察进度日志（脱敏）与结果。
-9. **设置/更新（可在模拟器）**：`SettingsApi.read/saveWaterUsageSettings`、`readAppearanceSettings/setThemeMode/setDynamicColor`、`readAutoTaskSettings/setAutoTaskEnabled/setAutoTaskTime` 逐项读写；`UpdateApi.checkUpdate` 预期返回更新检查结果；`readUpdatePolicy/setUpdatePolicy` 读写。
-10. **事件流（真机/模拟器均可）**：分别订阅 device/task/login/update 四个流，触发对应动作，预期收到事件。
-11. **副作用二次确认**：Playground 中有副作用的接口点击后应弹出二次确认，确认后才执行；只读接口直接返回结果。
-12. **支付宝充值（必须真机真实账号，且需已签约/有余额）**：`WalletApi.startRecharge(endpointId, ownerId, productId)` → 预期拉起支付宝，支付后返回「充值订单已付款」/「支付结果确认中…」/「已取消支付」等结果；`checkRecharge(orderId)` 可核对。**注意：真实扣款，仅在有真实充值需求时测试。**
-13. **覆盖安装兼容（真机）**：从 v5.5.0 原包覆盖安装 debug APK，确认旧登录/设备/设置数据仍在（applicationId/键名/签名一致）。
+1. **登录（必须真机真实账号）**：我的 →「添加账号」→ 输入手机号 → 刷新图形验证码（图片出现，焦点自动到图形码）→ 输入图形码 → 发送短信（60 秒倒计时）→ 输入短信码 → 完成用水登录 → 预期回到「我的」，新账号成为当前账号，首页额度卡账号标签随之更新。
+2. **账号与脱敏（必须真机）**：账号列表只显示脱敏号（如 138****8000）与「N 台设备」摘要，**绝不出现完整手机号或 token**；切换账号 → 首页额度/统计/设备随之切换；杀进程重开 → 当前账号保持。
+3. **设备管理（必须真机真实账号）**：首页下拉刷新 → 预期同步服务器收藏设备名称；「+」→ 手动输入设备号保存 → 返回首页出现新设备；溢出菜单「改别名/设为默认/删除」逐项验证；接水中删除 → 提示「请先停止接水，再移除设备」。
+4. **启停设备（必须真机，需实体设备）**：点「启动」→ 按钮禁用并显示进度，随后变「停止」，设备出水、通知出现；点「停止」→ 按钮显示「停止中」再回「启动」，通知给出本次消费；退到后台任务应继续跑（前台服务 + 通知）。
+5. **扫码（必须真机，需相机）**：添加设备 →「扫码添加」→ 首次申请相机权限 → 有效二维码自动填入归一化设备号；无效二维码提示「二维码中未找到有效设备编号」；拒绝权限 → 底部弹窗含「去系统设置 / 重新尝试扫码 / 改为手动输入」。
+6. **钱包与充值（必须真机真实账号）**：首页额度卡 → 钱包段 → 余额/产品来自服务端；选择产品 → 确认框 →「确认并前往支付宝」→ 取消返回提示「已取消支付」；支付成功提示并刷新余额；待核对订单可「查询本次充值结果」。**真实扣款，仅在有需求时测试。**
+7. **统计/账单（必须真机）**：首页三张统计卡显示今日/本月/本年金额+水量；点任一卡 → 消费记录 →「加载更多账单」追加、支付明细可展开、水量/金额与核心一致。
+8. **任务（必须真机，需真实账号）**：首次进入任务页 → 风险提示（不可关闭）→ 确认 →「运行今日任务」→ 通知栏进度；运行中退后台再回来 → 进度与逐账号状态更新；结束后记录按账号分组显示时间/结果/已核验积分；点「仅看失败」→ 只保留失败记录，计数变「N 条失败记录」，无失败时显示「没有失败记录」。
+9. **设置/更新（真机/模拟器）**：水量显示与兑换比例（开关/金额 0 被 Kotlin 拒绝/恢复默认 0.16 与 500）；应用更新（当前版本、检查更新、前往下载、四档自动检查频率）；关于（版本、开源地址、许可证、支持开发者链接、免责声明）。
+10. **自动任务（必须真机）**：我的 →「自动任务」→ 开启 → 预期申请通知权限；点「每日执行时间」→ 时间选择器为中文 24 小时制 → 保存后摘要变「每天 HH:mm」；未授权精确闹钟时显示「待授权」+「允许定时执行」→ 跳系统「闹钟与提醒」页，返回后状态刷新；「忽略电池优化」→ 跳系统页，返回后显示「已忽略电池优化」；关闭开关 → 摘要「已关闭」。
+11. **二次确认（真机）**：删除账号/删除设备/复制敏感凭据/充值确认 → 均先弹出确认框；取消不执行。
+12. **事件流表现（真机）**：启动/停止设备、运行任务、切换账号、检查更新时，页面状态无需手动刷新即可更新（首页设备按钮、任务进度、账号状态 Chip、更新提示）。
+13. **覆盖安装兼容（真机，必须官方签名）**：从 v5.5.0 原包覆盖安装 release APK → 预期旧登录/设备/预算设置/任务风险确认/消费历史全部保留（applicationId/键名/签名一致）；桌面小部件与磁贴仍指向当前账号/设备。**本机无官方 keystore，未验证。**
 
-14. **应用外壳与导航（会话 4，模拟器/真机）**：启动 → 首页顶栏只有「饮水控制中心」，无头像/账号入口；底部 NavigationBar 三个目的地；点「任务」「我的」显示占位页；在「任务/我的」按系统返回 → 预期先回首页、再按才退出；横屏/平板宽度 ≥600dp → 预期左侧 NavigationRail、内容最大宽度 720 居中；从首页进入额度详情/消费记录/添加设备 → 预期是占位页，返回键/预测性返回手势（Android 14+ 开发者选项「预测性返回动画」）可返回且手势有跟手预览。
+14. **应用外壳与导航（会话 4，模拟器/真机）**：启动 → 首页顶栏只有「饮水控制中心」，无头像/账号入口；底部 NavigationBar 三个目的地，点「任务」「我的」进入真实页面；在「任务/我的」按系统返回 → 预期先回首页、再按才退出；横屏/平板宽度 ≥600dp → 预期左侧 NavigationRail、内容最大宽度 720 居中；从首页进入额度详情/消费记录/添加设备 → 真实二级页，返回键/预测性返回手势（Android 14+ 开发者选项「预测性返回动画」）可返回且手势有跟手预览。
 15. **首页数据（会话 4，必须真机真实账号）**：额度卡大字显示额度，下一行是「钱包 ¥… + 积分 …（≈¥…）」，底部只读 chip 是脱敏手机号（138****8000），整卡可点进额度详情；三张统计卡显示今日/本月/本年的 ¥ 金额 + 水量，点任一张进消费记录；信息图标弹出「水量按统一比例估算，不区分设备」等说明；整页**没有**刷新按钮、没有头像、没有账号切换。
 16. **设备启停（会话 4，必须真机真实账号 + 实体设备）**：点某设备「启动」→ 按钮立刻禁用并显示「启动中」+ 进度，随后变「停止」，设备出水、原生前台通知出现；启动失败（如未完成用水登录）→ 底部 Snackbar 显示原生失败文案；点「停止」→ 按钮显示「停止中」再回「启动」，原生通知给出本次消费结果，首页额度/统计自动刷新（无需手动刷新）。
 17. **设备菜单（会话 4，必须真机真实账号）**：右上角「⋮」→「设为默认」（当前默认项禁用）→ 预期该卡变成选中底色 + 图钉图标；「改别名」→ 输入新名称保存 → 列表名称更新（留空保存 → 恢复默认名称）；「删除」→ 二次确认 → 设备消失 + Snackbar「设备已从本地移除」+「撤销」→ 点撤销后设备回来、别名与默认设备恢复；接水中点删除 → 预期提示「请先停止接水，再删除设备」且设备仍在。
@@ -247,7 +463,7 @@
 35. **任务页外观与无障碍（会话 6，模拟器/真机）**：浅色/深色/纯黑/动态取色下任务页对比度足够、状态卡与记录卡不破版；系统字体 200% → 状态卡/记录行/按钮不截断；横屏/平板 ≥600dp → NavigationRail + 内容限宽 720 居中；TalkBack 下运行按钮、进度、状态 Chip（已核验 +N 分）、失败图标均有可读语义。
 
 36. **添加设备（会话 7，必须真机 + 相机/真实账号）**：首页「设备」右侧加号 → 添加设备页。点「扫码添加」首次应申请相机权限并拉起 Quickie 扫码；扫有效二维码 → 输入框自动填入原生归一化设备号，底部提示「已识别设备编号：…」；扫无效二维码 → 提示「二维码中未找到有效设备编号」。拒绝相机权限 → 底部弹窗含「去系统设置 / 重新尝试扫码 / 改为手动输入」；选「去系统设置」应打开本应用设置页。手动输入已存在设备号 → 保存后提示「该设备已在设备列表中，已设为控制中心默认设备」并返回首页；输入新设备号 → 提示「设备已保存」、返回首页且设备列表刷新并出现新设备；断网时设备列表读取失败显示原生错误 + 重试，仍可手动保存（保存失败给出明确文案）。
-37. **钱包与充值（会话 7，必须真机 + 真实账号；真实支付由你决定）**：首页额度卡 → 额度详情 → 钱包段：wallet 余额与产品来自服务端；选择最小金额产品 →「充值 ¥…」→ 确认框显示钱包/金额 →「确认并前往支付宝」应拉起支付宝；取消支付 → 页面提示「已取消支付」且不出现「查询本次充值结果」；支付成功 → 提示「充值订单已付款」并刷新余额；若返回「充值订单尚未确认付款…」或核对失败 → 保留「查询本次充值结果」按钮，点击后按服务端状态显示已付款/失败/取消/待确认，不自动重复扣款。未完成用水登录时显示「需要用水登录」说明且不请求钱包。**不要由代理自动发起真实支付。**
+37. **钱包与充值（会话 7，必须真机 + 真实账号；真实支付由你决定）**：首页额度卡 → 额度详情 → 钱包段：wallet 余额与产品来自服务端；选择最小金额产品 →「充值 ¥…」→ 确认框显示钱包/金额 →「确认并前往支付宝」应拉起支付宝；取消支付 → 页面提示「已取消支付」且不出现「查询本次充值结果」；支付成功 → 提示「充值订单已付款」并刷新余额；若返回「充值订单尚未确认付款…」或核对失败 → 保留「查询本次充值结果」按钮，点击后按服务端状态显示已付款/失败/取消/待确认，不自动重复扣款。未完成用水登录时显示「需要用水登录」说明 +「前往账户管理」按钮，点击回到「我的」页签；不请求钱包。**不要由代理自动发起真实支付。**
 38. **积分段与兑换（会话 7，必须真机 + 真实账号）**：额度详情 → 积分段：显示已获取可用积分合计与「N/M 个账号已获取」、每个账号可用/累计积分与最近记录；记录超过 8 条可「查看更多记录」，超过 20 条以服务端返回为准。选择兑换档位（100/1000 积分）→ 对话框输入份数：超过可用份数/非数字时确认按钮禁用并显示「请输入 1～N 之间的整数份数」；合法份数显示合计消耗积分与金额；确认后按原生结果提示兑换完成/待确认，并刷新钱包与积分。
 39. **消费记录翻页（会话 7，必须真机 + 真实账号）**：首页任一统计卡 → 消费记录。顶部账号卡可切换（只列出完成用水登录的账号）；列表仅显示接水消费，金额与估算水量由核心结果展示；滚动到底点「加载更多账单」→ 追加下一页，页码/「已加载 N 页」/「已加载全部」状态正确；无记录 → 空态与原生说明；断网 → 第一页错误可重试，加载更多失败保留已有记录并可重试；展开「查看支付明细」→ 显示本次总花费与各支付渠道/积分抵扣拆分，失败可重试。
 40. **三页外观与无障碍（会话 7，模拟器/真机）**：浅色/深色/纯黑/动态取色下三页均可读；系统字体 200% → 额度卡、钱包/产品卡、积分记录、消费记录、添加设备表单与对话框不截断不溢出；横屏/平板 ≥600dp → 内容限宽 720 居中；TalkBack 下钱包/产品选择（selected）、充值/查询按钮、积分记录、账单展开与账号切换均有可读语义；触控目标 ≥48dp。
@@ -258,5 +474,12 @@
 44. **快捷设置磁贴（会话 8，真机）**：下拉控制中心 → 编辑 → 添加「启动设备」磁贴；未配置时点击 → Toast「请先在 App 中登录并选择设备」并打开 App 首页；已配置时点击 → 设备启动、磁贴短暂显示「启动中…」约 1.2 秒后回到「启动设备」。磁贴图标随系统主题着色，浅/深色下均可见。
 45. **通知点击（会话 8，真机 + 真实账号，冷/热各一次）**：触发起水/接水完成通知或任务进度通知 → 杀掉进程后点通知（冷启动）→ App 打开并落在首页（任务进度通知同样落首页，与原 ConfigActivity 行为一致）；App 停留在二级页时点通知（热启动）→ 回到首页层级；接水失败通知（recovery）→ 首页底部出现「控制中心出水失败，请检查用水登录信息、设备与签约状态」。通知小图标为水滴剪影，强调色为主题色。
 46. **图标与启动页（会话 8，Android 12+ 真机）**：桌面/应用抽屉图标为圆形自适应图标（青蓝底白水滴），开启系统「主题图标」后变为单色 themed 图标；冷启动 App → 先显示主题色底 + 应用图标的系统启动页（深色模式为深色底），随后直接进入 Flutter 首页，无白屏闪烁。
+
+47. **自动任务页（会话 9，真机）**：我的 →「自动任务」→ 预期打开二级页（不是弹窗）：说明卡 +「自动积分任务」开关 +「每日执行时间」+「忽略电池优化」；开关打开时摘要从「已关闭」变「每天 HH:mm」，并申请通知权限；改时间 → 中文 24 小时时间选择器 → 保存后立即生效；撤掉精确闹钟授权 → 摘要变「待授权」并出现「允许定时执行」，点击跳到系统「闹钟与提醒」页，返回后状态刷新；点「忽略电池优化」→ 系统页，授权返回后显示「已忽略电池优化」；字体内 200% 不截断。
+48. **失败筛选（会话 9，真机 + 真实账号）**：任务页出现失败记录后，「运行记录」右侧出现「仅看失败」Chip；点选 → 只保留失败记录、计数「N 条失败记录」；再点 → 恢复「最近 N 条 · 按账号分组」；无失败记录时不显示 Chip。
+49. **通知权限与反馈（会话 9，Android 13+ 真机）**：见 0c；另外在系统设置里关闭本应用通知后再启动设备/运行任务 → 预期不再弹权限框、功能仍运行，但通知栏无进度（与原逻辑一致）。
+50. **刷新时机（会话 9，真机 + 真实账号）**：在别的设备/网页端改变额度或消费后，把 App 切到后台再回前台（停留在首页）→ 预期额度/统计/设备自动刷新，无需下拉；运行一次任务结束 → 回到首页预期额度/积分已刷新（任务页记录与通知栏一致）。
+51. **Release 包（会话 9）**：`aapt2 dump badging build/app/outputs/flutter-apk/app-release.apk` → `package=com.water.widget`、`versionCode=23`、`versionName=5.5.0`、`minSdk=33`、`targetSdk=35`；`unzip -l` 只有 `lib/arm64-v8a/`（约 27.8 MB）；应用内无任何「调试入口/组件画廊/Bridge Playground」；`apksigner verify --print-certs` 的 SHA-256 与官方旧版一致（CI 常量 `9bd997…fc92`）。
+52. **真机无障碍与性能（会话 9）**：TalkBack 下首页/任务/我的按「标题 → 主要内容 → 操作 → 页签」顺序朗读，风险对话框外不可聚焦；字体 200% 三页不截断；冷启动首帧无明显卡顿（本机模拟器 release 1760 ms，真机应更低）；首页/任务/消费记录连续快速滚动 10 次无掉帧/白块；预测性返回手势（Android 14+）有跟手动画。
 
 

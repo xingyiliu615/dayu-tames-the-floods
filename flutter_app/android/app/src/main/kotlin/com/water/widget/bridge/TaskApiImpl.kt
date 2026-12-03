@@ -17,7 +17,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** B-020~B-022：风险确认、启动积分任务、任务进度快照。 */
-class TaskApiImpl(private val context: Context) : TaskApi {
+class TaskApiImpl(
+    private val context: Context,
+    private val permissions: BridgePermissions
+) : TaskApi {
 
     override suspend fun isRiskConfirmed(): Boolean = withContext(Dispatchers.IO) {
         TaskRiskConsent.isConfirmed(context)
@@ -30,6 +33,13 @@ class TaskApiImpl(private val context: Context) : TaskApi {
     override suspend fun startTasks(): TaskStartResult {
         // moved from ConfigActivity.kt:169-188（runTasksInHome）
         val result = withContext(Dispatchers.Main) { TaskForegroundService.start(context) }
+        // moved from ConfigActivity.kt:105/193-204（runWithNotificationPermission）：
+        // 启动成功或已在运行时申请通知权限，失败不申请。
+        if (result == TaskForegroundService.StartResult.STARTED ||
+            result == TaskForegroundService.StartResult.ALREADY_RUNNING
+        ) {
+            withContext(Dispatchers.Main) { permissions.requestNotificationsIfNeeded() }
+        }
         return when (result) {
             TaskForegroundService.StartResult.STARTED -> TaskStartResult(TaskStartResultEnum.STARTED, "")
             TaskForegroundService.StartResult.ALREADY_RUNNING ->

@@ -48,6 +48,7 @@ class AccountTile extends StatelessWidget {
       semanticLabel: [
         account.title,
         account.maskedPhone,
+        if (account.deviceSummary.isNotEmpty) account.deviceSummary,
         selected ? MeStrings.currentAccount : '',
         '${MeStrings.accountWaterLogin}，${account.appLoginStatus}',
         '${MeStrings.accountPointsLogin}，${account.alipayLoginStatus}',
@@ -94,6 +95,15 @@ class AccountTile extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                    if (account.deviceSummary.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        account.deviceSummary,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

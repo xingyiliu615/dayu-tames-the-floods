@@ -24,6 +24,7 @@ class MeState {
     this.status = MeStatus.loading,
     this.accounts = const <AccountSummary>[],
     this.waterUsage,
+    this.autoTask,
     this.error,
     this.busyAccountId,
     this.checkingIds = const <String>{},
@@ -34,6 +35,9 @@ class MeState {
 
   /// 首页「水量显示与兑换比例」条目的摘要；读取失败时为 null（不影响账号列表）。
   final WaterUsageSettingsData? waterUsage;
+
+  /// 「自动任务」条目的摘要；读取失败时为 null（不影响账号列表）。
+  final AutoTaskSettingsData? autoTask;
 
   /// 页面级错误：无数据时为失败原因；有数据时表示最近一次刷新失败。
   final AppError? error;
@@ -63,6 +67,7 @@ class MeState {
     MeStatus? status,
     List<AccountSummary>? accounts,
     WaterUsageSettingsData? waterUsage,
+    AutoTaskSettingsData? autoTask,
     AppError? error,
     bool clearError = false,
     String? busyAccountId,
@@ -73,6 +78,7 @@ class MeState {
       status: status ?? this.status,
       accounts: accounts ?? this.accounts,
       waterUsage: waterUsage ?? this.waterUsage,
+      autoTask: autoTask ?? this.autoTask,
       error: clearError ? null : (error ?? this.error),
       busyAccountId: clearBusy ? null : (busyAccountId ?? this.busyAccountId),
       checkingIds: checkingIds ?? this.checkingIds,

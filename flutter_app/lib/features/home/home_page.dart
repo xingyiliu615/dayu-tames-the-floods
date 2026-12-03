@@ -1,4 +1,6 @@
 // 首页：额度卡 + 消费统计 + 设备列表。四种状态 + 登录失效；只用下拉刷新。
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,11 +26,35 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends ConsumerState<HomePage> {
+class _HomePageState extends ConsumerState<HomePage>
+    with WidgetsBindingObserver {
+  DateTime? _lastResumeRefresh;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     ref.read(homeControllerProvider.notifier).ensureLoaded();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 对应原 ConfigActivity.onResume：回到前台时静默刷新额度/统计/设备（不显示刷新按钮）。
+    if (state != AppLifecycleState.resumed) return;
+    if (!ref.read(homeControllerProvider).hasData) return;
+    final now = DateTime.now();
+    final last = _lastResumeRefresh;
+    if (last != null && now.difference(last) < const Duration(seconds: 2)) {
+      return;
+    }
+    _lastResumeRefresh = now;
+    unawaited(ref.read(homeControllerProvider.notifier).refresh());
   }
 
   @override
@@ -160,7 +186,10 @@ class _HomePageState extends ConsumerState<HomePage> {
   // ============================ 设备操作 ============================
 
   Future<void> _openQuotaDetail() async {
-    await AppRoutes.openQuotaDetail(context);
+    await AppRoutes.openQuotaDetail(
+      context,
+      onOpenAccounts: widget.onOpenMe,
+    );
     if (!mounted) return;
     // 充值/兑换完成后返回首页，刷新额度与统计。
     await ref.read(homeControllerProvider.notifier).refresh();

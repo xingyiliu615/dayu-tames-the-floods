@@ -10,17 +10,21 @@ class MeSettingsSection extends StatelessWidget {
   const MeSettingsSection({
     super.key,
     required this.waterUsage,
+    required this.autoTask,
     required this.updateSubtitle,
     required this.onAppearance,
     required this.onWater,
+    required this.onAutoTask,
     required this.onUpdate,
     required this.onAbout,
   });
 
   final WaterUsageSettingsData? waterUsage;
+  final AutoTaskSettingsData? autoTask;
   final String updateSubtitle;
   final VoidCallback onAppearance;
   final VoidCallback onWater;
+  final VoidCallback onAutoTask;
   final VoidCallback onUpdate;
   final VoidCallback onAbout;
 
@@ -59,6 +63,13 @@ class MeSettingsSection extends StatelessWidget {
                 onTap: onWater,
               ),
               ListItem(
+                title: MeStrings.autoTaskTitle,
+                subtitle: _autoTaskSubtitle(autoTask),
+                leading: const Icon(Icons.schedule_outlined),
+                showChevron: true,
+                onTap: onAutoTask,
+              ),
+              ListItem(
                 title: MeStrings.settingsUpdate,
                 subtitle: updateSubtitle,
                 leading: const Icon(Icons.system_update_outlined),
@@ -83,5 +94,15 @@ class MeSettingsSection extends StatelessWidget {
     if (data == null) return null;
     if (!data.visible) return MeStrings.settingsWaterHidden;
     return MeStrings.waterSummary(data.amountYuan, data.volumeMl);
+  }
+
+  /// 与旧版 AutoTaskSettings 的副标题一致：已关闭 / 待授权 / 每天 HH:mm。
+  static String? _autoTaskSubtitle(AutoTaskSettingsData? data) {
+    if (data == null) return MeStrings.autoTaskSectionSubtitle;
+    if (!data.enabled) return MeStrings.autoTaskOff;
+    if (!data.canScheduleExactAlarms) return MeStrings.autoTaskPendingAuth;
+    return MeStrings.autoTaskEveryDay(
+      MeStrings.autoTaskTimeOf(data.hour, data.minute),
+    );
   }
 }

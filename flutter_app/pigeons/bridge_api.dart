@@ -517,6 +517,14 @@ abstract class SettingsApi {
 
   @async
   void setAutoTaskTime(int hour, int minute);
+
+  /// 打开系统的「闹钟与提醒」授权页（精确闹钟）。
+  @async
+  void openExactAlarmSettings();
+
+  /// 打开系统的电池优化设置（忽略电池优化）。
+  @async
+  void openBatteryOptimizationSettings();
 }
 
 @HostApi()

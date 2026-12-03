@@ -38,6 +38,10 @@ abstract final class TasksStrings {
   // ============================ 运行记录 ============================
   static const String recordsSection = '运行记录';
   static String recordsCount(int count) => '最近 $count 条 · 按账号分组';
+  static String recordsFailuresCount(int count) => '$count 条失败记录';
+  static const String recordsFilterFailures = '仅看失败';
+  static const String recordsNoFailuresTitle = '没有失败记录';
+  static const String recordsNoFailuresMessage = '本次运行记录中没有失败项。';
   static const String overallGroup = '整体运行';
   static String groupCount(int count) => '$count 条记录 · 最新在前';
   static const String recordsEmptyTitle = '还没有运行记录';

@@ -43,11 +43,14 @@ abstract final class AppRoutes {
     );
   }
 
-  static Future<void> openQuotaDetail(BuildContext context) =>
+  static Future<void> openQuotaDetail(
+    BuildContext context, {
+    VoidCallback? onOpenAccounts,
+  }) =>
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           settings: const RouteSettings(name: quotaDetail),
-          builder: (_) => const QuotaPage(),
+          builder: (_) => QuotaPage(onOpenAccounts: onOpenAccounts),
         ),
       );
 

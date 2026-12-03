@@ -17,7 +17,8 @@ set -euo pipefail
 
 # 仓库根目录（本脚本位于 flutter_app/tool/）
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SRC="$ROOT/src/main"
+# 会话 9：原 Compose 工程整体移到 legacy/（用户确认），CORE 基线路径随之调整。
+SRC="$ROOT/legacy/src/main"
 DST="$ROOT/flutter_app/android/app/src/main"
 
 # CORE + CORE 依赖文件（相对 src/main 的路径），与会话 1 复制的文件一一对应。

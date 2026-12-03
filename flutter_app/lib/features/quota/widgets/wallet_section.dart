@@ -19,6 +19,7 @@ class WalletSection extends StatelessWidget {
     required this.onSelectProduct,
     required this.onRecharge,
     required this.onCheckOrder,
+    this.onOpenAccounts,
   });
 
   final WalletState state;
@@ -27,6 +28,9 @@ class WalletSection extends StatelessWidget {
   final ValueChanged<RechargeProductInfo> onSelectProduct;
   final ValueChanged<RechargeProductInfo> onRecharge;
   final VoidCallback onCheckOrder;
+
+  /// 缺少用水登录时跳到「我的」页账号管理（对应原 WalletActivity「前往账户管理」按钮）。
+  final VoidCallback? onOpenAccounts;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +48,7 @@ class WalletSection extends StatelessWidget {
       ),
       WalletStatus.empty =>
         state.missingAppToken
-            ? const _MissingTokenCard()
+            ? _MissingTokenCard(onOpenAccounts: onOpenAccounts)
             : const _EmptyWallets(),
       WalletStatus.data => _content(context),
     };
@@ -365,7 +369,9 @@ class _MessageCard extends StatelessWidget {
 }
 
 class _MissingTokenCard extends StatelessWidget {
-  const _MissingTokenCard();
+  const _MissingTokenCard({this.onOpenAccounts});
+
+  final VoidCallback? onOpenAccounts;
 
   @override
   Widget build(BuildContext context) {
@@ -384,6 +390,16 @@ class _MissingTokenCard extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
+          if (onOpenAccounts != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton(
+                onPressed: onOpenAccounts,
+                child: const Text(QuotaStrings.missingTokenAction),
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -180,6 +180,30 @@ void main() {
     expect(find.text(TasksStrings.recordsSection), findsOneWidget);
   });
 
+  testWidgets('仅看失败筛选只保留失败记录，并可恢复全部记录', (tester) async {
+    _setSize(tester);
+    await tester.pumpWidget(
+      _app(ScriptedTaskRepository(snapshot: fakeTaskRunPartial())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(TasksStrings.recordsFilterFailures), findsOneWidget);
+    expect(find.text(TasksStrings.recordsCount(5)), findsOneWidget);
+
+    await tester.tap(find.text(TasksStrings.recordsFilterFailures));
+    await tester.pumpAndSettle();
+
+    expect(find.text(TasksStrings.recordsFailuresCount(1)), findsOneWidget);
+    expect(find.textContaining('到账核验失败'), findsOneWidget);
+    expect(find.text('本账号已确认增加 5 分'), findsNothing);
+
+    await tester.tap(find.text(TasksStrings.recordsFilterFailures));
+    await tester.pumpAndSettle();
+
+    expect(find.text(TasksStrings.recordsCount(5)), findsOneWidget);
+    expect(find.text('本账号已确认增加 5 分'), findsOneWidget);
+  });
+
   testWidgets('字体放大 200% 时任务页不溢出', (tester) async {
     _setSize(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 2;

@@ -17,7 +17,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** B-007~B-013：设备同步、增删改、默认设备、启停。 */
-class DeviceApiImpl(private val context: Context) : DeviceApi {
+class DeviceApiImpl(
+    private val context: Context,
+    private val permissions: BridgePermissions
+) : DeviceApi {
 
     override suspend fun syncFavoriteDevices(): List<DeviceInfo> = withContext(Dispatchers.IO) {
         // moved from ConfigActivity.kt:431-459（fetchDevices）+ 461-508（applyDeviceSyncResult）
@@ -127,6 +130,11 @@ class DeviceApiImpl(private val context: Context) : DeviceApi {
         if (deviceId.isBlank()) return DeviceStartResult(WaterStartResultEnum.FAILED, "请先选择设备")
         val result = withContext(Dispatchers.Main) {
             WaterService.start(context, deviceId, AppWidgetManager.INVALID_APPWIDGET_ID)
+        }
+        // moved from ConfigActivity.kt:116（runWithNotificationPermission { startDevice(...) }）：
+        // 先启动再申请通知权限，STARTED / ALREADY_RUNNING 都申请，FAILED 不申请。
+        if (result != WaterService.StartResult.FAILED) {
+            withContext(Dispatchers.Main) { permissions.requestNotificationsIfNeeded() }
         }
         return when (result) {
             WaterService.StartResult.STARTED -> DeviceStartResult(WaterStartResultEnum.STARTED, "")

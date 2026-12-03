@@ -56,5 +56,8 @@ Derived files in this repository (each keeps a source comment in its header):
 No FlClash source tree is vendored in this repository; only the adapted files
 listed above are included.
 
-Other third-party components keep their own licenses (miuix Apache-2.0,
-QuickieExtended MIT, and the Flutter/Dart packages listed in pubspec.lock).
+Other third-party components keep their own licenses (QuickieExtended MIT,
+Alipay SDK under its own terms, Flutter/Dart and AndroidX packages under their
+respective licenses, listed in pubspec.lock and the Gradle dependency graph).
+miuix is no longer used: the Flutter UI replaced the Compose pull-to-refresh
+component in session 9.

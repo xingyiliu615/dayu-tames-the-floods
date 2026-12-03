@@ -35,6 +35,9 @@ class _TasksPageState extends ConsumerState<TasksPage>
   bool _riskDialogOpen = false;
   bool _confirmingRisk = false;
 
+  /// 运行记录「仅看失败」筛选（对应原 TaskScreen.kt:180-187 的 FilterChip）。
+  bool _onlyFailures = false;
+
   @override
   void initState() {
     super.initState();
@@ -128,7 +131,12 @@ class _TasksPageState extends ConsumerState<TasksPage>
     TasksPage page,
   ) {
     final width = AppSpacing.widthOf(context);
-    final groups = groupTaskRecords(state.records);
+    final allRecords = state.records;
+    final hasFailures = allRecords.any((record) => record.failure);
+    final visibleRecords = _onlyFailures
+        ? allRecords.where((record) => record.failure).toList(growable: false)
+        : allRecords;
+    final groups = groupTaskRecords(visibleRecords);
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -173,20 +181,38 @@ class _TasksPageState extends ConsumerState<TasksPage>
               width,
               AppSpacing.sm,
             ),
-            trailing: state.records.isEmpty
-                ? null
-                : Text(
-                    TasksStrings.recordsCount(state.records.length),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
+            trailing: hasFailures
+                ? FilterChip(
+                    selected: _onlyFailures,
+                    onSelected: (value) =>
+                        setState(() => _onlyFailures = value),
+                    label: const Text(TasksStrings.recordsFilterFailures),
+                    selectedColor:
+                        Theme.of(context).colorScheme.errorContainer,
+                  )
+                : null,
           ),
+          if (allRecords.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: width),
+              child: Text(
+                _onlyFailures
+                    ? TasksStrings.recordsFailuresCount(visibleRecords.length)
+                    : TasksStrings.recordsCount(allRecords.length),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
           if (groups.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.history,
-              title: TasksStrings.recordsEmptyTitle,
-              message: TasksStrings.recordsEmptyMessage,
+              title: _onlyFailures
+                  ? TasksStrings.recordsNoFailuresTitle
+                  : TasksStrings.recordsEmptyTitle,
+              message: _onlyFailures
+                  ? TasksStrings.recordsNoFailuresMessage
+                  : TasksStrings.recordsEmptyMessage,
             )
           else
             for (final group in groups)

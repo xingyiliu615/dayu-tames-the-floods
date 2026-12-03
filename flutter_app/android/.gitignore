@@ -1,8 +1,7 @@
-gradle-wrapper.jar
+# Gradle wrapper 随仓库提交：CI 需要在 flutter build 之前直接跑 ./gradlew
+# （Flutter 模板默认忽略，但会话 9 的 CI 先执行 CORE 单测/lint，故显式跟踪）。
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/

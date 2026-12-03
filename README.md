@@ -12,6 +12,7 @@ WaterWidget 是一个面向慧生活798用户的第三方 Android 设备控制�
 - 查看校园钱包余额、通过支付宝充值，并核对服务端充值订单
 - 扫描二维码或手动添加设备编号
 - 每日签到、积分任务与按账号分组的执行记录，通知栏显示进度及已核验积分变化
+- 自动任务：每天在设定时间由系统闹钟触发全部账号的签到与积分任务，可授权精确闹钟、忽略电池优化
 - 本地优先的今日 / 本月 / 本年消费统计，支持按账号翻页查看消费记录
 - 可隐藏预估水量或自定义金额与水量的统一兑换比例（不区分账号与设备）
 - 桌面小部件、设备启动快捷设置磁贴
@@ -30,11 +31,17 @@ WaterWidget 是一个面向慧生活798用户的第三方 Android 设备控制�
 
 ## 构建
 
-项目采用 Gradle Kotlin DSL、Gradle 9.5、JDK 21、Kotlin 2.4 和 Jetpack Compose。源码通过 Gradle `sourceSets` 直接使用仓库根目录的 `src/main` 和 `src/test`。
+本项目现在的应用是 `flutter_app/`：**Flutter 3.50.1（Dart 3.14）+ 原生 Kotlin 核心**。界面全部由 Flutter 绘制，网络、签名、账号、任务、存储、桌面小部件、快捷设置磁贴、前台服务与通知仍由 Kotlin 实现。原 Jetpack Compose 工程完整保留在 `legacy/`，仅作参考与回退，不参与默认构建。
+
+### 环境
+
+- Flutter 3.50.1 stable（Dart 3.14），Android SDK platform 37 / build-tools 36.0.0
+- JDK 21（`JAVA_HOME` 指向 JDK 21；更高版本 JDK 可能不被 AGP 接受）
+- 仅 `arm64-v8a`，Android 13（API 33）及以上
 
 ### 配置参数
 
-项目中的 API 地址、签名盐值等信息通过 `secrets.properties` 注入，**不会提交到版本控制**。构建前需手动创建：
+项目中的 API 地址、签名盐值等信息通过仓库根目录的 `secrets.properties` 注入，**不会提交到版本控制**。构建前需手动创建：
 
 1. 复制项目根目录的 `secrets.properties.example` 为 `secrets.properties`
 2. 将其中的占位值替换为实际值
@@ -51,26 +58,53 @@ cp secrets.properties.example secrets.properties
 ### 构建命令
 
 ```bash
-# JVM 单元测试
-./gradlew testDebugUnitTest
+cd flutter_app
 
-# Debug APK
-./gradlew assembleDebug
+# 依赖与静态检查
+flutter pub get
+flutter analyze
+
+# Flutter 单元 / Widget 测试
+flutter test
+
+# 原生 Kotlin CORE 单元测试（需 JAVA_HOME=JDK21）
+cd android && ./gradlew testDebugUnitTest && cd ..
+
+# Debug APK（arm64）
+flutter build apk --debug --target-platform android-arm64
 
 # 正式 Release（需设置签名环境变量）
-./gradlew assembleRelease
+flutter build apk --release --target-platform android-arm64
 ```
 
-Release 签名环境变量：`ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。不要提交密钥或密码。
+Release 签名环境变量：`ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`（四者齐全才启用 release 签名，与改造前一致）。不要提交密钥或密码。
 
-GitHub PR 验证使用示例配置，不需要真实服务参数；标签发布还需配置上述五项 API Secrets，以及 `ANDROID_KEYSTORE_BASE64` 和三个签名密码 / 别名 Secrets。推送 `v*` 标签会触发发布流水线，已有同名 Release 时流水线不会替换其附件。
+Pigeon 通道代码由 `flutter_app/tool/gen_pigeon.sh` 生成；核心一致性检查：
+
+```bash
+bash flutter_app/tool/check_core_unchanged.sh   # Flutter 副本 vs legacy/src/main
+bash flutter_app/tool/check_core_vs_tag.sh      # legacy/src/main vs pre-flutter tag
+```
+
+GitHub PR 验证使用示例配置构建 Flutter（`flutter analyze` / `flutter test` / Kotlin CORE 测试 / debug APK），不需要真实服务参数；标签发布还需配置上述五项 API Secrets，以及 `ANDROID_KEYSTORE_BASE64` 和三个签名密码 / 别名 Secrets。推送 `v*` 标签会触发发布流水线，已有同名 Release 时流水线不会替换其附件。
 
 APK 默认输出位置：
 
 ```text
-app/build/outputs/apk/debug/app-debug.apk
-app/build/outputs/apk/release/app-release.apk
+flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+flutter_app/build/app/outputs/flutter-apk/app-release.apk
 ```
+
+### 旧 Compose 工程（legacy/）
+
+`legacy/` 是改造前的完整工程，保留 `app/`、`src/`、Gradle wrapper 与构建脚本，可在其中单独构建用于对比：
+
+```bash
+cd legacy
+./gradlew testDebugUnitTest assembleDebug
+```
+
+注意：`legacy/app/build.gradle.kts` 读取的是 `legacy/secrets.properties`；如需连接真实服务端，请自行复制一份 `secrets.properties` 到 `legacy/`（该文件同样被 gitignore）。CI 不再构建 `legacy/`。
 
 ## 隐私与数据
 
@@ -78,14 +112,14 @@ app/build/outputs/apk/release/app-release.apk
 
 ## 致谢与第三方项目
 
-- [miuix](https://github.com/compose-miuix-ui/miuix)：使用 `miuix-ui` 的下拉刷新组件，并在应用内适配刷新布局与状态衔接；Apache-2.0 License。
-- [QuickieExtended](https://github.com/T8RIN/QuickieExtended)：提供基于 CameraX 与 ML Kit 的二维码扫描能力；MIT License。
+- [QuickieExtended](https://github.com/T8RIN/QuickieExtended)：提供基于 CameraX 与 ML Kit 的二维码扫描能力（由 Kotlin bridge 调用，Flutter 不直接依赖）；MIT License。
+- [Flutter](https://flutter.dev) 与 [Riverpod](https://riverpod.dev)、[dynamic_color](https://pub.dev/packages/dynamic_color)、[shared_preferences](https://pub.dev/packages/shared_preferences)、[Pigeon](https://pub.dev/packages/pigeon)：Flutter 应用框架、状态管理、动态取色、本地设置与类型安全通道。
 - [FlClash](https://github.com/concord-net/FlClash)：Material You 视觉、连续圆角、主题 token 与通用组件的参考与部分复用来源；GPL-3.0 License。复用的源码文件在文件头保留来源注释，完整声明见 [NOTICE](NOTICE)。
 - 感谢 [wasdwx](https://github.com/wasdwx) 在 [PR #5](https://github.com/nocookies111/life-798/pull/5) 中贡献底部导航栏避让系统导航栏的修复。
 - 感谢 [zhuying66](https://github.com/zhuying66) 在 [PR #22](https://github.com/nocookies111/life-798/pull/22) 中提出刷新验证码后的焦点改进；已结合异步加载流程适配整合。
 - 感谢 [luckjokerwang](https://github.com/luckjokerwang) 在 [PR #24](https://github.com/nocookies111/life-798/pull/24) 中提供官方版本兼容问题的分析与修复建议；当前修复由本项目独立分析实现，未直接合并该 PR。
 
-上述项目及其代码继续遵循各自的许可证，本项目的 GPL-3.0 不替代其许可证。
+上述项目及其代码继续遵循各自的许可证，本项目的 GPL-3.0 不替代其许可证。改造为 Flutter 后已不再使用 miuix（原 Compose 下拉刷新组件），相关依赖与致谢条目已移除。
 
 ## 免责声明
 

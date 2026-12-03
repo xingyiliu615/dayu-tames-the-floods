@@ -87,6 +87,24 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // 发布包仅保留 arm64-v8a：AGP 9 的 ndk.abiFilters 不会过滤依赖 AAR 自带的
+            // jniLibs（Quickie/ML Kit 等会带入 v7a/x86_64），这里在 release 打包时显式排除。
+            // 仅发布验证用：`ORG_GRADLE_PROJECT_wwVerifyAllAbis=true` 时保留全部 ABI，
+            // 供 x86_64 模拟器安装 release 变体；正常构建不要设置该变量。
+            if (providers.gradleProperty("wwVerifyAllAbis").orNull != "true") {
+                packaging {
+                    jniLibs {
+                        excludes += listOf(
+                            "lib/armeabi/**",
+                            "lib/armeabi-v7a/**",
+                            "lib/x86/**",
+                            "lib/x86_64/**",
+                            "lib/mips/**",
+                            "lib/mips64/**"
+                        )
+                    }
+                }
+            }
         }
     }
 }

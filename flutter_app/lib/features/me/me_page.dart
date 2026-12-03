@@ -1,13 +1,12 @@
-// 我的：当前账号卡 + 账号管理（唯一切换入口）+ 设置分组；debug 构建保留调试入口。
-import 'package:flutter/foundation.dart' show kDebugMode;
+// 我的：当前账号卡 + 账号管理（唯一切换入口）+ 设置分组。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/features/debug/debug_home.dart';
 import 'package:water_widget/features/login/login_page.dart';
 import 'package:water_widget/features/me/appearance_page.dart';
 import 'package:water_widget/features/me/about_page.dart';
+import 'package:water_widget/features/me/auto_task_page.dart';
 import 'package:water_widget/features/me/me_controller.dart';
 import 'package:water_widget/features/me/me_state.dart';
 import 'package:water_widget/features/me/update_controller.dart';
@@ -165,42 +164,13 @@ class _MePageState extends ConsumerState<MePage> {
         ],
         MeSettingsSection(
           waterUsage: state.waterUsage,
+          autoTask: state.autoTask,
           updateSubtitle: updateSubtitle,
           onAppearance: () => _push(const AppearancePage()),
           onWater: _openWaterUsage,
+          onAutoTask: _openAutoTask,
           onUpdate: () => _push(const UpdatePage()),
           onAbout: () => _push(const AboutPage()),
-        ),
-        if (kDebugMode) _debugEntry(width),
-      ],
-    );
-  }
-
-  Widget _debugEntry(double width) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle(
-          title: AppStrings.debugSection,
-          padding: EdgeInsets.fromLTRB(
-            width,
-            AppSpacing.xxl,
-            width,
-            AppSpacing.sm,
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: width),
-          child: CommonCard(
-            semanticLabel: AppStrings.openDebugTools,
-            onTap: () => _push(const DebugHome()),
-            child: const InfoHeader(
-              title: AppStrings.openDebugTools,
-              icon: Icons.bug_report_outlined,
-              padding: EdgeInsets.zero,
-              trailing: Icon(Icons.chevron_right),
-            ),
-          ),
         ),
       ],
     );
@@ -239,6 +209,12 @@ class _MePageState extends ConsumerState<MePage> {
     await _push(const WaterUsagePage());
     if (!mounted) return;
     await ref.read(meControllerProvider.notifier).reloadWaterUsage();
+  }
+
+  Future<void> _openAutoTask() async {
+    await _push(const AutoTaskPage());
+    if (!mounted) return;
+    await ref.read(meControllerProvider.notifier).reloadAutoTask();
   }
 
   Future<void> _switchAccount(AccountSummary account) async {

@@ -17,17 +17,19 @@ import io.flutter.plugin.common.BinaryMessenger
 object BridgeRegistrar {
     fun register(activity: ComponentActivity, messenger: BinaryMessenger) {
         val appContext = activity.applicationContext
+        // 通知权限：启动设备/任务成功后申请（对应原 ConfigActivity.runWithNotificationPermission）。
+        val permissions = BridgePermissions(activity)
         // 会话 6：从应用启动就观察任务日志，回前台/切页后运行记录的时间仍准确。
         TaskRunTimeline.start()
         LoginApi.setUp(messenger, LoginApiImpl(appContext))
         AccountApi.setUp(messenger, AccountApiImpl(appContext))
-        DeviceApi.setUp(messenger, DeviceApiImpl(appContext))
+        DeviceApi.setUp(messenger, DeviceApiImpl(appContext, permissions))
         ScanApi.setUp(messenger, ScanApiImpl(activity))
         WalletApi.setUp(messenger, WalletApiImpl(activity))
         ScoreApi.setUp(messenger, ScoreApiImpl(appContext))
-        TaskApi.setUp(messenger, TaskApiImpl(appContext))
+        TaskApi.setUp(messenger, TaskApiImpl(appContext, permissions))
         StatsApi.setUp(messenger, StatsApiImpl(appContext))
-        SettingsApi.setUp(messenger, SettingsApiImpl(appContext))
+        SettingsApi.setUp(messenger, SettingsApiImpl(appContext, permissions))
         UpdateApi.setUp(messenger, UpdateApiImpl(appContext))
         registerEventStreams(messenger, appContext)
     }

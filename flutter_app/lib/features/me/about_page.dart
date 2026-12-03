@@ -105,6 +105,13 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                     subtitle: MeStrings.aboutLicenseValue,
                     leading: const Icon(Icons.description_outlined),
                   ),
+                  ListItem(
+                    title: MeStrings.aboutSupport,
+                    subtitle: MeStrings.aboutSupportValue,
+                    leading: const Icon(Icons.favorite_outline),
+                    showChevron: true,
+                    onTap: _openSupport,
+                  ),
                 ],
               ),
               const SectionTitle(
@@ -134,10 +141,22 @@ class _AboutPageState extends ConsumerState<AboutPage> {
         .read(updateControllerProvider.notifier)
         .openUrl(MeStrings.aboutProjectUrl);
     if (!mounted || !outcome.isError) return;
+    _showLinkError(outcome.message);
+  }
+
+  Future<void> _openSupport() async {
+    final outcome = await ref
+        .read(updateControllerProvider.notifier)
+        .openUrl(MeStrings.aboutSupportUrl);
+    if (!mounted || !outcome.isError) return;
+    _showLinkError(outcome.message);
+  }
+
+  void _showLinkError(String message) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      SnackBar(content: Text('${MeStrings.aboutLinkFailed}${outcome.message}')),
+      SnackBar(content: Text('${MeStrings.aboutLinkFailed}$message')),
     );
   }
 }

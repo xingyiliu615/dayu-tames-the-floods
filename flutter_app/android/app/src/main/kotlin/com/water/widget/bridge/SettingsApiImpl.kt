@@ -1,7 +1,10 @@
 package com.water.widget.bridge
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.PowerManager
+import android.provider.Settings
 import com.water.widget.AutoTasks
 import com.water.widget.ThemeSettings
 import com.water.widget.WaterEstimate
@@ -16,7 +19,10 @@ import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 /** B-026/B-029/B-032：水量比例设置、外观设置、自动任务设置。 */
-class SettingsApiImpl(private val context: Context) : SettingsApi {
+class SettingsApiImpl(
+    private val context: Context,
+    private val permissions: BridgePermissions
+) : SettingsApi {
 
     override suspend fun readWaterUsageSettings(): WaterUsageSettingsData = withContext(Dispatchers.IO) {
         val estimate = WaterUsageSettings.read(context)
@@ -73,12 +79,33 @@ class SettingsApiImpl(private val context: Context) : SettingsApi {
     }
 
     override suspend fun setAutoTaskEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
-        // moved from ui/AutoTaskSettings.kt:68-72（setEnabled + schedule）
+        // moved from ui/AutoTaskSettings.kt:68-72（setEnabled + schedule + 通知权限）
         AutoTasks.setEnabled(context, enabled)
+        if (enabled) {
+            withContext(Dispatchers.Main) { permissions.requestNotificationsIfNeeded() }
+        }
     }
 
     override suspend fun setAutoTaskTime(hour: Long, minute: Long) = withContext(Dispatchers.IO) {
         // moved from ui/AutoTaskSettings.kt:55-59（setTime + schedule）
         AutoTasks.setTime(context, LocalTime.of(hour.toInt(), minute.toInt()))
+    }
+
+    override suspend fun openExactAlarmSettings() = withContext(Dispatchers.Main) {
+        // moved from ui/AutoTaskSettings.kt:79-82（精确闹钟授权页）
+        val intent = Intent(
+            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    }
+
+    override suspend fun openBatteryOptimizationSettings() = withContext(Dispatchers.Main) {
+        // moved from ui/AutoTaskSettings.kt:84-89（忽略电池优化页）
+        val intent = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
     }
 }

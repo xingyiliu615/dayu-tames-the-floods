@@ -19,7 +19,10 @@ import 'package:water_widget/widgets/widgets.dart';
 enum QuotaSection { wallet, score }
 
 class QuotaPage extends ConsumerStatefulWidget {
-  const QuotaPage({super.key});
+  const QuotaPage({super.key, this.onOpenAccounts});
+
+  /// 缺少用水登录时跳到「我的」页账号管理（来自首页的页签切换回调）。
+  final VoidCallback? onOpenAccounts;
 
   @override
   ConsumerState<QuotaPage> createState() => _QuotaPageState();
@@ -114,6 +117,7 @@ class _QuotaPageState extends ConsumerState<QuotaPage> {
                             .read(walletControllerProvider.notifier)
                             .checkPendingOrder(),
                       ),
+                      onOpenAccounts: _openAccounts,
                     )
                   else
                     ScoreSection(
@@ -138,6 +142,14 @@ class _QuotaPageState extends ConsumerState<QuotaPage> {
       ref.read(walletControllerProvider.notifier).refresh(),
       ref.read(scoreControllerProvider.notifier).refresh(),
     ]);
+  }
+
+  /// 对应原 WalletActivity「前往账户管理」：回到外壳并切到「我的」页签。
+  void _openAccounts() {
+    final callback = widget.onOpenAccounts;
+    if (callback == null) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    callback();
   }
 
   Future<void> _confirmRecharge(RechargeProductInfo product) async {

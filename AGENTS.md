@@ -1,0 +1,78 @@
+# WaterWidget Flutter 混合改造：项目总规则（每次会话必读）
+
+## 1. 背景
+life-798（包名 com.water.widget）是"慧生活798"的非官方 Android 客户端：Kotlin + Jetpack Compose + miuix，Gradle Kotlin DSL，源码通过 sourceSets 指向仓库根目录 src/main 与 src/test（以实际目录为准）。
+现改造为"Flutter 界面 + 原生 Kotlin 核心"：
+- Dart 只负责应用内全部页面。
+- 网络、签名、账号、任务、存储、桌面小部件、快捷设置磁贴、前台服务、通知全部留在 Kotlin，逻辑不变。
+- 界面仿照 FlClash（https://github.com/concord-net/FlClash）：Material You、动态取色、连续圆角、多档吸附底部弹窗。
+
+## 2. 目录与分支
+- 分支 feature/flutter-hybrid；起点 tag pre-flutter；每个会话结束打 tag sN-done（如 s1-done）。
+- 原有 Compose 工程（src/main、src/test、app/ 等）保持原位，仅作参考与回退，会话 9 之前禁止修改。
+- 新工程在 flutter_app/：Flutter 宿主；android/app 内含从原仓库"复制"的 CORE 文件，加上新增的 com.water.widget.bridge 适配包。
+- 文档在 docs/：core-vs-ui.md、bridge-inventory.md、feature-checklist.md、bridge-coverage.md、design-spec.md、UI_SPEC.md、PROGRESS.md。
+
+## 3. 绝对禁止
+1. 修改 CORE 文件的逻辑。CORE 清单见 docs/core-vs-ui.md。只允许在 bridge 包内新增文件。若必须改 CORE（例如为暴露方法而改可见性），先停下问我。
+2. 让 token、cookie、签名盐值、API 地址、完整手机号出现在 Dart 代码、日志、提交、截图或文档里。通道 DTO 只能带脱敏手机号和不透明的 accountId。
+3. 修改 applicationId（com.water.widget）、签名配置、已有的存储文件名/SharedPreferences 键名，保证覆盖安装后旧数据仍在。
+4. 凭记忆或猜测调用核心类的方法。调用前必须打开源码确认签名、线程、异常。
+5. 未运行验证命令就声称"完成"。
+6. 悄悄引入新依赖、新权限、新导出组件。新增的必须写进 PROGRESS.md 并说明理由。
+7. 提交 secrets.properties、keystore、真实账号数据。
+
+## 4. 工作流程（每个会话）
+1. 阅读 AGENTS.md、docs/PROGRESS.md，以及本次相关文档。
+2. 确认在 feature/flutter-hybrid 分支，工作区干净。
+3. 输出不超过 15 行的计划，然后直接执行。
+4. 执行后运行第 6 节验证命令，失败则修复，直到通过。
+5. 更新 docs/PROGRESS.md，git commit（信息说明做了什么），打 tag。
+6. 按第 9 节格式输出收尾报告。
+
+## 5. 必须停下并询问我的情形
+- 需要修改 CORE 文件。
+- 业务逻辑写在 UI 层（Activity/Composable）里，无法原样搬运。
+- 需要升降级 Gradle/AGP/Kotlin/Flutter，超出模板默认范围。
+- 需要新增权限、导出组件或新的网络域名。
+- 对某个 API 的行为不确定。
+- 同一个验证失败修了 2 次仍不过。
+
+## 6. 验证命令（以实际为准，并写入 PROGRESS.md）
+- 原工程基线：./gradlew testDebugUnitTest assembleDebug
+- Flutter：cd flutter_app && flutter pub get && flutter analyze && flutter test && flutter build apk --debug --target-platform android-arm64
+- 核心一致性：bash flutter_app/tool/check_core_unchanged.sh（会话 1 创建）
+- 密钥检查：git check-ignore -v secrets.properties 有输出，且 git log --all -- secrets.properties 为空
+
+## 7. 代码规范
+Dart 目录：
+- lib/app：路由与外壳
+- lib/theme
+- lib/widgets：通用组件
+- lib/features/<home|tasks|me|device|wallet|...>
+- lib/data：Pigeon 封装、repository、fake
+
+规则：
+- 状态管理与 FlClash 保持一致（会话 3 确认，默认 Riverpod）。
+- 单文件不超过约 300 行，Widget 内不写业务逻辑。
+- 所有异步状态统一为 loading / empty / error(可重试) / data。
+- 禁止硬编码颜色、字号、间距、圆角、字符串：样式来自 theme/tokens，文案集中在 lib/l10n 或 strings.dart（中文）。
+- Kotlin bridge 只做适配（调用既有类并映射 DTO），不复制业务判断。必须从 UI 层抽出的逻辑，逐字搬运并注释来源（// moved from XxxActivity.kt:行号）。
+
+## 8. 页面会话完成定义（DoD）
+- 只使用 lib/widgets 的通用组件，页面内无手写样式。
+- 四种状态齐全：加载（骨架）、空、错误（可重试）、数据。
+- 破坏性操作有二次确认。
+- 触控目标不小于 48dp；文字对比度不低于 4.5:1；状态不只靠颜色；字体放大到 200% 不截断；语义标签（Semantics）完整。
+- 浅色、深色、纯黑、动态取色开关均正常。
+- 窄屏、宽屏（平板/折叠）均不破版。
+- 有该页面 view-model 的单元测试（用 fake 数据源）；关键组件有 widget test。
+- flutter analyze 零 error，零新增 warning。
+
+## 9. 收尾报告格式
+- 完成：
+- 未完成：
+- 决定与理由：
+- 风险与已知问题：
+- 你需要手动验证的清单（真机，逐条写步骤与预期）：
+- 下一会话需知：

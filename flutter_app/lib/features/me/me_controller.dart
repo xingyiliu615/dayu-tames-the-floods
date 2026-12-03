@@ -70,6 +70,15 @@ class MeController extends Notifier<MeState> {
     if (value != null) state = state.copyWith(waterUsage: value);
   }
 
+  /// 从「自动任务」页返回后刷新设置分组摘要。
+  Future<void> reloadAutoTask() async {
+    final result =
+        await ref.read(settingsRepositoryProvider).readAutoTaskSettings();
+    if (!ref.mounted) return;
+    final value = result.valueOrNull;
+    if (value != null) state = state.copyWith(autoTask: value);
+  }
+
   Future<MeActionResult> switchAccount(AccountSummary account) async {
     if (state.busyAccountId != null || account.isCurrent) {
       return const MeActionResult();
@@ -198,11 +207,17 @@ class MeController extends Notifier<MeState> {
       return Err<_MeData>(error);
     }
     final accounts = (accountsResult as Ok<List<AccountSummary>>).value;
-    // 水量设置只影响设置分组摘要，读取失败不阻断账号列表。
+    // 水量/自动任务设置只影响设置分组摘要，读取失败不阻断账号列表。
     final waterResult =
         await ref.read(settingsRepositoryProvider).readWaterUsageSettings();
+    final autoTaskResult =
+        await ref.read(settingsRepositoryProvider).readAutoTaskSettings();
     return Ok<_MeData>(
-      _MeData(accounts: accounts, waterUsage: waterResult.valueOrNull),
+      _MeData(
+        accounts: accounts,
+        waterUsage: waterResult.valueOrNull,
+        autoTask: autoTaskResult.valueOrNull,
+      ),
     );
   }
 
@@ -211,6 +226,7 @@ class MeController extends Notifier<MeState> {
       status: data.accounts.isEmpty ? MeStatus.empty : MeStatus.data,
       accounts: data.accounts,
       waterUsage: data.waterUsage ?? state.waterUsage,
+      autoTask: data.autoTask ?? state.autoTask,
       clearError: true,
     );
     if (checkStatuses) _ensureStatusChecks(data.accounts);
@@ -247,8 +263,9 @@ class MeController extends Notifier<MeState> {
 }
 
 class _MeData {
-  const _MeData({required this.accounts, this.waterUsage});
+  const _MeData({required this.accounts, this.waterUsage, this.autoTask});
 
   final List<AccountSummary> accounts;
   final WaterUsageSettingsData? waterUsage;
+  final AutoTaskSettingsData? autoTask;
 }
