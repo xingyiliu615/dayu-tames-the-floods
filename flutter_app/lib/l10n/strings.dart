@@ -21,8 +21,9 @@ abstract final class AppStrings {
   static const String navMe = '我的';
 
   // ============================ 原生入口（通知/磁贴/小部件） ============================
-  /// 以「出水恢复」方式打开应用时的提示；逐字沿用 ConfigActivity.kt:136 的 Toast 文案。
-  static const String waterRecoveryHint = '控制中心出水失败，请检查用水登录信息、设备与签约状态';
+  /// 以「出水恢复」方式打开应用时的提示。原 `ConfigActivity.kt:136` 的 Toast 文案为
+  /// 「…请检查用水登录信息…」；F1 统一为单一登录后改为「登录信息」，行为与触发条件不变。
+  static const String waterRecoveryHint = '控制中心出水失败，请检查登录信息、设备与签约状态';
 
   // ============================ 首页 ============================
   static const String homeTitle = '饮水控制中心';
@@ -73,9 +74,9 @@ abstract final class AppStrings {
   static const String deviceStopped = '已停止接水';
   static const String deviceSyncFailed = '设备列表同步失败，可能不是最新。';
 
-  static const String continueWaterLogin = '尚未完成用水登录';
+  static const String continueWaterLogin = '尚未登录';
   static const String continueWaterLoginMessage =
-      '请前往「我的」页，用同一手机号再次短信登录并选择「用水登录」，完成后即可控制设备。';
+      '请前往「我的」页，用同一手机号短信登录，完成后即可控制设备。';
   static const String goToMe = '去「我的」页';
 
   // ============================ 首页状态 ============================

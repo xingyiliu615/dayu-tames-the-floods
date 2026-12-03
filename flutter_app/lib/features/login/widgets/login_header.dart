@@ -1,7 +1,8 @@
-// 登录页头部：说明、通道选择（用水登录 / 积分登录）、下一步提示与隐私说明。
+// 登录页头部：说明、重新登录提示、下一步提示与隐私说明。
+//
+// F1：不再有「用水登录 / 积分登录」通道选择（源码两个旧入口行为完全相同）。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/features/login/login_state.dart';
 import 'package:water_widget/l10n/strings_login.dart';
 import 'package:water_widget/theme/app_tokens.dart';
@@ -12,12 +13,10 @@ class LoginHeader extends StatelessWidget {
     super.key,
     required this.state,
     required this.maskedPhone,
-    required this.onPlatformChanged,
   });
 
   final LoginState state;
   final String maskedPhone;
-  final ValueChanged<LoginPlatformEnum> onPlatformChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -34,13 +33,6 @@ class LoginHeader extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            state.platformTitle,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
           if (maskedPhone.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -50,21 +42,6 @@ class LoginHeader extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final platform in LoginPlatformEnum.values)
-                ChoiceChip(
-                  label: Text(_platformLabel(platform)),
-                  selected: state.platform == platform,
-                  onSelected: state.busy
-                      ? null
-                      : (_) => onPlatformChanged(platform),
-                ),
-            ],
-          ),
           const SizedBox(height: AppSpacing.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,9 +73,4 @@ class LoginHeader extends StatelessWidget {
       ),
     );
   }
-
-  static String _platformLabel(LoginPlatformEnum platform) => switch (platform) {
-        LoginPlatformEnum.app => LoginStrings.waterTitle,
-        LoginPlatformEnum.alipay => LoginStrings.pointsTitle,
-      };
 }

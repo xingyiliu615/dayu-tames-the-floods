@@ -47,7 +47,7 @@ class TaskApiImpl(
             TaskForegroundService.StartResult.RISK_NOT_CONFIRMED ->
                 TaskStartResult(TaskStartResultEnum.RISK_NOT_CONFIRMED, "请先进入积分任务页，阅读风险提示并确认")
             TaskForegroundService.StartResult.NO_ACCOUNTS ->
-                TaskStartResult(TaskStartResultEnum.NO_ACCOUNTS, "没有可运行账号，请先完成用水登录或积分登录")
+                TaskStartResult(TaskStartResultEnum.NO_ACCOUNTS, "没有可运行账号，请先登录账号")
             TaskForegroundService.StartResult.FAILED ->
                 TaskStartResult(TaskStartResultEnum.FAILED, "积分任务启动失败，请保持应用在前台后重试")
         }

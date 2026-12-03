@@ -4,7 +4,7 @@ abstract final class ConsumptionStrings {
   static const String accountSection = '查询账号';
   static const String accountSheetTitle = '选择查询账号';
   static const String accountCurrent = '当前账号';
-  static const String accountNoApp = '完成用水登录后可查看接水记录';
+  static const String accountNoApp = '登录后可查看接水记录';
   static const String accountSwitch = '切换账号';
 
   static const String loading = '正在加载接水记录…';
@@ -14,7 +14,7 @@ abstract final class ConsumptionStrings {
   static const String emptyTitle = '暂无接水记录';
   static const String emptyMessage = '已完成接水后，消费记录会显示在这里。';
   static const String noAccountsTitle = '没有可查询的账号';
-  static const String noAccountsMessage = '请先在「我的」页完成用水登录，再查看文章记录。';
+  static const String noAccountsMessage = '请先在「我的」页登录账号，再查看文章记录。';
 
   static const String loadMore = '加载更多账单';
   static const String loadingMore = '正在加载账单…';

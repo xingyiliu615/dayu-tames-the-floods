@@ -99,7 +99,7 @@ UsageSummary fakeUsageSummary() => UsageSummary(
 
 DashboardSummary fakeDashboard() => DashboardSummary(
   accountTitle: '默认账户',
-  accountSubtitle: '用水登录已完成 · 积分登录已完成',
+  accountSubtitle: '登录已完成',
   scoreTitle: '≈¥12.34',
   scoreSubtitle: '钱包 ¥11.00  +  积分 1234（≈¥1.23）',
   hasAccount: true,

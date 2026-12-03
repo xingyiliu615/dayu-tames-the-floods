@@ -1,4 +1,6 @@
-// 我的页当前账号卡：首字母头像 + 脱敏手机号 + 用水/积分登录状态（只读，不提供切换）。
+// 我的页当前账号卡：首字母头像 + 脱敏手机号 + 唯一登录状态（只读，不提供切换）。
+//
+// F1：不再展示积分登录状态；重新登录入口只在下方账号卡上（全应用一个）。
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -65,32 +67,29 @@ class CurrentAccountCard extends StatelessWidget {
                     ),
                   )
                 else
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      StatusChip(
-                        label:
-                            '${MeStrings.accountWaterLogin}：${current.appLoginStatus}',
-                        tone: accountStatusTone(current.appLoginStatus),
-                        semanticLabel:
-                            '${MeStrings.accountWaterLogin}，${current.appLoginStatus}',
-                      ),
-                      StatusChip(
-                        label:
-                            '${MeStrings.accountPointsLogin}：${current.alipayLoginStatus}',
-                        tone: accountStatusTone(current.alipayLoginStatus),
-                        semanticLabel:
-                            '${MeStrings.accountPointsLogin}，${current.alipayLoginStatus}',
-                      ),
-                    ],
-                  ),
+                  _LoginStatusChip(account: current),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _LoginStatusChip extends StatelessWidget {
+  const _LoginStatusChip({required this.account});
+
+  final AccountSummary account;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = accountLoginState(account);
+    final label = accountLoginLabel(state);
+    return StatusChip(
+      label: label,
+      tone: accountLoginTone(state),
+      semanticLabel: '${MeStrings.accountLoginStatus}，$label',
     );
   }
 }

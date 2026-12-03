@@ -125,7 +125,7 @@ class DeviceApiImpl(
         val account = AccountStore.getCurrent(context)
         if (account == null) return DeviceStartResult(WaterStartResultEnum.FAILED, "请先登录")
         if (!account.hasAppToken()) {
-            return DeviceStartResult(WaterStartResultEnum.FAILED, "请用同一手机号再次短信登录，并选择用水登录")
+            return DeviceStartResult(WaterStartResultEnum.FAILED, "请用同一手机号再次短信登录")
         }
         if (deviceId.isBlank()) return DeviceStartResult(WaterStartResultEnum.FAILED, "请先选择设备")
         val result = withContext(Dispatchers.Main) {

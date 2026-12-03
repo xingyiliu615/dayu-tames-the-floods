@@ -181,11 +181,13 @@ void main() {
 
       final result = await container
           .read(meControllerProvider.notifier)
-          .copyToken('acct-1', app: true);
+          .copyToken('acct-1');
 
       expect(result.isError, isFalse);
       expect(result.message, MeStrings.accountCopied);
       expect(repository.copyCalls, 1);
+      // 界面只有单一登录，复制固定走 App 通道凭据。
+      expect(repository.lastCopyApp, isTrue);
     });
   });
 }

@@ -1,11 +1,11 @@
 // 登录页：短信登录全流程（手机号 → 图形验证码 → 短信 → 登录）。
 //
+// F1：全应用只有一种登录；不再有「用水登录 / 积分登录」通道选择。
 // 业务规则与网络调用在 LoginApi；本页只负责表单、焦点、倒计时与提示。
 // 刷新图形验证码成功后焦点回到图形码输入框（沿用原 LoginScreen 行为）。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/features/login/login_controller.dart';
 import 'package:water_widget/features/login/login_state.dart';
 import 'package:water_widget/features/login/widgets/login_form.dart';
@@ -14,14 +14,7 @@ import 'package:water_widget/l10n/strings_login.dart';
 import 'package:water_widget/theme/app_tokens.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({
-    super.key,
-    this.initialPlatform = LoginPlatformEnum.app,
-    this.maskedPhone = '',
-  });
-
-  /// 用水登录 / 积分登录（重新登录入口按各自通道预设）。
-  final LoginPlatformEnum initialPlatform;
+  const LoginPage({super.key, this.maskedPhone = ''});
 
   /// 重新登录时的脱敏手机号；为空表示添加新账号。
   final String maskedPhone;
@@ -31,17 +24,10 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  late final LoginArgs _args;
-  late final _provider = loginControllerProvider(_args);
+  late final _provider = loginControllerProvider(widget.maskedPhone);
   final FocusNode _phoneFocus = FocusNode();
   final FocusNode _graphFocus = FocusNode();
   final FocusNode _smsFocus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _args = (platform: widget.initialPlatform, maskedPhone: widget.maskedPhone);
-  }
 
   @override
   void dispose() {
@@ -81,7 +67,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 LoginHeader(
                   state: state,
                   maskedPhone: widget.maskedPhone,
-                  onPlatformChanged: controller.setPlatform,
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 LoginForm(
@@ -104,12 +89,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  String get _title {
-    if (widget.maskedPhone.isEmpty) return LoginStrings.title;
-    return widget.initialPlatform == LoginPlatformEnum.app
-        ? LoginStrings.reloginWaterTitle
-        : LoginStrings.reloginPointsTitle;
-  }
+  String get _title =>
+      widget.maskedPhone.isEmpty ? LoginStrings.title : LoginStrings.reloginTitle;
 
   Future<void> _loadCaptcha() async {
     final result = await ref.read(_provider.notifier).loadCaptcha();

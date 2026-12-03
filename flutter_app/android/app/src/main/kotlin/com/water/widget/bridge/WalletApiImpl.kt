@@ -1,4 +1,4 @@
-package com.water.widget.bridge
+﻿package com.water.widget.bridge
 
 import android.app.Activity
 import com.alipay.sdk.app.PayTask
@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
 class WalletApiImpl(private val activity: Activity) : WalletApi {
 
     override suspend fun loadWallets(): List<WalletInfo> = withContext(Dispatchers.IO) {
-        val appToken = currentAppToken() ?: throw BridgeError.invalid("需要用水登录")
+        val appToken = currentAppToken() ?: throw BridgeError.invalid("需要登录")
         // moved from WalletActivity.kt:112-188（loadWallets 的网络与解析）
         val (response, error) = awaitJson { IlifeApi.walletOwnerWithToken(appToken, it) }
         if (response == null) throw BridgeError.network("加载钱包失败：${error ?: "网络错误"}")
@@ -43,7 +43,7 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
 
     override suspend fun loadRechargeProducts(endpointId: String): List<RechargeProductInfo> =
         withContext(Dispatchers.IO) {
-            val appToken = currentAppToken() ?: throw BridgeError.invalid("需要用水登录")
+            val appToken = currentAppToken() ?: throw BridgeError.invalid("需要登录")
             // moved from WalletActivity.kt:211-231（loadProducts）
             val (response, error) = awaitJson { IlifeApi.rechargeProductsWithToken(appToken, endpointId, it) }
             if (response == null) throw BridgeError.network("加载充值金额失败：${error ?: "网络错误"}")
@@ -65,7 +65,7 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
         }
 
     override suspend fun loadAvailableScore(): Long = withContext(Dispatchers.IO) {
-        val appToken = currentAppToken() ?: throw BridgeError.invalid("需要用水登录")
+        val appToken = currentAppToken() ?: throw BridgeError.invalid("需要登录")
         // moved from WalletActivity.kt:233-252（refreshAvailableScore）
         val (response, _) = awaitJson { IlifeApi.accountScoreWithToken(appToken, it) }
         val score = try {
@@ -111,7 +111,7 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
 
     override suspend fun exchangeScore(endpointId: String, score: Long): ExchangeResult =
         withContext(Dispatchers.IO) {
-            val appToken = currentAppToken() ?: throw BridgeError.invalid("需要用水登录")
+            val appToken = currentAppToken() ?: throw BridgeError.invalid("需要登录")
             // moved from WalletActivity.kt:254-307（startExchange）——score 为最终消耗积分。
             val available = try {
                 (awaitJson { IlifeApi.accountScoreWithToken(appToken, it) }.json)?.let(ScoreExchangeParser::availableScore)
@@ -151,10 +151,10 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
     override suspend fun startRecharge(endpointId: String, ownerId: String, productId: String): AlipayResultData {
         // moved from WalletActivity.kt:338-465（startRecharge/requestAlipay/launchAlipay/checkRecharge）
         val account = AccountStore.getCurrent(activity)
-            ?: return AlipayResultData(AlipayResultKindEnum.FAILED, "需要用水登录", "")
+            ?: return AlipayResultData(AlipayResultKindEnum.FAILED, "需要登录", "")
         val appToken = account.appToken.orEmpty()
         if (appToken.isBlank()) {
-            return AlipayResultData(AlipayResultKindEnum.FAILED, "需要用水登录", "")
+            return AlipayResultData(AlipayResultKindEnum.FAILED, "需要登录", "")
         }
         val wallet = loadWallets().firstOrNull { it.endpointId == endpointId && it.ownerId == ownerId }
             ?: return AlipayResultData(AlipayResultKindEnum.FAILED, "钱包不可用", "")
@@ -221,7 +221,7 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
 
     override suspend fun checkRecharge(orderId: String): RechargeCheckResult = withContext(Dispatchers.IO) {
         // moved from WalletActivity.kt:426-465（checkRecharge）
-        val appToken = currentAppToken() ?: throw BridgeError.invalid("需要用水登录")
+        val appToken = currentAppToken() ?: throw BridgeError.invalid("需要登录")
         val (status, message) = doCheckRecharge(appToken, orderId)
         RechargeCheckResult(status.toRechargeStatus(), message)
     }

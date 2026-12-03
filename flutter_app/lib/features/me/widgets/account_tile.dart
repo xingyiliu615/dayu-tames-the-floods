@@ -1,4 +1,7 @@
-// 账号列表项：单选切换、用水/积分状态 Chip + 各自「重新登录」、溢出菜单（检查状态/复制/删除）。
+// 账号列表项：单选切换、唯一登录状态 Chip + 唯一「重新登录」、溢出菜单（检查状态/复制/删除）。
+//
+// F1：每个账号只显示一个登录状态（有效 / 已失效 / 未登录），只有一个重新登录入口；
+// 历史 1,5 通道凭据由核心保留给任务使用，界面不再展示、也不单独复制。
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -8,7 +11,7 @@ import 'package:water_widget/l10n/strings_me.dart';
 import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/widgets/widgets.dart';
 
-enum AccountMenuAction { checkStatus, copyWater, copyPoints, delete }
+enum AccountMenuAction { checkStatus, copyToken, delete }
 
 class AccountTile extends StatelessWidget {
   const AccountTile({
@@ -28,10 +31,9 @@ class AccountTile extends StatelessWidget {
   final bool checking;
   final VoidCallback onSelect;
 
-  /// true = 用水登录，false = 积分登录。
-  final ValueChanged<bool> onRelogin;
+  final VoidCallback onRelogin;
   final VoidCallback onCheckStatus;
-  final ValueChanged<bool> onCopy;
+  final VoidCallback onCopy;
   final VoidCallback onDelete;
 
   @override
@@ -39,6 +41,8 @@ class AccountTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final selected = account.isCurrent;
+    final loginState = accountLoginState(account);
+    final loginLabel = accountLoginLabel(loginState);
 
     return CommonCard(
       selected: selected,
@@ -50,8 +54,7 @@ class AccountTile extends StatelessWidget {
         account.maskedPhone,
         if (account.deviceSummary.isNotEmpty) account.deviceSummary,
         selected ? MeStrings.currentAccount : '',
-        '${MeStrings.accountWaterLogin}，${account.appLoginStatus}',
-        '${MeStrings.accountPointsLogin}，${account.alipayLoginStatus}',
+        '${MeStrings.accountLoginStatus}，$loginLabel',
       ].where((part) => part.isNotEmpty).join('，'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,18 +131,11 @@ class AccountTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          _StatusRow(
-            label: MeStrings.accountWaterLogin,
-            status: account.appLoginStatus,
+          _LoginRow(
+            state: loginState,
+            label: loginLabel,
             busy: busy,
-            onRelogin: () => onRelogin(true),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          _StatusRow(
-            label: MeStrings.accountPointsLogin,
-            status: account.alipayLoginStatus,
-            busy: busy,
-            onRelogin: () => onRelogin(false),
+            onRelogin: onRelogin,
           ),
         ],
       ),
@@ -155,14 +151,9 @@ class AccountTile extends StatelessWidget {
         child: Text(MeStrings.accountCheckStatus),
       ),
       PopupMenuItem<AccountMenuAction>(
-        value: AccountMenuAction.copyWater,
-        enabled: account.appLoginStatus != '未登录',
-        child: Text(MeStrings.accountCopyWater),
-      ),
-      PopupMenuItem<AccountMenuAction>(
-        value: AccountMenuAction.copyPoints,
-        enabled: account.alipayLoginStatus != '未登录',
-        child: Text(MeStrings.accountCopyPoints),
+        value: AccountMenuAction.copyToken,
+        enabled: account.hasAppToken,
+        child: Text(MeStrings.accountCopyToken),
       ),
       PopupMenuItem<AccountMenuAction>(
         value: AccountMenuAction.delete,
@@ -178,26 +169,24 @@ class AccountTile extends StatelessWidget {
     switch (action) {
       case AccountMenuAction.checkStatus:
         onCheckStatus();
-      case AccountMenuAction.copyWater:
-        onCopy(true);
-      case AccountMenuAction.copyPoints:
-        onCopy(false);
+      case AccountMenuAction.copyToken:
+        onCopy();
       case AccountMenuAction.delete:
         onDelete();
     }
   }
 }
 
-class _StatusRow extends StatelessWidget {
-  const _StatusRow({
+class _LoginRow extends StatelessWidget {
+  const _LoginRow({
+    required this.state,
     required this.label,
-    required this.status,
     required this.busy,
     required this.onRelogin,
   });
 
+  final AccountLoginState state;
   final String label;
-  final String status;
   final bool busy;
   final VoidCallback onRelogin;
 
@@ -211,15 +200,15 @@ class _StatusRow extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          label,
+          MeStrings.accountLoginStatus,
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
         ),
         StatusChip(
-          label: status,
-          tone: accountStatusTone(status),
-          semanticLabel: '$label，$status',
+          label: label,
+          tone: accountLoginTone(state),
+          semanticLabel: '${MeStrings.accountLoginStatus}，$label',
         ),
         TextButton(
           onPressed: busy ? null : onRelogin,

@@ -12,6 +12,7 @@
 - [x] 会话8 原生周边（小部件/磁贴/通知/图标/启动页）
 - [x] 会话9 清理、回归、发布构建
 - [x] F0（阶段二）CORE/UI 划分文档与功能对等审计（只写 docs/，不改源码）
+- [x] F1（阶段二）去掉「积分登录」，统一为单一「登录」
 
 ## 已确认的环境与命令
 
@@ -103,6 +104,12 @@
 - D66：bridge 清单改为「每个通道方法一条」编号 B-001~B-057（53 个 `@HostApi` 方法 + 4 个事件流），取代旧 B-001~B-049 的「按 UI 动作聚合」编号；旧 B-033~B-049 的逐条映射见 `docs/bridge-inventory.md` 附录，`bridge-coverage.md` 保留旧编号仅作历史记录。（2026-12-03）
 - D64：AGP 9 下 `defaultConfig.ndk.abiFilters` 只过滤 Flutter 自身的 `libflutter.so/libapp.so`，不会过滤依赖 AAR 自带的 `jniLibs`（Quickie/ML Kit 会带入 v7a/x86_64）。release 在 `buildTypes.release.packaging.jniLibs.excludes` 显式排除非 arm64 目录：APK 从 36.9 MB 降到 27.8 MB，`lib/` 只剩 `arm64-v8a`。debug 不排除，保留 fat APK 供 x86_64 模拟器验证。（2026-12-03）
 - D67：F0 结论：迁移对等性「无 UNACCOUNTED、无 P0」，但发现 2 条 P1 接线缺口（`StatsApi.refreshRecentWaterBills` 无页面调用；`WidgetRefresh` 缺少回前台/切换账号/改名/设备同步后的刷新时机）。本会话按任务要求只记文档、不修复；留待 F1 处理。（2026-12-03）
+- D68（F1）：任务给的三条已知结论逐条核对源码后**全部成立**：① 两个旧入口都调用 `IlifeApi.login(..., asApp = true)`（`legacy/.../LoginActivity.kt:116,145`、`bridge/LoginApiImpl.kt:36,46`），且只写入 `account.appToken`（`LoginActivity.kt:173-175`、`LoginApiImpl.kt:62-64`）；② 积分接口只校验 Authorization（`LoginActivity.kt:17-22,115,144` 注释 + `ConfigActivity.kt:295` 的 `hasAppToken() || !hasToken()`），App token 已足够，积分登录只影响成功提示；③ 核心仍保留 `Account.token`（1,5 通道），任务侧 `TaskForegroundService.kt:265` 用 `useApp = !account.hasToken()`，`:359,:435` 同样在有 `token` 时优先用它。据此只改 UI/文案/展示映射。（2026-12-03）
+- D69（F1）：账号卡只显示一个登录状态，Dart 把 CORE 的 `TokenValidity.label`（未检测/检测中…/有效/需重新验证/检测失败，请重试）映射为「有效 / 已失效 / 未登录」三种可操作语义，并保留「未检测」作为中性过渡态。理由：`LoginStatusStore` 是进程内状态，首次进入账号页必然先「未检测」再由自动检查落定；把未检测显示成「有效」会误导。CORE 的 `TokenValidity.kt` 不改。（2026-12-03）
+- D70（F1）：Pigeon 契约**不动**：`AccountSummary.appLoginStatus/alipayLoginStatus`、`AccountLoginStatus.appStatus/alipayStatus`、`DashboardSummary.appLoginStatusText/alipayLoginStatusText`、`LoginPlatformEnum`、`LoginApi.login(platform)` 全部保留（登录请求参数/签名/通道标识禁止改动）；Dart UI 停止读取 `alipay*` 字段，Kotlin 适配层照旧映射。移除这些字段会牵动 Pigeon 生成代码、`AccountApiImpl`/`EventStreams`/Fake/契约测试，收益为零。（2026-12-03）
+- D71（F1）：`bridge/LoginUiState.kt`（内含「用水登录/积分登录」文案）是会话 2 从 `ui/LoginUiState.kt` 逐字搬运的 BOUNDARY 纯逻辑，运行时无任何调用（只有 `LoginUiStateFactoryTest` 引用）。按 F1 范围不删不改，只在清单里标注为「不可见的死代码」，避免破坏 `core-vs-ui.md` 的逐字复制审计；如需清理应在专门会话连同文档一起处理。（2026-12-03）
+- D72（F1）：账号菜单只保留一个「复制登录信息」，固定复制 App 凭据（原生 `copyTokenToClipboard(accountId, app=true)`，契约不变）。删除「复制积分登录信息」：历史 1,5 凭据 UI 不展示，也不应提供复制入口。（2026-12-03）
+- D73（F1）：其它页面的「用水登录」文案一并统一为「登录」（首页未登录提示、额度详情缺凭据提示、消费记录空态/账号卡、bridge 的失败与摘要消息）；`ConfigActivity.kt:136` 的恢复提示改为「检查登录信息」，触发条件与行为不变。CORE 内的同类文案按禁令不改，列在「已知问题与风险」。（2026-12-03）
 
 ## 会话 9：完整性核对（原功能 → 新位置）
 
@@ -143,7 +150,7 @@
 
 | 原功能 | 新位置 | 入口数 | 备注 |
 |---|---|---|---|
-| 当前账号卡 | `lib/features/me/widgets/current_account_card.dart` | 1（只读） | 头像+脱敏号+两个状态 Chip |
+| 当前账号卡 | `lib/features/me/widgets/current_account_card.dart` | 1（只读） | 头像+脱敏号+两个状态 Chip（F1 起改为 1 个登录状态，见 F1 节） |
 | 切换账号 | `me_page.dart` 账号列表单选 | 1 | 全应用唯一；旧版顶栏/卡片/对话框三处已收敛 |
 | 添加账号 / 短信登录 | `me_page.dart` → `features/login/login_page.dart` | 1 | 标题按钮与空态按钮互斥 |
 | 每个账号的用水/积分状态 + 重新登录 | `account_tile.dart` | 每通道 1 | 只带脱敏号，不预填完整号码（D28） |
@@ -327,6 +334,9 @@
 - 会话 9：支持开发者只保留爱发电主页链接，原二维码海报与「前往赞助」下单页未迁移（图片资源未复制，D61）。
 - 会话 9：`legacy/` 不参与 CI；若以后要验证旧工程，需要单独 workflow 并补 `legacy/secrets.properties`。
 - 会话 9：本机 `lintDebug` 因 Windows 版 `local.properties` 的路径转义（lint `PropertyEscape`）失败，属本机环境文件问题；CI 在 Linux 生成的路径不含反斜杠/盘符，已改为 Flutter 流程。若要在 Windows 本地跑 lint，请使用转义后的 `local.properties` 或 `flutter build` 生成的版本并在 lint 前恢复转义。
+- **F1：UI 不再显示，但核心仍可能使用 1,5 token（供 F7 评估）**。`Account.token` 未删除、未迁移、未改变核心行为；`TaskForegroundService.kt:265`（`useApp = !account.hasToken()`）、`:359`、`:435` 在有 `token` 时会优先走 1,5 通道，任务/积分请求的签名与版本头随之切换。新 UI 只展示一个登录状态，**无法看到也无法区分某账号是否仍在用历史 1,5 凭据**；用户只能用「重新登录」覆盖 appToken。F7 需决定是否提供清除历史凭据、是否在诊断信息里明示通道，或保持现状。详见 F1 节 §5。
+- **F1：CORE 内仍保留「用水登录/积分登录」文案**：`WaterApi.java:24,44`（设备启动失败提示）、`ui/DashboardUiState.kt:67,165,170`（DTO 仍传 appLoginStatusText/alipayLoginStatusText，Dart 不展示）、`TokenValidity.kt:19-23`（过期提示）、`TokenImportResolver.kt:116`、`TaskForegroundService` 日志里的「App / 支付宝」标签。统一这些文案需走 AGENTS 阶段二 B 的 CORE allowlist 流程，本会话按禁令未改。
+- **F1**：`bridge/LoginUiState.kt` 是含旧通道文案的死代码（仅 `LoginUiStateFactoryTest` 引用），刻意未删（D71）；后续 grep「积分登录」仍会命中它。
 
 ## 新增依赖/权限/组件清单（含理由）
 - 依赖（均 CORE 所需，无 Compose/miuix/Quickie）：`androidx.core:core-ktx:1.17.0`、`org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2`、`com.android.tools:desugar_jdk_libs:2.1.5`；测试 `junit:junit:4.13.2`、`org.json:json:20250517`。Flutter 侧 `material_ui:1.12.0`（模板默认，替代已弃用的 `flutter/material`）。
@@ -419,6 +429,101 @@
 - 改了哪些文件：新增 `flutter_app/lib/features/me/{auto_task_page,auto_task_controller}.dart`、`flutter_app/test/features/me/{auto_task_controller_test,auto_task_page_test}.dart`、`flutter_app/android/.../bridge/BridgePermissions.kt`、`flutter_app/tool/check_core_vs_tag.sh`；修改 `flutter_app/pigeons/bridge_api.dart` 与 Pigeon 生成文件、`bridge/{BridgeRegistrar,DeviceApiImpl,TaskApiImpl,SettingsApiImpl}.kt`、`lib/data/repositories/settings_repository.dart`、`lib/features/{tasks/tasks_page,quota/quota_page,quota/widgets/wallet_section,home/home_page,me/me_page,me/me_controller,me/me_state,me/widgets/me_settings_section,me/widgets/account_tile,me/about_page}.dart`、`lib/app/{app,app_routes}.dart`、`lib/l10n/{strings,strings_me,strings_tasks,strings_quota}.dart`、`pubspec.yaml`、`pubspec.lock`、`android/app/build.gradle.kts`、`android/app/proguard-rules.pro`、`.github/workflows/android.yml`、`README.md`、`NOTICE`、`docs/{UI_SPEC,bridge-coverage,PROGRESS}.md`、`flutter_app/README.md`；删除 `lib/features/debug/**`、`lib/app/placeholder_detail_page.dart`、`res/mipmap-*dpi/ic_launcher.png`；整体移动 `src/`、`app/`、根 Gradle 文件与 wrapper 到 `legacy/`（Git rename）。
 - 下一会话需知：发布前必须用官方 keystore 或 CI 验证「覆盖安装 v5.5.0 + 旧数据保留」与真实账号登录/启停；`legacy/` 不再参与 CI；新增 bridge 方法见 B-047~B-049；`check_core_vs_tag.sh` 的 3 个 BASELINE 文件是会话 0 前既有差异，不是迁移改动；如需再改 CORE，先按 AGENTS §5 询问。
 
+## F1（阶段二）：去掉「积分登录」，统一为单一「登录」
+
+> 会话性质：只改 Dart UI、文案、展示映射与 bridge 适配层的展示字段；**未修改任何 CORE 文件**（`check_core_unchanged.sh` 通过）。
+> 分支 `feature/v2-polish`，tag `f1-done`。
+
+### 1. 「积分登录」相关处全量清单（逐条亲自核对源码）
+
+> 表中的「原状态」是本会话开始时的位置；「处理」列说明本次如何处置。
+
+| 位置 | 内容 | 处理 |
+|---|---|---|
+| `legacy/.../LoginActivity.kt:50-52,116,145,180-189` | 两个入口 `EXTRA_APP`、`IlifeApi.login(..., true)`、按通道给三种成功 Toast | **CORE 原工程，不改**；作为行为基准 |
+| `bridge/LoginApiImpl.kt:42-79` | `login(..., platform)` 收通道参数、成功文案三分支（含「积分登录已完成…」） | 改为单一成功文案「登录已完成；额度、积分与任务随登录可用。」；网络调用与参数不变 |
+| `pigeons/bridge_api.dart:49,58,104-121,360` | `LoginPlatformEnum`、`LoginResult`、`AccountSummary.appLoginStatus/alipayLoginStatus`、`AccountLoginStatus.appStatus/alipayStatus`、`login(phone, smsCode, platform)` | **保留**（D70）；Dart UI 不再读 `alipay*` |
+| `pigeons/bridge_api.dart:89-102` | `DashboardSummary.appLoginStatusText/alipayLoginStatusText` | **保留**；Dart 从未展示，后续也不再展示 |
+| `lib/features/login/login_header.dart`（原 54-67,100-103） | 「用水登录 / 积分登录」ChoiceChip 通道切换 | **删除**；头部只留说明、重新登录提示、下一步提示、隐私说明 |
+| `lib/features/login/login_page.dart`（原 19-24,107-112） | `initialPlatform` 入参、按通道切换标题 | **删除**；只留 `maskedPhone`，标题「登录账户 / 重新登录」 |
+| `lib/features/login/login_state.dart`（原 32,71-79） | `platform`、`platformTitle`、`actionLabel`（完成用水/积分登录） | **删除通道字段**；动作文案统一「登录」 |
+| `lib/features/login/login_controller.dart`（原 17,37-46,180） | `LoginArgs = (platform, maskedPhone)`、`setPlatform` | 改为 `LoginArgs = String maskedPhone`；`login()` 固定传 `LoginPlatformEnum.app`（不改变请求参数） |
+| `lib/l10n/strings_login.dart`（原 4-14） | 通道标题/说明/动作、重新登录标题两种 | 统一：副标题、`action`、`reloginTitle` |
+| `lib/features/me/widgets/account_tile.dart`（原 53-54,131-143,157-166,224-227） | 两个状态 Chip、两个「重新登录」、两个复制菜单项 | 改为 1 个状态 Chip + 1 个「重新登录」+ 1 个「复制登录信息」 |
+| `lib/features/me/widgets/current_account_card.dart`（原 72-88） | 当前账号卡两个状态 Chip | 改为 1 个登录状态 Chip |
+| `lib/features/me/widgets/account_status.dart`（原 4-11） | 状态文案→色调（含「随用水」） | 改为单登录状态枚举 + 映射（D69） |
+| `lib/features/me/me_page.dart`（原 186-200,227-232,242-256） | `_openLogin(platform:)`、`_relogin(app:)`、`_copy(app:)` | 去掉通道参数，重新登录/复制各只有一个入口 |
+| `lib/features/me/me_controller.dart`（原 154-166） | `copyToken(accountId, app)` | 改为 `copyToken(accountId)`，内部固定 `app=true` |
+| `lib/l10n/strings_me.dart` | 用水/积分登录状态与复制文案 | 改为「登录状态 / 有效 / 已失效 / 未登录 / 未检测」「复制登录信息」 |
+| `lib/l10n/strings.dart:25,76-78` | 恢复提示「用水登录信息」、首页「尚未完成用水登录 + 选择用水登录」 | 改为「登录信息」「尚未登录…短信登录」 |
+| `lib/l10n/strings_quota.dart:15-17` | 「需要用水登录…使用用水登录信息」 | 改为「需要登录…随登录可用」 |
+| `lib/l10n/strings_consumption.dart:7,17` | 「完成用水登录后可查看/请先完成用水登录」 | 改为「登录后…」 |
+| `lib/data/fake/fake_data.dart:73,102,111-112`、`fake_account_store.dart:36-75` | FAKE 登录按通道分别写两种状态 | 改为单一登录：任何通道都只写「App 凭据 + 有效」 |
+| `bridge/AccountApiImpl.kt:146-151` | `appLoginStatus/alipayLoginStatus` 展示映射（含「随用水登录可用」） | **保留**（DTO 字段仍在，UI 不读）；`appLoginStatus` 的来源规则未改 |
+| `bridge/EventStreams.kt:81-85` | 登录状态事件流仍推 `alipayStatus` | **保留**（契约不变） |
+| `bridge/TaskUiState.kt:44` | 任务摘要「请完成用水登录或积分登录」 | 文案改「请先完成登录」，判断不变 |
+| `bridge/TaskApiImpl.kt:50` | `NO_ACCOUNTS` 文案「…请先完成用水登录或积分登录」 | 改「没有可运行账号，请先登录账号」 |
+| `bridge/DeviceApiImpl.kt:128` | 启动设备失败「…并选择用水登录」 | 改「请用同一手机号再次短信登录」 |
+| `bridge/WalletApiImpl.kt`（7 处） | 「需要用水登录」 | 改「需要登录」 |
+| `bridge/LoginUiState.kt:1-8`（+ `LoginUiStateFactoryTest`） | 旧通道枚举与文案 | **不改不删**：运行时无调用，仅单测引用（D71） |
+| `CORE: WaterApi.java:24,44` | 「启动失败：用水登录未通过验证…」 | **不改**（CORE），见已知风险 |
+| `CORE: ui/DashboardUiState.kt:67,165,170` | 「完成用水登录后即可使用设备」「随用水登录可用」「用水登录… · 积分登录…」 | **不改**（CORE）；DTO 仍传，Dart 不展示 |
+| `CORE: TokenValidity.kt:19-23` | `expiredMessage` 的「用水登录（App）/积分登录（支付宝）」 | **不改**（CORE） |
+| `CORE: TokenImportResolver.kt:116` | 「设备与积分登录信息的位置已自动调整」 | **不改**（CORE，且无 UI 入口） |
+| `CORE: TaskForegroundService.kt` | 任务日志的「App / 支付宝」平台标签、`useApp = !account.hasToken()` | **不改**（CORE）；通道选择未改 |
+| 通知文案 | `AppNotifications` / `TaskNotificationTextFormatter` 中无「用水登录/积分登录」字样（已 grep 核对） | 无需改动 |
+| 文档 | `docs/UI_SPEC.md` 我的页/登录页/称呼条款 | 已同步 |
+| 测试 | `login_controller_test`、`login_page_test`、`me_page_test`、`me_controller_test`、`fake_account_store_test`、`tasks_run_controller_test` | 已更新 |
+
+### 2. UI 改动
+
+- 登录页：只有一种短信登录；标题「登录账户」/「重新登录」，动作按钮「登录」，副标题「用手机号短信登录，额度、积分与任务随登录可用。」；不再有通道 Chip。刷新图形码后焦点回图形码、60 秒倒计时等既有行为不变。
+- 我的页：当前账号卡 1 个登录状态 Chip；账号列表每张卡 1 个「登录状态」Chip（有效/已失效/未登录，原生未返回前显示「未检测」）+ 1 个「重新登录」；菜单为「检查登录状态 / 复制登录信息 / 删除账号」。
+- 复制入口固定复制 App 凭据；历史 1,5 凭据不展示、不复制、不迁移。
+- 「导入登录信息」入口：**本就不存在**（F0 parity 报告 D 部分已核实：原工程 `AccountsScreen.TextEntryDialog` 只在 androidTest 使用，`TokenImportResolver.resolve` 只被单测调用）。因此没有可移动的入口；按任务要求保留「导出/复制」能力并收敛为单一入口。
+
+### 3. 通道层
+
+- 没有任何 Pigeon 文件被修改（未运行 `gen_pigeon.sh`；生成文件 hash 未变）：`LoginPlatformEnum` 仍是登录方法参数，只是 Dart 固定传 `app`。
+- `AccountSummary.appLoginStatus` / `AccountLoginStatus.appStatus` 仍是 UI 读取的唯一登录状态来源；`alipay*` 字段变成「仅 DTO 传输、UI 不读」。
+- 登录请求参数、签名、通道标识（`asApp = true`、`ApplicationType 1,1`、`3.1.9`）与任务通道选择全部未改。
+
+### 4. 验证（本机实测，2026-12-03）
+
+| 命令 | 结果 |
+|---|---|
+| `cd flutter_app && flutter analyze` | **No issues found!**（1.4s） |
+| `flutter test` | **275 通过**（All tests passed!）；新增「每个账号只有一个登录状态 Chip」「重新登录只有一个入口」等断言 |
+| `cd flutter_app/android && ./gradlew testDebugUnitTest` | **BUILD SUCCESSFUL**（96 tasks） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（`build\app\outputs\flutter-apk\app-debug.apk`，15.9s） |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE 文件一致；4 个仅 Intent/颜色差异） |
+| `git check-ignore -v secrets.properties` / `git log --all -- secrets.properties` | 有输出 / 为空 |
+| 模拟器（`--dart-define=USE_FAKE_DATA=true` debug，x86_64） | 截图核对：我的页当前账号卡 1 个「有效」Chip；账号卡 1 个「登录状态 + 有效/未登录」Chip + 1 个「重新登录」；溢出菜单只有「检查登录状态 / 复制登录信息 / 删除账号」；点「重新登录」进入标题「重新登录」的统一登录页（无通道切换、按钮「登录」）。首页/任务/设备数据照常显示 |
+
+### 5. 已知风险（供 F7 评估）
+
+1. **UI 不再显示，但核心仍可能使用 1,5 token**：`Account.token` 未删除、未迁移；`TaskForegroundService.kt:265`（`useApp = !account.hasToken()`）、`:359`、`:435` 在存在 `token` 时优先走 1,5 通道；`IlifeApi` 的积分/任务接口按通道切换签名与版本头。若用户机器上仍留有历史导入（1,5）凭据，**任务会继续用旧通道，而新 UI 无法看到、也无法区分**，只能通过「重新登录」覆盖 appToken。F7 需决定：是否提供「清除历史凭据」、是否在只读诊断信息里明示通道、或保持现状。
+2. **CORE 内仍保留二分文案**：`WaterApi.java:24,44`（设备启动失败提示，会以 Snackbar/通知形式出现）、`ui/DashboardUiState.kt:67,165,170`（DTO 仍传 `appLoginStatusText/alipayLoginStatusText`，Dart 不再展示）、`TokenValidity.kt:19-23`（登录过期提示，会出现在部分失败文案里）、`TokenImportResolver.kt:116`、`TaskForegroundService` 日志里的「App / 支付宝」。统一这些需要走 AGENTS 阶段二 B 的 CORE allowlist 流程。
+3. `bridge/LoginUiState.kt` 是含旧通道文案的死代码（仅单测引用），本会话刻意不删（D71）；`grep` 时会被误认为「还有积分登录入口」。
+4. 登录成功文案改动后，真机上「同一手机号已有历史 1,5 凭据」的账号登录只会显示统一文案，不再提示两种凭据并存——这与 UI 不展示 1,5 凭据一致，但排障信息变少。
+
+### 6. 你需要手动验证的清单（真机，F1 新增；其余沿用下文 0–52 条）
+
+53. **单一登录**（真机 + 可收短信）：我的 →「添加账号」→ 登录页标题「登录账户」、没有任何「用水登录/积分登录」切换 → 完成手机号 → 图形码（刷新后焦点回图形码）→ 短信（60 秒倒计时）→ 输入验证码 →「登录」；预期成功提示「登录已完成；额度、积分与任务随登录可用。」，回到「我的」并出现新账号，账号卡状态 Chip 为「有效」。
+54. **单一状态 Chip**（真机）：登录后进入「我的」→ 当前账号卡只有 1 个状态 Chip；账号列表每张卡只有 1 个「登录状态」Chip 与 1 个「重新登录」，页面上不再出现「积分登录」字样；原生检查返回前短暂显示「未检测」，随后为「有效」。
+55. **单一重新登录入口**（真机）：对某账号点「重新登录」→ 登录页标题「重新登录」并显示该账号脱敏号；完成流程后该账号仍为当前账号、状态回到「有效」；另一账号的凭据不受影响。断网时点「检查登录状态」→ 状态变「已失效」且可重新登录。
+56. **历史 1,5 凭据不可见**（真机 + 覆盖安装旧版）：用带历史导入凭据的旧数据启动 → 我的页只显示一个登录状态，看不到「积分登录」；账号菜单只有「复制登录信息」。运行一次任务 → 预期仍按核心既有通道选择执行（有 1,5 token 时用旧通道），行为与改动前一致；不要求 UI 提示通道。
+57. **通道与行为不变**（真机 + 真实账号）：登录 → 首页额度/统计恢复；启动并停止一台设备；运行今日任务 → 通知栏进度与结果正常；切换账号 → 首页数据跟随。以上除文案外应与 F0 版本完全一致。
+
+### 7. 下一会话需知（F2 起）
+
+- 登录状态只有一个来源：`AccountSummary.hasAppToken + appLoginStatus`（`lib/features/me/widgets/account_status.dart` 的 `accountLoginState`）。不要再读 `alipayLoginStatus`/`appLoginStatusText`/`alipayLoginStatusText`。
+- 重新登录入口只在 `AccountTile`（1 个/账号）；`LoginPage` 只有 `maskedPhone` 一个入参，需要通道时不要再加回来（登录请求固定 `LoginPlatformEnum.app`）。
+- `copyTokenToClipboard(accountId, app)` 的原生契约仍在，UI 固定传 `true`；若将来要恢复「复制 1,5 凭据」需先解决 F1 §5 的风险 1。
+- CORE 文案与 1,5 token 的处置属于 F7；任何 CORE 改动必须先走 `docs/core-change-allowlist.md` 并更新 `check_core_unchanged.sh`（该脚本目前仍为硬编码白名单，F0 已记录）。
+
+
+
 ## 你需要手动验证的清单（真机，逐条步骤与预期）
 
 > 前提：真机安装 **release APK**（`flutter build apk --release --target-platform android-arm64`，官方签名），登录真实账号。应用内已无任何调试入口/Playground。模拟器已验证项在条目中标注；未标注的必须真机复验。
@@ -427,7 +532,7 @@
 0b. **主题回归（会话 3/5/9）**：我的 → 外观 → 依次切浅色/深色/跟随系统/纯黑/种子色/动态取色（Android 12+）→ 预期全应用即时变化、纯黑为 `#000000`、动态取色跟随壁纸；杀进程重开 → 选择保留；旧 `appearance_settings` 键仍在（可用 `run-as` 检查，不要求展示）。
 0c. **通知权限（会话 9）**：首次点设备「启动」或任务「运行今日任务」→ 预期弹出通知权限系统弹窗（Android 13+）；点「不允许」→ 预期 Toast「未开启通知权限，功能仍会运行，但通知栏不会显示进度」；到系统设置开启后，再触发一次接水/任务 → 通知栏出现对应通知。
 
-1. **登录（必须真机真实账号）**：我的 →「添加账号」→ 输入手机号 → 刷新图形验证码（图片出现，焦点自动到图形码）→ 输入图形码 → 发送短信（60 秒倒计时）→ 输入短信码 → 完成用水登录 → 预期回到「我的」，新账号成为当前账号，首页额度卡账号标签随之更新。
+1. **登录（必须真机真实账号；F1 起为单一登录）**：我的 →「添加账号」→ 输入手机号 → 刷新图形验证码（图片出现，焦点自动到图形码）→ 输入图形码 → 发送短信（60 秒倒计时）→ 输入短信码 →「登录」→ 预期回到「我的」，新账号成为当前账号，首页额度卡账号标签随之更新；页面上没有任何「用水登录/积分登录」切换。
 2. **账号与脱敏（必须真机）**：账号列表只显示脱敏号（如 138****8000）与「N 台设备」摘要，**绝不出现完整手机号或 token**；切换账号 → 首页额度/统计/设备随之切换；杀进程重开 → 当前账号保持。
 3. **设备管理（必须真机真实账号）**：首页下拉刷新 → 预期同步服务器收藏设备名称；「+」→ 手动输入设备号保存 → 返回首页出现新设备；溢出菜单「改别名/设为默认/删除」逐项验证；接水中删除 → 提示「请先停止接水，再移除设备」。
 4. **启停设备（必须真机，需实体设备）**：点「启动」→ 按钮禁用并显示进度，随后变「停止」，设备出水、通知出现；点「停止」→ 按钮显示「停止中」再回「启动」，通知给出本次消费；退到后台任务应继续跑（前台服务 + 通知）。
@@ -448,16 +553,16 @@
 18. **登录失效（会话 4，模拟器可造）**：服务端 token 失效后下拉刷新首页 → 预期整页显示「登录已失效」+「去『我的』页」按钮；点按钮切到「我的」页；重新登录后回首页下拉刷新恢复数据。
 19. **外观与无障碍（会话 4）**：浅色/深色/纯黑/动态取色开（Android 12+）下首页均正常（纯黑为 `#000000`）；系统字体放大到 200% → 首页与外壳不截断、不溢出；系统「移除动画」开启 → 骨架屏静止、页面转场明显缩短；TalkBack 下额度卡/统计卡/设备卡有完整标签，启动/停止按钮状态可读。
 
-20. **我的页账号卡与空态（会话 5，真机/模拟器）**：登录后进入「我的」→ 当前账号卡显示首字母头像、脱敏手机号、用水/积分两个状态 Chip；未登录时显示「尚未完成用水登录」+ 说明 + 空态「添加账号」，设置分组仍可用。**首页不得出现账号切换**。
+20. **我的页账号卡与空态（会话 5，真机/模拟器；F1 更新）**：登录后进入「我的」→ 当前账号卡显示首字母头像、脱敏手机号、**一个**登录状态 Chip；未登录时显示「未登录」+ 说明 + 空态「添加账号」，设置分组仍可用。**首页不得出现账号切换**。
 21. **添加账号（会话 5，必须真机 + 可收短信的手机号）**：我的 →「添加账号」→ 输入手机号 → 点刷新加载图形验证码（图片出现，焦点自动跳到「填写图形验证码」）→ 输入图形码 → 发送短信（按钮进入 60 秒倒计时，期间不可再次发送；手机收到短信）→ 输入短信码 → 完成用水登录 → 预期回到「我的」，新账号出现在列表并成为当前账号；首页额度卡账号标签变成新账号的脱敏手机号。
-22. **重新登录用水 / 积分（会话 5，必须真机）**：对某账号点「用水登录」行的「重新登录」→ 预期登录页标题「重新完成用水登录」、默认选中「用水登录」并显示该账号脱敏手机号；返回后再点「积分登录」行的「重新登录」→ 预期标题「重新完成积分登录」、默认选中「积分登录」；各自完成验证码流程后只更新对应通道状态，另一通道凭据不被覆盖。
+22. **重新登录（会话 5，必须真机；F1 更新为单一入口）**：对某账号点其「重新登录」→ 预期登录页标题「重新登录」、显示该账号脱敏手机号、没有通道切换；完成验证码流程后该账号状态回到「有效」，其他账号凭据不被覆盖。见 F1 清单 55。
 23. **切换账号一致性（会话 5，必须真机）**：在账号列表点另一个账号 → 该卡出现选中标记 + Snackbar「已切换当前账号」；切到首页 → 额度卡、统计与设备均来自新账号；切到任务页（会话 6 上线后）与桌面小部件/快捷磁贴 → 目标账号/设备与新账号一致（原生共享 `AccountStore`）。
 24. **删除账号二次确认（会话 5）**：账号「⋮」→「删除账号」→ 弹出「删除账号？」并显示脱敏手机号；点「取消」→ 账号保留；再删并确认 → 账号移除、出现 Snackbar「账号已删除」；若删除的是当前账号 → 自动回退到剩余第一个账号（或空态）。
 25. **外观（会话 5）**：我的 →「外观」→ 种子色：打开色板选「靛蓝」→ 全应用主色立即变化；动态取色：Android 12+ 可开/关（开启后提示主题色由系统壁纸决定；Android 12 以下应显示「当前系统不支持…」且开关禁用）；深色模式三档「跟随系统/浅色/深色」逐档切换；纯黑开关打开 → 背景为 `#000000`。杀掉进程重开 → 以上选择保留。
 26. **水量显示与兑换比例（会话 5，真机/模拟器）**：我的 →「水量显示与兑换比例」→ 关闭「显示预估水量」→ 保存 → 首页统计与完成通知不再显示水量，设置分组摘要变「已隐藏预估水量」；金额输入 `0` → 保存 → 预期显示来自 Kotlin 的错误「请输入大于 0 的有效金额」且不退出页面；改 `0.2` / `500` → 保存成功 → 分组摘要变「¥0.2 对应 500 ml · 统一比例」；「恢复默认比例」→ 0.16 / 500。
 27. **应用更新（会话 5，真机/模拟器）**：我的 →「应用更新」→ 确认「当前版本 v5.5.0」；点「检查更新」→ 显示「正在检查更新…」→ 有新版弹「发现新版本 vX」+ 更新内容 +「前往下载」（跳到系统浏览器）/「稍后」；无新版提示「当前已是最新正式版」；断网检查 → 显示「检查更新失败：…」且可重试。切换「自动检查更新」为「每次打开应用/每天一次/每周一次/关闭」→ 重开应用后按策略检查（关闭时不自动检查；仍有上次结果时下拉刷新可读策略）。**应用内不下载 APK**。
 28. **登录表单（会话 5，模拟器可验证）**：登录页手机号键盘为电话键盘、验证码为数字键盘；粘贴 `138 0013 8000` 之类的文本 → 只保留数字；输错首位（如 2 开头）或不足 11 位 → 发送/登录按钮禁用并显示具体错误；空手机号点刷新 → 提示「请输入正确的手机号」；刷新图形码后焦点回到图形码输入框；发送短信后 60 秒内按钮显示倒计时且不可点；用 `adb logcat` 检索手机号/验证码 → 预期无日志输出。
-29. **复制登录信息（会话 5，真机）**：账号「⋮」→「复制用水登录信息 / 复制积分登录信息」→ 先弹出「复制敏感登录信息？」确认 → 确认后 Snackbar「已复制敏感凭据」；粘贴到别处应得到 token（本清单不要求查看/记录 token），未登录通道的菜单项为禁用。
+29. **复制登录信息（会话 5，真机；F1 更新为单一入口）**：账号「⋮」→「复制登录信息」→ 先弹出「复制敏感登录信息？」确认 → 确认后 Snackbar「已复制敏感凭据」；粘贴到别处应得到 token（本清单不要求查看/记录 token），未登录账号的菜单项为禁用。历史 1,5 凭据不再有独立复制入口。
 30. **我的页无障碍与宽屏（会话 5）**：系统字体 200% → 当前账号卡、账号卡（状态 Chip/重新登录按钮/菜单）、设置分组不截断不溢出；横屏/平板 ≥600dp → 内容最大宽度 720 居中；TalkBack 下当前账号卡、账号单选（selected）、状态 Chip、重新登录按钮、删除确认均有完整语义；触控目标 ≥48dp。
 
 31. **任务页风险提示（会话 6，真机/模拟器）**：清空应用数据后进入「任务」→ 预期立即弹出「积分任务风险提示」，含三条风险与免责声明（逐字）；按返回键/点对话框外部 → 预期不关闭；点「我已阅读并确认」→ 弹窗关闭；杀进程重开再进任务页 → 预期不再弹出。

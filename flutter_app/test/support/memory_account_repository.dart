@@ -23,6 +23,7 @@ class MemoryAccountRepository implements AccountRepository {
   int listCalls = 0;
   int switchCalls = 0;
   int copyCalls = 0;
+  bool? lastCopyApp;
 
   List<AccountSummary> get accountsForTest => [..._accounts];
 
@@ -72,6 +73,7 @@ class MemoryAccountRepository implements AccountRepository {
   @override
   Future<Result<void>> copyTokenToClipboard(String accountId, bool app) async {
     copyCalls++;
+    lastCopyApp = app;
     return const Ok<void>(null);
   }
 

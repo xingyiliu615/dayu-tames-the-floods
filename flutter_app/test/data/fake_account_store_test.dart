@@ -4,10 +4,11 @@ import 'package:water_widget/data/fake/fake_account_store.dart';
 import 'package:water_widget/data/generated/bridge_api.g.dart';
 
 void main() {
-  test('登录新手机号会新增脱敏账号并设为当前', () {
+  test('登录新手机号会新增脱敏账号并设为当前（单一登录，无积分通道状态）', () {
     final store = FakeAccountStore();
     expect(store.list().length, 2);
 
+    // F1：即使旧入口传 alipay，也只产生 App 凭据。
     store.applyLogin('13712345678', LoginPlatformEnum.alipay);
 
     final accounts = store.list();
@@ -15,7 +16,8 @@ void main() {
     final added = accounts.last;
     expect(added.maskedPhone, '137****5678');
     expect(added.isCurrent, isTrue);
-    expect(added.alipayLoginStatus, '有效');
+    expect(added.appLoginStatus, '有效');
+    expect(added.hasAppToken, isTrue);
     expect(accounts.where((a) => a.isCurrent).length, 1);
   });
 

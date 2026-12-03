@@ -6,23 +6,26 @@ abstract final class MeStrings {
   static const String meRefreshFailed = '刷新失败，显示的是上一次的数据。';
 
   // ============================ 账号 ============================
+  // F1：全应用只有一种登录（短信登录），不再出现「用水登录 / 积分登录」二分。
   static const String currentAccount = '当前账号';
-  static const String currentAccountNoLogin = '尚未完成用水登录';
+  static const String currentAccountNoLogin = '未登录';
   static const String currentAccountNoLoginHint =
-      '添加账号并完成用水登录后，即可接水和使用钱包。';
+      '添加账号并登录后，即可接水、使用钱包与积分任务。';
   static const String accountSection = '账号管理';
   static const String accountSectionHint = '切换账号只在这里进行，首页不提供账号切换。';
   static const String accountAdd = '添加账号';
   static const String accountEmptyTitle = '还没有账号';
   static const String accountEmptyMessage = '用手机号短信登录，添加第一个账号。';
-  static const String accountWaterLogin = '用水登录';
-  static const String accountPointsLogin = '积分登录';
+  static const String accountLoginStatus = '登录状态';
+  static const String accountLoginValid = '有效';
+  static const String accountLoginExpired = '已失效';
+  static const String accountLoginNone = '未登录';
+  static const String accountLoginUnchecked = '未检测';
   static const String accountRelogin = '重新登录';
   static const String accountCheckStatus = '检查登录状态';
   static const String accountCheckingStatus = '正在检查登录状态…';
   static const String accountMenu = '账号菜单';
-  static const String accountCopyWater = '复制用水登录信息';
-  static const String accountCopyPoints = '复制积分登录信息';
+  static const String accountCopyToken = '复制登录信息';
   static const String accountCopyTitle = '复制敏感登录信息？';
   static const String accountCopyConfirm = '复制';
   static const String accountCopyMessage =

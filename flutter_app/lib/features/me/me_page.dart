@@ -155,9 +155,9 @@ class _MePageState extends ConsumerState<MePage> {
                 busy: state.isBusy(account.accountId),
                 checking: state.isChecking(account.accountId),
                 onSelect: () => _switchAccount(account),
-                onRelogin: (app) => _relogin(account, app: app),
+                onRelogin: () => _relogin(account),
                 onCheckStatus: () => _checkStatus(account),
-                onCopy: (app) => _copy(account, app: app),
+                onCopy: () => _copy(account),
                 onDelete: () => _delete(account),
               ),
             ),
@@ -183,16 +183,10 @@ class _MePageState extends ConsumerState<MePage> {
     ]);
   }
 
-  Future<void> _openLogin({
-    LoginPlatformEnum platform = LoginPlatformEnum.app,
-    String maskedPhone = '',
-  }) async {
+  Future<void> _openLogin({String maskedPhone = ''}) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => LoginPage(
-          initialPlatform: platform,
-          maskedPhone: maskedPhone,
-        ),
+        builder: (_) => LoginPage(maskedPhone: maskedPhone),
       ),
     );
     if (!mounted || changed != true) return;
@@ -224,11 +218,8 @@ class _MePageState extends ConsumerState<MePage> {
     _show(result);
   }
 
-  Future<void> _relogin(AccountSummary account, {required bool app}) async {
-    await _openLogin(
-      platform: app ? LoginPlatformEnum.app : LoginPlatformEnum.alipay,
-      maskedPhone: account.maskedPhone,
-    );
+  Future<void> _relogin(AccountSummary account) async {
+    await _openLogin(maskedPhone: account.maskedPhone);
   }
 
   Future<void> _checkStatus(AccountSummary account) async {
@@ -239,7 +230,7 @@ class _MePageState extends ConsumerState<MePage> {
     _show(result);
   }
 
-  Future<void> _copy(AccountSummary account, {required bool app}) async {
+  Future<void> _copy(AccountSummary account) async {
     final confirmed = await showCommonDialog(
       context,
       title: MeStrings.accountCopyTitle,
@@ -250,7 +241,7 @@ class _MePageState extends ConsumerState<MePage> {
     if (confirmed != true || !mounted) return;
     final result = await ref
         .read(meControllerProvider.notifier)
-        .copyToken(account.accountId, app: app);
+        .copyToken(account.accountId);
     if (!mounted) return;
     _show(result);
   }

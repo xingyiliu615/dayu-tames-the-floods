@@ -11,15 +11,14 @@ import 'package:water_widget/features/login/login_controller.dart';
 import 'package:water_widget/features/login/login_state.dart';
 import 'package:water_widget/l10n/strings_login.dart';
 
-const LoginArgs _appArgs = (platform: LoginPlatformEnum.app, maskedPhone: '');
+const LoginArgs _args = '';
 
 void main() {
-  test('初始状态：用水登录、尚未加载图形码', () {
+  test('初始状态：单一登录、尚未加载图形码', () {
     final harness = _Harness();
     final state = harness.state;
 
-    expect(state.platform, LoginPlatformEnum.app);
-    expect(state.actionLabel, LoginStrings.waterAction);
+    expect(state.actionLabel, LoginStrings.action);
     expect(state.canLoadCaptcha, isFalse);
     expect(state.canSendSms, isFalse);
     expect(state.canLogin, isFalse);
@@ -104,17 +103,17 @@ void main() {
     expect(harness.state.canLogin, isFalse);
   });
 
-  test('切换用水/积分登录会重置短信状态', () async {
+  test('登录只走 App 通道，不再有通道切换', () async {
     final harness = _Harness();
     await harness.prepareSmsReady();
     await harness.controller.sendSms();
+    harness.controller.setSmsCode('123456');
 
-    harness.controller.setPlatform(LoginPlatformEnum.alipay);
-    final state = harness.state;
+    await harness.controller.login();
 
-    expect(state.platform, LoginPlatformEnum.alipay);
-    expect(state.actionLabel, LoginStrings.pointsAction);
-    expect(state.smsSent, isFalse);
+    // 源码两个旧入口都传 asApp = true；F1 移除通道后固定传 app。
+    expect(harness.lastPlatform, LoginPlatformEnum.app);
+    expect(harness.state.actionLabel, LoginStrings.action);
   });
 
   test('图形码获取失败给出可操作错误', () async {
@@ -154,7 +153,7 @@ class _Harness {
         loginRepositoryProvider.overrideWithValue(this.repository),
       ],
     );
-    final provider = loginControllerProvider(_appArgs);
+    final provider = loginControllerProvider(_args);
     final subscription = container.listen(provider, (previous, next) {});
     addTearDown(subscription.close);
     controller = container.read(provider.notifier);
@@ -164,11 +163,15 @@ class _Harness {
   late final ProviderContainer container;
   late final LoginController controller;
 
-  LoginState get state => container.read(loginControllerProvider(_appArgs));
+  LoginState get state => container.read(loginControllerProvider(_args));
 
   int get sendCalls => repository is _CountingLoginRepository
       ? (repository as _CountingLoginRepository).sendCalls
       : 0;
+
+  LoginPlatformEnum? get lastPlatform => repository is _CountingLoginRepository
+      ? (repository as _CountingLoginRepository).lastPlatform
+      : null;
 
   Future<void> prepareSmsReady() async {
     controller.setPhone('13800138000');
@@ -181,6 +184,17 @@ class _CountingLoginRepository extends FakeLoginRepository {
   _CountingLoginRepository(super.scenario);
 
   int sendCalls = 0;
+  LoginPlatformEnum? lastPlatform;
+
+  @override
+  Future<Result<LoginResult>> login(
+    String phone,
+    String smsCode,
+    LoginPlatformEnum platform,
+  ) {
+    lastPlatform = platform;
+    return super.login(phone, smsCode, platform);
+  }
 
   @override
   Future<Result<void>> sendSms(

@@ -41,7 +41,8 @@ object TaskUiStateFactory {
             canRun = !running && runnable > 0,
             summary = when {
                 accounts.isEmpty() -> "请先添加账户"
-                runnable == 0 -> "请完成用水登录或积分登录"
+                // F1 展示文案：原为「请完成用水登录或积分登录」，登录已统一，仅改文案，判断不变。
+                runnable == 0 -> "请先完成登录"
                 else -> "$runnable 个账号可运行"
             },
             logs = logs,

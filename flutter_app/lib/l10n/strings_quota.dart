@@ -12,9 +12,9 @@ abstract final class QuotaStrings {
   static const String balanceLabel = '余额';
   static const String walletLoadFailed = '钱包加载失败';
 
-  static const String missingTokenTitle = '需要用水登录';
+  static const String missingTokenTitle = '需要登录';
   static const String missingTokenMessage =
-      '钱包与充值使用用水登录信息，请先在「我的」页为当前账号完成用水登录。';
+      '钱包与充值随登录可用，请先在「我的」页为当前账号完成登录。';
   static const String missingTokenAction = '前往账户管理';
 
   static const String rechargeSection = '支付宝充值';

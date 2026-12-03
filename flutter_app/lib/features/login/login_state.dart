@@ -2,17 +2,16 @@
 //
 // 按钮可用性沿用原 ui/LoginUiState.kt 的规则（手机号 11 位、先加载图形码再发短信、
 // 发过短信且填了验证码才可登录）；倒计时为防重复发送的界面约束，不改变服务端规则。
+// F1：不再有通道维度（源码两个旧入口都走 App 通道，只写 appToken）。
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/l10n/strings_login.dart';
 
 @immutable
 class LoginState {
   const LoginState({
-    required this.platform,
     this.phone = '',
     this.graphCode = '',
     this.smsCode = '',
@@ -29,7 +28,6 @@ class LoginState {
     this.loginError,
   });
 
-  final LoginPlatformEnum platform;
   final String phone;
   final String graphCode;
   final String smsCode;
@@ -68,15 +66,7 @@ class LoginState {
 
   bool get canLogin => smsSent && smsCode.isNotEmpty && !loggingIn;
 
-  String get platformTitle => switch (platform) {
-        LoginPlatformEnum.app => LoginStrings.waterDescription,
-        LoginPlatformEnum.alipay => LoginStrings.pointsDescription,
-      };
-
-  String get actionLabel => switch (platform) {
-        LoginPlatformEnum.app => LoginStrings.waterAction,
-        LoginPlatformEnum.alipay => LoginStrings.pointsAction,
-      };
+  String get actionLabel => LoginStrings.action;
 
   String get nextHint {
     if (!captchaLoaded) return LoginStrings.hintCaptcha;
@@ -87,7 +77,6 @@ class LoginState {
   String? get errorText => loginError ?? sendError ?? captchaError;
 
   LoginState copyWith({
-    LoginPlatformEnum? platform,
     String? phone,
     String? graphCode,
     String? smsCode,
@@ -107,7 +96,6 @@ class LoginState {
     bool clearLoginError = false,
   }) {
     return LoginState(
-      platform: platform ?? this.platform,
       phone: phone ?? this.phone,
       graphCode: graphCode ?? this.graphCode,
       smsCode: smsCode ?? this.smsCode,

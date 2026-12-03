@@ -14,25 +14,47 @@ import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/l10n/strings_login.dart';
 import 'package:water_widget/l10n/strings_me.dart';
 import 'package:water_widget/theme/app_theme.dart';
+import 'package:water_widget/widgets/widgets.dart';
 
 import '../../support/memory_account_repository.dart';
 
 void main() {
-  testWidgets('数据态显示当前账号、两个登录状态与设置分组', (tester) async {
+  testWidgets('数据态显示当前账号、单一登录状态与设置分组', (tester) async {
     _setPhoneSize(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
     expect(find.text('默认账户'), findsWidgets);
     expect(find.text('138****8000'), findsWidgets);
-    expect(find.text('用水登录：有效'), findsOneWidget);
-    expect(find.text('积分登录：随用水登录可用'), findsOneWidget);
+    // 当前账号卡 1 个 + 每个账号卡各 1 个登录状态 Chip（F1：不再有积分登录状态）。
+    expect(find.text(MeStrings.accountLoginValid), findsNWidgets(2));
+    expect(find.text(MeStrings.accountLoginNone), findsOneWidget);
+    expect(find.text('用水登录'), findsNothing);
+    expect(find.text('积分登录'), findsNothing);
     expect(find.text(MeStrings.accountAdd), findsOneWidget);
     expect(find.text(MeStrings.settingsAppearance), findsOneWidget);
     expect(find.text(MeStrings.settingsWater), findsOneWidget);
     expect(find.text(MeStrings.autoTaskTitle), findsOneWidget);
     expect(find.text('2 台设备'), findsWidgets);
     expect(find.text(MeStrings.settingsUpdate), findsOneWidget);
+  });
+
+  testWidgets('每个账号只有一个登录状态 Chip', (tester) async {
+    _setPhoneSize(tester);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    final tiles = find.byType(AccountTile);
+    expect(tiles, findsNWidgets(2));
+    for (var index = 0; index < 2; index++) {
+      expect(
+        find.descendant(
+          of: tiles.at(index),
+          matching: find.byType(StatusChip),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 
   testWidgets('账号列表单选切换：点第二个账号后成为当前账号', (tester) async {
@@ -91,21 +113,32 @@ void main() {
     expect(find.byType(AccountTile), findsOneWidget);
   });
 
-  testWidgets('每个账号的重新登录入口区分用水与积分通道', (tester) async {
+  testWidgets('重新登录只有一个入口，且进入统一登录页', (tester) async {
     _setPhoneSize(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(MeStrings.accountRelogin).at(1));
-    await tester.pumpAndSettle();
-    expect(find.text(LoginStrings.reloginPointsTitle), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    final tiles = find.byType(AccountTile);
+    for (var index = 0; index < 2; index++) {
+      expect(
+        find.descendant(
+          of: tiles.at(index),
+          matching: find.widgetWithText(TextButton, MeStrings.accountRelogin),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.widgetWithText(TextButton, MeStrings.accountRelogin),
+      findsNWidgets(2),
+    );
 
     await tester.tap(find.text(MeStrings.accountRelogin).first);
     await tester.pumpAndSettle();
-    expect(find.text(LoginStrings.reloginWaterTitle), findsOneWidget);
+
+    // 统一登录页：没有通道选择，标题只有「重新登录」。
+    expect(find.text(LoginStrings.reloginTitle), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNothing);
   });
 
   testWidgets('没有账号时显示空态与添加入口，设置仍可用', (tester) async {

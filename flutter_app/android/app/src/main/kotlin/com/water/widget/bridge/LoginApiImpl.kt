@@ -42,14 +42,16 @@ class LoginApiImpl(private val context: Context) : LoginApi {
     override suspend fun login(phone: String, smsCode: String, platform: LoginPlatformEnum): LoginResult =
         withContext(Dispatchers.IO) {
             // moved from LoginActivity.kt:136-155（doLogin）
+            // F1：通道参数保留在契约里（不改登录请求参数/通道标识），但两个旧入口行为一致
+            // （都传 asApp = true，只写 appToken），因此不再按通道区分提示文案。
             if (smsCode.isBlank()) throw BridgeError.invalid("请输入短信验证码")
             val (json, err) = awaitJson { IlifeApi.login(phone, smsCode, true, it) }
             if (json == null) throw BridgeError.network("登录出错: ${err ?: "未知错误"}")
-            handleLoginResult(json, phone, platform)
+            handleLoginResult(json, phone)
         }
 
     // moved from LoginActivity.kt:157-192（handleLoginResult）
-    private fun handleLoginResult(json: JSONObject, requestPhone: String, requestPlatform: LoginPlatformEnum): LoginResult {
+    private fun handleLoginResult(json: JSONObject, requestPhone: String): LoginResult {
         val code = json.optInt("code", -999)
         if (code != 0) throw BridgeError.unknown("登录失败: ${json.optString("msg", "code=$code")}")
         val al = json.optJSONObject("data")?.optJSONObject("al")
@@ -66,16 +68,9 @@ class LoginApiImpl(private val context: Context) : LoginApi {
         if (TextUtils.isEmpty(account.eid)) account.eid = loginData.optString("eid")
         AccountStore.addOrUpdate(context, account)
         fetchUidAsync(requestPhone, newToken)
-        return LoginResult(
-            when {
-                requestPlatform == LoginPlatformEnum.ALIPAY ->
-                    "积分登录已完成（App 通道，无需支付宝小程序授权）"
-                account.hasToken() && account.hasAppToken() ->
-                    "设备与积分登录均已完成"
-                else ->
-                    "用水登录已完成；积分功能无需单独登录，可直接使用"
-            }
-        )
+        // F1：统一文案。源码注释确认该 token 同时满足积分接口（只校验 Authorization），
+        // 因此不再出现「用水登录已完成 / 积分登录已完成」的二分提示。
+        return LoginResult("登录已完成；额度、积分与任务随登录可用。")
     }
 
     // moved from LoginActivity.kt:194-204（fetchUidAsync）：后台补全 uid，不阻塞登录返回。

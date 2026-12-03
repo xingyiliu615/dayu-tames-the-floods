@@ -1,17 +1,14 @@
 // 登录页的中文文案。页面禁止硬编码用户可见字符串。
+//
+// F1：全应用只有一种登录（短信登录）。核对源码（LoginActivity.kt:116,145 与
+// LoginApiImpl.kt:36,46）确认两个旧入口都调用 IlifeApi.login(..., asApp = true)，
+// 只写入 appToken；积分接口只校验 Authorization，因此不再出现「用水登录/积分登录」二分。
 abstract final class LoginStrings {
   static const String title = '登录账户';
-  static const String subtitle = '先完成用水登录，即可接水和使用钱包；积分登录可稍后添加。';
+  static const String reloginTitle = '重新登录';
+  static const String subtitle = '用手机号短信登录，额度、积分与任务随登录可用。';
 
-  static const String waterDescription = '接水、钱包和 App 积分任务需要此项登录';
-  static const String pointsDescription = '可选：补充积分能力，无需支付宝小程序授权';
-  static const String waterAction = '完成用水登录';
-  static const String pointsAction = '完成积分登录';
-  static const String waterTitle = '用水登录';
-  static const String pointsTitle = '积分登录';
-
-  static const String reloginWaterTitle = '重新完成用水登录';
-  static const String reloginPointsTitle = '重新完成积分登录';
+  static const String action = '登录';
 
   static const String phoneLabel = '手机号';
   static const String phoneHint = '请输入 11 位手机号';

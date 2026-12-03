@@ -13,8 +13,11 @@ import 'package:water_widget/data/result.dart';
 import 'package:water_widget/features/login/login_state.dart';
 import 'package:water_widget/l10n/strings_login.dart';
 
-/// 登录页入参：默认通道 + 重新登录时的脱敏手机号（完整手机号不进入 Dart）。
-typedef LoginArgs = ({LoginPlatformEnum platform, String maskedPhone});
+/// 登录页入参：重新登录时的脱敏手机号（完整手机号不进入 Dart）。
+///
+/// F1：不再有通道入参。源码 `LoginActivity.kt:145` 两个旧入口都传 `asApp = true`，
+/// 只写入 `appToken`，因此这里固定按 App 通道登录，不改变登录请求参数。
+typedef LoginArgs = String;
 
 final loginControllerProvider = NotifierProvider.autoDispose
     .family<LoginController, LoginState, LoginArgs>(LoginController.new);
@@ -31,18 +34,7 @@ class LoginController extends Notifier<LoginState> {
       _resendTimer?.cancel();
       _resendTimer = null;
     });
-    return LoginState(platform: args.platform);
-  }
-
-  void setPlatform(LoginPlatformEnum platform) {
-    if (state.busy || state.platform == platform) return;
-    // 沿用原 LoginActivity：切换通道后需要重新发送短信。
-    state = state.copyWith(
-      platform: platform,
-      smsSent: false,
-      clearSendError: true,
-      clearLoginError: true,
-    );
+    return const LoginState();
   }
 
   void setPhone(String value) {
@@ -177,7 +169,8 @@ class LoginController extends Notifier<LoginState> {
     final result = await ref.read(loginRepositoryProvider).login(
           state.phone,
           state.smsCode,
-          state.platform,
+          // 通道标识保持 app（=1,1）：源码两个旧入口都走这条通道，积分接口只校验 Authorization。
+          LoginPlatformEnum.app,
         );
     if (!ref.mounted) return null;
     switch (result) {

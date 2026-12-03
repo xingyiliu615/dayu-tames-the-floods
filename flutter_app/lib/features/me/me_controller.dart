@@ -151,10 +151,11 @@ class MeController extends Notifier<MeState> {
     return const MeActionResult();
   }
 
-  Future<MeActionResult> copyToken(String accountId, {required bool app}) async {
+  /// 复制登录凭据：界面只有一个入口，原生仍按通道参数区分（此处固定 app 通道）。
+  Future<MeActionResult> copyToken(String accountId) async {
     final result = await ref
         .read(accountRepositoryProvider)
-        .copyTokenToClipboard(accountId, app);
+        .copyTokenToClipboard(accountId, true);
     if (!ref.mounted) return const MeActionResult();
     if (result case Err(:final error)) {
       return MeActionResult(

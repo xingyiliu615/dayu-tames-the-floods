@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/data/providers.dart';
 import 'package:water_widget/data/repositories/login_repository.dart';
 import 'package:water_widget/features/login/login_page.dart';
@@ -90,7 +89,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('login-sms-code')), '123456');
     await tester.pump();
     await tester.tap(
-      find.widgetWithText(FilledButton, LoginStrings.waterAction),
+      find.widgetWithText(FilledButton, LoginStrings.action),
     );
     await tester.pumpAndSettle();
 
@@ -99,26 +98,25 @@ void main() {
     expect(find.text('宿主页'), findsOneWidget);
   });
 
-  testWidgets('可切换到积分登录入口，动作文案随之变化', (tester) async {
+  testWidgets('登录页只有一个入口，不出现用水/积分登录二分', (tester) async {
     _setPhoneSize(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(LoginStrings.pointsTitle));
-    await tester.pumpAndSettle();
-
-    expect(find.text(LoginStrings.pointsAction), findsOneWidget);
-    expect(find.text(LoginStrings.pointsDescription), findsOneWidget);
+    expect(find.text(LoginStrings.subtitle), findsOneWidget);
+    expect(find.text(LoginStrings.action), findsOneWidget);
+    // 旧通道选择（ChoiceChip）与「用水登录 / 积分登录」文案全部移除。
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.text('用水登录'), findsNothing);
+    expect(find.text('积分登录'), findsNothing);
   });
 
-  testWidgets('重新登录入口显示脱敏手机号与对应通道标题', (tester) async {
+  testWidgets('重新登录入口显示脱敏手机号与统一标题', (tester) async {
     _setPhoneSize(tester);
-    await tester.pumpWidget(
-      _app(maskedPhone: '138****8000', platform: LoginPlatformEnum.alipay),
-    );
+    await tester.pumpWidget(_app(maskedPhone: '138****8000'));
     await tester.pumpAndSettle();
 
-    expect(find.text(LoginStrings.reloginPointsTitle), findsOneWidget);
+    expect(find.text(LoginStrings.reloginTitle), findsOneWidget);
     expect(find.text(LoginStrings.reloginHint('138****8000')), findsOneWidget);
   });
 }
@@ -144,7 +142,6 @@ ButtonStyleButton _loginButton(WidgetTester tester) {
 
 Widget _app({
   String maskedPhone = '',
-  LoginPlatformEnum platform = LoginPlatformEnum.app,
   LoginRepository? repository,
 }) {
   return ProviderScope(
@@ -158,10 +155,7 @@ Widget _app({
       initialRoute: '/login',
       routes: {
         '/': (_) => const Scaffold(body: Center(child: Text('宿主页'))),
-        '/login': (_) => LoginPage(
-              initialPlatform: platform,
-              maskedPhone: maskedPhone,
-            ),
+        '/login': (_) => LoginPage(maskedPhone: maskedPhone),
       },
     ),
   );

@@ -126,7 +126,7 @@ void main() {
         startResult: Ok<TaskStartResult>(
           TaskStartResult(
             result: TaskStartResultEnum.noAccounts,
-            message: '没有可运行账号，请先完成用水登录或积分登录',
+            message: '没有可运行账号，请先登录账号',
           ),
         ),
       );
@@ -137,7 +137,7 @@ void main() {
       final result = await controller.run();
 
       expect(result.isError, isTrue);
-      expect(result.message, '没有可运行账号，请先完成用水登录或积分登录');
+      expect(result.message, '没有可运行账号，请先登录账号');
     });
   });
 
