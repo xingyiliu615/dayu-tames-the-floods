@@ -65,6 +65,11 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # 法律文本（F2）：使用须知摘要、免责声明与使用条款、隐私说明、开源许可。
+  # 纯本地 Markdown，不联网加载；事实依据见 docs/privacy-facts.md。
+  assets:
+    - assets/legal/
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

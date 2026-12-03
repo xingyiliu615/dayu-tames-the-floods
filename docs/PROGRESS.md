@@ -13,6 +13,7 @@
 - [x] 会话9 清理、回归、发布构建
 - [x] F0（阶段二）CORE/UI 划分文档与功能对等审计（只写 docs/，不改源码）
 - [x] F1（阶段二）去掉「积分登录」，统一为单一「登录」
+- [x] F2（阶段二）首次启动免责声明与协议 + 可跳过的登录引导
 
 ## 已确认的环境与命令
 
@@ -35,6 +36,7 @@
   - 核心一致性：`bash flutter_app/tool/check_core_unchanged.sh` + `bash flutter_app/tool/check_core_vs_tag.sh`（本机 bash 位于 `C:\Program Files\Git\bin\bash.exe`）
   - 原工程基线（会话 9 起在 legacy/）：`cd legacy && ./gradlew testDebugUnitTest assembleDebug`
   - 密钥检查：`git check-ignore -v secrets.properties` 有输出，且 `git log --all -- secrets.properties` 为空
+  - 本机执行提示：`flutter` 需先把 `C:\flutter\bin` 加入 PATH，`JAVA_HOME` 指向 JDK 21；Gradle 用 `flutter_app/android/gradlew.bat`（F2 实测）。
 
 ## 决定记录（编号：决定 + 理由 + 日期）
 - D1：`ui` 包的 `TaskLogFormatter.kt`/`UsageHistoryStore.kt`/`DashboardUiState.kt` 虽在 ui 包但零 Compose 依赖、且被 CORE 硬引用，当作「CORE 依赖」原样复制（保持 `com.water.widget.ui` 包名）。（2026-12-02）
@@ -110,6 +112,15 @@
 - D71（F1）：`bridge/LoginUiState.kt`（内含「用水登录/积分登录」文案）是会话 2 从 `ui/LoginUiState.kt` 逐字搬运的 BOUNDARY 纯逻辑，运行时无任何调用（只有 `LoginUiStateFactoryTest` 引用）。按 F1 范围不删不改，只在清单里标注为「不可见的死代码」，避免破坏 `core-vs-ui.md` 的逐字复制审计；如需清理应在专门会话连同文档一起处理。（2026-12-03）
 - D72（F1）：账号菜单只保留一个「复制登录信息」，固定复制 App 凭据（原生 `copyTokenToClipboard(accountId, app=true)`，契约不变）。删除「复制积分登录信息」：历史 1,5 凭据 UI 不展示，也不应提供复制入口。（2026-12-03）
 - D73（F1）：其它页面的「用水登录」文案一并统一为「登录」（首页未登录提示、额度详情缺凭据提示、消费记录空态/账号卡、bridge 的失败与摘要消息）；`ConfigActivity.kt:136` 的恢复提示改为「检查登录信息」，触发条件与行为不变。CORE 内的同类文案按禁令不改，列在「已知问题与风险」。（2026-12-03）
+- D74（F2）：协议文本的事实来源固定为 `docs/privacy-facts.md`（逐条带文件:行证据）。文本放 `flutter_app/assets/legal/{disclaimer,privacy,licenses}.md`，文首写「条款版本」与「更新日期」，版本号 `2026-12-03-1` 同时是代码里的 `kLegalVersion`；`test/features/legal/legal_texts_test.dart` 校验两者一致、正文非空、并禁止「完全免责/已获授权」等表述与疑似 token/手机号。免责声明明确写「法律规定不得免除或限制的责任不受本条款限制」并强化积分任务风险（沿用 README 的「积分冻结/提示成功但未到账仍未解决」）。（2026-12-03）
+- D75（F2）：未同意前不发任何请求的实现方式是**启动门禁**：`AppGate` 只在 `LegalStage.agreed` 时构建 `AppShell`，使用须知页与欢迎页阶段不创建首页/任务/我的页的任何 provider，因此 `checkUpdateIfDue`、`dashboardSummary`、`syncFavoriteDevices`、`checkLoginStatus` 等全部不会发生。没有在 Kotlin `AppUpdateClient`/`IlifeApi` 层加开关（那需要改 CORE，且会让「已同意」状态的判断散落在两处）。测试用 `NetworkSpy` 装饰 12 个 repository，断言同意前后两屏 `calls` 为空。（2026-12-03）
+- D76（F2）：同意记录（`flutter.legal.consent_version` + `flutter.legal.consent_at`）用 shared_preferences 保存，判定为「无记录或版本不一致即需重新同意」（降级安装时记录版本更新也算需要同意）。读取与删除都同时尝试「完整键」与「去掉 `flutter.` 的键」：shared_preferences 写入时保留调用方键名、读取时再去掉一层前缀，两种写法在真实设备与测试内存实现的组合下都可能出现，双写/双删可避免「读不到 → 重复同意」或「撤回后仍读到旧记录」。**F2 未迁移**（现有 F2 之前安装的用户没有记录，会再走一次须知，这是刻意的）。（2026-12-03）
+- D77（F2）：欢迎/登录引导页复用正式 `LoginForm`（短信全流程），「暂不登录，先看看」固定在底部、不随表单滚动；跳过与登录**互不绑定**（首页仍是未登录空态，「我的」页随时可登录）。登录成功也进入外壳，但不会自动切换任何账号规则（仍由原生 `AccountStore` 决定当前账号）。（2026-12-03）
+- D78（F2）：「不同意并退出」的关闭方式是 Flutter `SystemNavigator.pop()`（结束当前 Activity），经 `AppExit` 接口注入，测试可断言调用次数；不需要新增权限或原生桥。返回键/AppBar 返回箭头都走同一个「不同意 → 二次确认 → 退出」流程，取消则留在本页继续阅读。（2026-12-03）
+- D79（F2）：「撤回同意」= 删除本机同意记录 + 退出应用（`AboutPage` 的法律信息分组，二次确认，破坏性样式）。**不删除账号与设备数据**（与「清除数据」区分，文案已写明）；撤回后 `AppGate` 立即回到使用须知页。（2026-12-03）
+- D80（F2）：法律文本用自带的极简 Markdown 渲染（`lib/features/legal/legal_markdown.dart`，支持标题/列表/引用/分隔线/粗体/代码以及把链接显示为「文字（网址）」），不引入第三方 Markdown 包：只有三份静态文档，可控排版更利于读屏；链接在未同意阶段不可点击（不打开任何外部页面）。（2026-12-03）
+- D81（F2）：原生入口在「未同意」时仍可能联网的路径已审计并**按用户决定（选项 C）不在本会话修**：需要改 CORE（`TaskForegroundService.start`、`WaterService.start`）才能拦截，详见「已知问题与风险」F2 第 1 条与手动清单。F2 的承诺限定在「Dart 侧未同意前零请求」。（2026-12-03）
+- D82（F2）：需求中的「删除账号」在 F2 前已存在（「我的 → 账号 → 删除账号」二次确认，原生 `AccountStore.remove`），F2 只在隐私说明里如实描述，未新增功能；未登录首页/各页空状态与「我的」页原有的登录入口即可满足「跳过后仍可登录」。（2026-12-03）
 
 ## 会话 9：完整性核对（原功能 → 新位置）
 
@@ -337,6 +348,14 @@
 - **F1：UI 不再显示，但核心仍可能使用 1,5 token（供 F7 评估）**。`Account.token` 未删除、未迁移、未改变核心行为；`TaskForegroundService.kt:265`（`useApp = !account.hasToken()`）、`:359`、`:435` 在有 `token` 时会优先走 1,5 通道，任务/积分请求的签名与版本头随之切换。新 UI 只展示一个登录状态，**无法看到也无法区分某账号是否仍在用历史 1,5 凭据**；用户只能用「重新登录」覆盖 appToken。F7 需决定是否提供清除历史凭据、是否在诊断信息里明示通道，或保持现状。详见 F1 节 §5。
 - **F1：CORE 内仍保留「用水登录/积分登录」文案**：`WaterApi.java:24,44`（设备启动失败提示）、`ui/DashboardUiState.kt:67,165,170`（DTO 仍传 appLoginStatusText/alipayLoginStatusText，Dart 不展示）、`TokenValidity.kt:19-23`（过期提示）、`TokenImportResolver.kt:116`、`TaskForegroundService` 日志里的「App / 支付宝」标签。统一这些文案需走 AGENTS 阶段二 B 的 CORE allowlist 流程，本会话按禁令未改。
 - **F1**：`bridge/LoginUiState.kt` 是含旧通道文案的死代码（仅 `LoginUiStateFactoryTest` 引用），刻意未删（D71）；后续 grep「积分登录」仍会命中它。
+- **F2-1（需后续会话处理，用户已决定本会话不改）**：**原生入口在「未同意」时仍可能联网**。Dart 侧已保证未同意前零请求，但以下路径绕过 Dart、直接由 Kotlin 服务发起请求：
+  1. 用户已同意并开启「自动任务」后，用系统「清除数据」清空 SharedPreferences（同意记录与 `task_risk_consent` 同时丢失）——AlarmManager 闹钟与 PendingIntent 不受影响，次日 `AutoTaskReceiver` 仍触发 `TaskForegroundService.start`。当前 `start()` 在「风险未确认」时返回 `RISK_NOT_CONFIRMED` 不联网，但会弹通知并通过 `AppMain openApp` 打开应用；用户同意后若自动任务仍启用，即会在未确认风险提示的前提下联网。
+  2. 同一清除数据场景下点磁贴 / 小部件：`WaterTileService.onClick` 因内存账号为空只给 Toast 并打开应用；小部件 `onReceive(ACTION_START)` 会直接调 `WaterService.start`，若本进程内存里仍是旧账号（例如用户本来就处于已登录状态点过小部件），**在同意前就会用 appToken 发起账单/积分轮询**。
+  3. `TIME_SET` / `MY_PACKAGE_REPLACED` 广播同样只恢复计划、不立即执行任务，但会自动重新排定闹钟，构成第 1 条的持续触发条件。
+  **修复需要改 2 个 CORE 文件**（`TaskForegroundService.kt:684` 的 `start()` 与 `WaterService.java:65` 的 `start()` 各加「未同意则不启动」的最小判断，并让 CORE 读到同一个 `flutter.legal.*` 同意记录），属 AGENTS 阶段二 B 的 CORE allowlist 流程。按你的选择（选项 C）本会话**未改 CORE**，只在此记录；`check_core_unchanged.sh` 仍为 OK。F2 对外承诺严格限定为「Dart 侧在同意前不发起任何网络请求」，协议与隐私文本没有描述该边界（避免向用户做超出实现的承诺）。
+- **F2-2**：`ConsentStore` 的键名与 shared_preferences 自身 `flutter.` 前缀叠加（实际落盘为 `flutter.flutter.legal.*`）。读写/删除都做了双写兼容（D76），但若后续有工具直接读裸键，需要知道这一点。**没有迁移 F2 之前的安装**：老用户升级到本版本会再走一次使用须知，这是刻意行为。
+- **F2-3**：使用须知页的摘要卡片在测试里需要滚动才能断言（列表可滚动、卡片区在视口外属正常）；`find.text('使用须知')` 会同时命中 AppBar 标题与「关于」页的列表项，测试已按需使用 `findsWidgets` / `.first`。
+- **F2-4**：关于页的「撤回同意并退出」依赖 `LegalGateState.canWithdraw`；本机已有有效记录时初始即为 true（D79 实现里由 `LegalGateState.initial` 依据 `consent.isCurrent` 判定）。欢迎页阶段（本次启动刚同意、尚未进入应用）为 true，使用须知页阶段为 false。
 
 ## 新增依赖/权限/组件清单（含理由）
 - 依赖（均 CORE 所需，无 Compose/miuix/Quickie）：`androidx.core:core-ktx:1.17.0`、`org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2`、`com.android.tools:desugar_jdk_libs:2.1.5`；测试 `junit:junit:4.13.2`、`org.json:json:20250517`。Flutter 侧 `material_ui:1.12.0`（模板默认，替代已弃用的 `flutter/material`）。
@@ -352,6 +371,7 @@
 - 权限：与原工程一致（9 项 + camera uses-feature），未新增权限。会话 9 只是补回 Android 13+ `POST_NOTIFICATIONS` 的**运行时申请**（权限早已声明，不是新权限）。
 - 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。会话 8 删除未声明的 `ConfigActivity` 占位，未新增任何组件。
 - 会话 9 未新增依赖/权限/导出组件。bridge 新增：`SettingsApi.openExactAlarmSettings/openBatteryOptimizationSettings`（B-047）、`BridgePermissions` 通知权限适配（B-048）、`BridgePermissions` 注入 Device/Task/Settings 三个 Impl；Pigeon 契约随之重新生成。删除 Flutter 依赖 `cupertino_icons`（未使用）。`flutter_localizations` 未引入（`material_ui` 已自带 `GlobalMaterialLocalizations`）。
+- **F2 未新增依赖、权限、组件或 bridge 通道**。新增内容仅为 Dart 代码、l10n 文案、`assets/legal/*.md` 三份静态资源（`pubspec.yaml` 的 `assets: - assets/legal/`），以及 Flutter 本地键 `flutter.legal.consent_version` / `flutter.legal.consent_at`（独立新键，不改任何旧 Kotlin 键名与存储文件名）。
 
 ## 转换的前 10 大风险（按严重程度排序，附缓解）
 
@@ -521,6 +541,104 @@
 - 重新登录入口只在 `AccountTile`（1 个/账号）；`LoginPage` 只有 `maskedPhone` 一个入参，需要通道时不要再加回来（登录请求固定 `LoginPlatformEnum.app`）。
 - `copyTokenToClipboard(accountId, app)` 的原生契约仍在，UI 固定传 `true`；若将来要恢复「复制 1,5 凭据」需先解决 F1 §5 的风险 1。
 - CORE 文案与 1,5 token 的处置属于 F7；任何 CORE 改动必须先走 `docs/core-change-allowlist.md` 并更新 `check_core_unchanged.sh`（该脚本目前仍为硬编码白名单，F0 已记录）。
+
+
+
+## F2（阶段二）：首次启动免责声明与协议 + 可跳过的登录引导
+
+> 会话性质：只改 Dart UI / l10n / 静态资源 / 测试 / 文档；**未修改任何 CORE 文件**（`check_core_unchanged.sh` 与 `check_core_vs_tag.sh` 均 OK），未改 Pigeon 契约（未运行 `gen_pigeon.sh`），未新增依赖/权限/组件。
+> 分支 `feature/v2-polish`，tag `f2-done`。流程参考 FlClash「接受免责声明后才启动核心」的思路，**文案全部自写**，没有复制 FlClash 的任何文本；事实全部来自 `docs/privacy-facts.md`。
+
+### 重要前置：这些文本不构成法律意见
+**本会话产出的《免责声明与使用条款》《隐私说明》《开源许可》是工程人员按代码事实起草的初稿，不构成法律意见。正式发布前，建议请律师按目标发行地区与平台政策逐条审阅并定稿。** 起草时已遵循：不写「完全免责」（明确保留法律强制责任）、不声称获得服务方授权、不隐瞒真实联网行为（隐私说明逐条列出访问的地址与保存的数据）。
+
+### 1. 查证结果（`docs/privacy-facts.md`）
+
+| 项目 | 结论 |
+|---|---|
+| 业务联网 | 全部经 `IlifeApi`（`HttpURLConnection`）发往**服务提供方网关**（地址由构建参数 `API_GATEWAY` 注入，仓库无真实域名），路径 `/captcha/`、`/acc/*`、`/bill/*`、`/prd/lst`、`/trans/prepay/21`、`/ui/app/master`、`/dev/*` |
+| 更新检查 | `api.github.com/repos/<上游>/releases/latest`；被限流时改 `github.com/.../releases/latest` 与 `releases/download/...` 做 HEAD 探测；应用内不下载/不安装 |
+| 用户主动打开 | 关于页的开源地址（GitHub）、支持开发者（爱发电）、更新对话框的「前往下载」（GitHub 发布页），均由系统浏览器打开 |
+| 图片/字体 CDN | **无**（Dart 无 `NetworkImage`/`FontLoader`，未声明资源与字体，图标为内置 Material Icons） |
+| 本地数据 | 全部在应用私有目录、`allowBackup=false`：`accounts_cfg`（账号/完整手机号/凭据/设备与别名）、`usage_history_v1`（本地用水账本）、`water_usage_settings`、`auto_tasks`、`task_risk_consent`、`app_updates`、`appearance_settings`（旧键保留）、Flutter 的 `flutter.theme.*`、`flutter.wallet.pending_recharge.*`，以及 F2 新增的 `flutter.legal.*` |
+| 统计 / 崩溃上报 / 广告 | **无**（依赖清单与代码均无相关 SDK） |
+| Flutter 插件 | 仅 `dynamic_color`（本地读取）、`jni`、`shared_preferences_android`，均不联网 |
+| 第三方 SDK | 支付宝 SDK（仅用户主动充值时拉起支付）、Quickie + 随包内置 ML Kit 条码模型（本机识别，不联网、不上传图像） |
+| 权限 | 9 项（与原工程一致）：INTERNET、CAMERA、POST_NOTIFICATIONS、FOREGROUND_SERVICE(+DATA_SYNC)、RECEIVE_BOOT_COMPLETED、SCHEDULE_EXACT_ALARM、REQUEST_IGNORE_BATTERY_OPTIMIZATIONS、WAKE_LOCK + 磁贴绑定权限；`camera` 为 required=false 的可选特性 |
+| 是否向开发者服务器发送 | **无** |
+
+### 2. 文档（`flutter_app/assets/legal/`，简体中文，面向普通用户）
+
+| 文件 | 版本 | 要点 |
+|---|---|---|
+| `disclaimer.md`《免责声明与使用条款》 | `2026-12-03-1` | 非官方且无授权关系；仅可使用本人有权访问的账号与设备；遵守服务方规则；服务方可能限制账号/冻结积分/变更接口且后果自负；积分任务风险（沿用并强化 README 的「积分冻结、提示成功未到账仍未解决」、请求成功≠到账）；按现状提供＋「法律规定不得免除或限制的责任不受本条款限制」；不得用于侵害他人权益；开源与上游致谢（GPL-3.0、上游 MIT、FlClash 等）；条款版本变化后重新同意的规则 |
+| `privacy.md`《隐私说明》 | 同上 | 只写已核实事实：访问的地址（服务方网关、GitHub、用户主动打开的页面）、明确列出「不上传、无统计/崩溃/广告」、本机保存的 6 类数据、权限逐条用途、第三方组件（支付宝/扫码）、清除数据（删除账号 / 清除数据 / 撤回同意 / 卸载）、无法删除服务端数据 |
+| `licenses.md`《开源许可》 | 同上 | **占位，F8 补全**（已列本项目 GPL-3.0、上游与主要依赖致谢与待补全清单） |
+
+### 3. 首次启动流程（Dart）
+
+```
+原生 SplashScreen → Flutter 首帧 → 读取同意记录（shared_preferences，纯本地）
+  ├─ 无记录 / 版本落后 → 使用须知页（全屏）
+  │     └─「同意并继续」→ 写入版本+时间 → 欢迎/登录引导页
+  │           ├─「暂不登录，先看看」→ 进入应用外壳（未登录首页，之后不再弹）
+  │           └─ 短信登录成功 → 进入应用外壳
+  └─ 记录有效 → 直接进入应用外壳
+```
+
+- **使用须知页**（`lib/features/legal/usage_notice_page.dart`）：标题、可滚动摘要 7 条、「查看完整条款」「查看完整隐私说明」两个入口、底部固定「同意并继续」（主）+「不同意并退出」（次）。**没有预先勾选的复选框**；系统返回键、AppBar 返回箭头、侧滑返回都按「不同意」处理（二次确认 → 退出，取消则继续阅读）。
+- **欢迎/登录引导页**（`welcome_page.dart`）：复用正式 `LoginForm`（手机号 → 图形码 → 短信），底部固定「暂不登录，先看看」+「未登录也可以先浏览…」说明 +「阅读隐私说明」。跳过与登录互不绑定。
+- **同意记录**：`ConsentStore`（`flutter.legal.consent_version`/`consent_at`），判定见 D76。
+- **未同意前的联网**：`AppGate` 在 notice/welcome 阶段**不构建 `AppShell`**，因此首页/任务/我的页的 provider 都不存在，更新检查、设备同步、登录状态检查等一个都不会发出（D75、测试见 §5）。
+- **关于页新增**（`about_page.dart`）：法律信息分组 = 使用须知 / 隐私说明 / 开源许可三个阅读入口 + 当前同意的条款版本与时间 + 「撤回同意并退出」（二次确认；清除记录并退出，不删账号设备数据）。
+
+### 4. 无障碍与主题
+
+- 所有控件均有 Semantics：摘要卡片合并为「标题。正文」一条，标题 `header: true`，「同意并继续/不同意并退出」为独立可聚焦按钮，阅读页章节标题为 header，错误状态有重试按钮。
+- 触控目标 ≥48dp（按钮走主题 `minimumSize`）；摘要与正文使用 `bodyMedium` 行高 1.6；**字体 200%** 有 widget 测试断言不溢出（使用须知页、欢迎页、关于页）；深色/纯黑跟随应用主题（`AppGate` 复用同一 `MaterialApp`），有深色主题断言。
+- 未新增动画，`MediaQuery.disableAnimations` 下无额外动效需求。
+
+### 5. 验证（本机实测，2026-12-03）
+
+| 命令 | 结果 |
+|---|---|
+| `cd flutter_app && flutter pub get` | Got dependencies! |
+| `flutter analyze` | **No issues found!** |
+| `flutter test` | **309 通过**（基线 275 + 新增 34） |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（96 tasks） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（14.3s）；APK 内已确认包含 `assets/flutter_assets/assets/legal/{disclaimer,privacy,licenses}.md` |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE 文件与原仓库一致；4 个仅 Intent/颜色差异） |
+| `bash flutter_app/tool/check_core_vs_tag.sh` | **OK**（与 pre-flutter 的差异仅 3 个基线文件） |
+| `git check-ignore -v secrets.properties` / `git log --all -- secrets.properties` | 有输出 / 为空 |
+
+新增测试明细：
+
+- `test/features/legal/consent_store_test.dart`（8 项）：无记录需同意、当前版本不需要、**版本落后需重新同意**、降级安装（记录版本更新）也需同意、缺时间不崩溃、空字符串视为无记录、撤回删除两个键、同意只写独立 `flutter.legal.*` 键。
+- `test/features/legal/legal_texts_test.dart`（7 项）：三份文档存在且可解析（版本 + 日期 + 正文）、版本与 `kLegalVersion` 一致、pubspec 声明资源、禁止「完全免责/已获授权」等表述、免责声明包含法定责任保留与积分风险要点、隐私说明含已核实要点、文档中无疑似 token 长串或完整手机号。
+- `test/features/legal/legal_gate_test.dart`（11 项，Fake repository + `NetworkSpy`）：**首次启动停在须知且未构建外壳、`calls` 为空**；可滚动到两个完整文本入口并打开隐私说明（标题带版本）；**同意后进入欢迎页且 `calls` 仍为空**、同意记录已写入；**跳过登录 → 未登录首页**（整页空态）、不再弹须知；已同意（版本一致）→ 直接进入应用；**版本升级后重新弹出**、`calls` 为空；**不同意 → 二次确认 → 请求退出、无同意记录**；取消确认不退出；**系统返回键视为不同意**；字体 200% 不溢出；深色主题可读。
+- `test/features/me/about_legal_test.dart`（7 项）：关于页三个法律入口、隐私说明阅读页、开源许可占位页、显示已同意版本与时间、撤回同意（清记录 + 退出）、取消撤回、200% 字体不溢出。
+- `test/widget_test.dart`：更新为「写入同意记录 → 进入外壳」与「无记录 → 停在同意页」。
+
+### 6. 你需要手动验证的清单（真机，F2 新增）
+
+58. **首次启动同意流程**（全新安装或系统「清除数据」后）：启动 → 系统启动页 → 出现「使用须知」全屏页；摘要可上下滚动到第 7 条；点「查看完整条款」「查看完整隐私说明」能打开带版本号（v2026-12-03-1）的阅读页并返回；**没有任何已勾选的复选框**；AppBar 返回箭头 = 不同意（弹确认框，「返回阅读」不退出）。点「同意并继续」→ 进入「欢迎使用」页（含手机号/图形码/短信表单）。
+59. **不同意并退出**：使用须知页点「不同意并退出」→ 确认框 → 点「退出」→ 应用关闭；重新打开 → 仍显示使用须知；再点「不同意并退出」→ 「返回阅读」→ 留在本页。
+60. **跳过登录**：同意 → 「暂不登录，先看看」→ 进入未登录首页（整页空态「尚未登录」+「去『我的』页」）；杀进程重开 → **不再出现使用须知或欢迎页**，直接进入首页；到「我的」页点「添加账号」可正常登录。
+61. **已同意直接进入**：同意过一次后，杀进程重开 / 从近期任务切回 / 从通知、磁贴、小部件点击冷启动 → 都直接进入应用，不弹使用须知。
+62. **版本升级后重新弹出**：把 `kLegalVersion` 与三份文档的「条款版本」改成一个新版本号重新构建安装（或覆盖安装下一版）→ 启动后**再次显示使用须知**，同意后才能进入；同意后关于页显示新版本号。
+63. **同意前不联网（真机抓包/关网验证）**：在未同意状态下只停留在使用须知页/欢迎页，关掉网络 → 页面无任何网络错误提示、无加载失败气泡；用抓包工具（或路由器日志）确认这段时间**没有**发往服务方网关与 `api.github.com` 的请求；点「同意并继续」后进入外壳才出现额度/更新等请求。
+64. **关于页法律信息**：我的 → 关于 → 法律信息分组：依次打开使用须知/隐私说明/开源许可（阅读页标题带 v2026-12-03-1）；显示「已同意条款版本 v2026-12-03-1」与同意时间（与手机当前时间一致）。
+65. **撤回同意**：关于 →「撤回同意并退出」→ 确认 → 应用退出；再次打开 → 显示使用须知；撤回后账户与设备数据仍存在（重新同意并登录后「我的」页账号列表仍在）。
+66. **无障碍与字体**：TalkBack 下使用须知按「标题 → 说明 → 摘要 7 条（每条合并朗读）→ 两个文本入口 → 同意并继续 → 不同意并退出」顺序朗读；字体调到 200% 三屏（须知/欢迎/关于）均不截断、按钮完整；深色与纯黑模式下三屏对比度正常。
+67. **F2 已知边界（排查用，不是验收项）**：已同意并开启自动任务 → 系统设置里「清除数据」→ 次日自动任务会在未重新同意的情况下被闹钟触发（见 F2-1）。若观察到该行为，属于已知问题而非本次实现缺陷。
+
+### 7. 下一会话需知（F3 起）
+
+- 启动外壳入口已变成 `AppGate`：任何"启动时要做的事"（新的自动刷新、后台预取）都必须挂在 `AppShell`（或更内层），**不要在 `AppGate` 或 `main()` 里发起网络请求**，否则会破坏「同意前零请求」。
+- 法律文本改动：先更新 `docs/privacy-facts.md`，再改 `assets/legal/*.md` 的「条款版本」与 `lib/features/legal/consent_store.dart` 的 `kLegalVersion`（测试会校验一致性），最后更新 `docs/privacy-facts.md` 与 PROGRESS。
+- `aboutPage` 的法律信息分组是后续加「用户协议补充条款/联系邮箱」等入口的唯一落点；权利方联系邮箱在 AGENTS 参数表里仍为 `<待填>`，本会话未编造任何联系方式。
+- F2-1（原生入口同意前可联网）需要在专门会话按 AGENTS 阶段二 B 的 allowlist 流程改 `TaskForegroundService.start` 与 `WaterService.start`，并同时更新 `docs/core-change-allowlist.md` 与 `check_core_unchanged.sh`。
+- `licenses.md` 目前是占位，F8 需要补全依赖清单与许可证全文（含支付宝 SDK 条款）。
 
 
 

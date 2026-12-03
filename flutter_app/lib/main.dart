@@ -9,7 +9,8 @@ import 'package:water_widget/theme/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  // 启动时读取主题设置：ThemeController 构建时同步读取 shared_preferences。
+  // 启动时读取本机设置：主题与使用须知同意记录都来自 shared_preferences。
+  // 只读本机文件，不发起任何网络请求；首帧随即进入同意门禁。
   final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(

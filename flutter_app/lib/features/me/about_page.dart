@@ -1,9 +1,15 @@
-// 关于：版本、开源地址（系统浏览器）、许可证与免责声明。
+﻿// 关于：版本、开源地址（系统浏览器）、法律信息（使用须知/隐私说明/开源许可/撤回同意）
+// 与免责声明。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:water_widget/app/channel_app_exit.dart';
+import 'package:water_widget/features/legal/consent_store.dart';
+import 'package:water_widget/features/legal/legal_document_page.dart';
+import 'package:water_widget/features/legal/legal_gate.dart';
 import 'package:water_widget/features/me/update_controller.dart';
 import 'package:water_widget/l10n/strings.dart';
+import 'package:water_widget/l10n/strings_legal.dart';
 import 'package:water_widget/l10n/strings_me.dart';
 import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/widgets/widgets.dart';
@@ -25,6 +31,7 @@ class _AboutPageState extends ConsumerState<AboutPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(updateControllerProvider);
+    final gate = ref.watch(legalGateProvider);
     final width = AppSpacing.widthOf(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -115,6 +122,52 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                 ],
               ),
               const SectionTitle(
+                title: LegalStrings.aboutLegalSection,
+                padding: EdgeInsets.only(
+                  top: AppSpacing.xxl,
+                  bottom: AppSpacing.sm,
+                ),
+              ),
+              ListItemGroup(
+                semanticLabel: LegalStrings.aboutLegalSection,
+                children: [
+                  ListItem(
+                    title: LegalStrings.aboutNotice,
+                    subtitle: LegalStrings.aboutNotice,
+                    leading: const Icon(Icons.gavel_outlined),
+                    showChevron: true,
+                    onTap: () => _openDocument(LegalDocument.disclaimer),
+                  ),
+                  ListItem(
+                    title: LegalStrings.aboutPrivacy,
+                    subtitle: LegalStrings.aboutPrivacy,
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    showChevron: true,
+                    onTap: () => _openDocument(LegalDocument.privacy),
+                  ),
+                  ListItem(
+                    title: LegalStrings.aboutLicenses,
+                    subtitle: LegalStrings.aboutLicenses,
+                    leading: const Icon(Icons.article_outlined),
+                    showChevron: true,
+                    onTap: () => _openDocument(LegalDocument.licenses),
+                  ),
+                  ListItem(
+                    title: _consentTitle(gate.consent),
+                    subtitle: _consentSubtitle(gate),
+                    leading: const Icon(Icons.verified_user_outlined),
+                  ),
+                  ListItem(
+                    title: LegalStrings.aboutWithdraw,
+                    subtitle: LegalStrings.aboutWithdraw,
+                    leading: const Icon(Icons.logout),
+                    showChevron: true,
+                    enabled: gate.canWithdraw,
+                    onTap: () => _withdrawConsent(gate.canWithdraw),
+                  ),
+                ],
+              ),
+              const SectionTitle(
                 title: MeStrings.aboutDisclaimerTitle,
                 padding: EdgeInsets.only(
                   top: AppSpacing.xxl,
@@ -158,5 +211,46 @@ class _AboutPageState extends ConsumerState<AboutPage> {
     messenger.showSnackBar(
       SnackBar(content: Text('${MeStrings.aboutLinkFailed}$message')),
     );
+  }
+
+  /// 「使用须知 / 隐私说明 / 开源许可」都打开同一个阅读页（版本与更新日期在页首）。
+  void _openDocument(LegalDocument document) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => LegalDocumentPage(document: document),
+      ),
+    );
+  }
+
+  String _consentTitle(LegalConsent? consent) {
+    if (consent == null) return LegalStrings.aboutConsentMissing;
+    return '${LegalStrings.aboutConsentStatus}${consent.version}';
+  }
+
+  String _consentSubtitle(LegalGateState gate) {
+    final consent = gate.consent;
+    if (consent == null) return LegalStrings.aboutWithdraw;
+    final at = LegalStrings.consentAt(consent.agreedAt);
+    if (consent.isCurrent) {
+      return '${LegalStrings.aboutConsentAtPrefix}$at';
+    }
+    // 记录比当前版本旧（例如用户拒绝了新版本更新后重新同意）：如实提示版本已变化。
+    return '${LegalStrings.aboutConsentAtPrefix}$at · 当前版本 v$kLegalVersion';
+  }
+
+  /// 撤回同意：清除本机记录并退出应用（账号与设备数据不删除）。
+  Future<void> _withdrawConsent(bool enabled) async {
+    if (!enabled) return;
+    final confirmed = await showCommonDialog(
+      context,
+      title: LegalStrings.aboutWithdrawTitle,
+      message: LegalStrings.aboutWithdrawMessage,
+      confirmText: LegalStrings.aboutWithdrawConfirm,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    await ref.read(legalGateProvider.notifier).withdraw();
+    if (!mounted) return;
+    await ref.read(appExitProvider).exit();
   }
 }
