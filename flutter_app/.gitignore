@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# F4.5：androidx material3 官方源码参考（tool/fetch_m3_reference.sh 生成，不入库）
+/android/m3_reference/

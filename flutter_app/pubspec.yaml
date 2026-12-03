@@ -31,6 +31,9 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  # M3 Expressive 组件库（F4.5）：固定 1.2.3，源码落地 third_party，避免上游漂移。
+  material_3_expressive:
+    path: third_party/material_3_expressive
   # 状态管理（会话 3 确认，默认 Riverpod）；本会话仅用于 repository 的 Pigeon/Fake 切换。
   flutter_riverpod: ^3.0.0
   # Pigeon 生成的 bridge_api.g.dart 直接 import package:meta（@immutable 等注解）。

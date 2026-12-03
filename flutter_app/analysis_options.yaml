@@ -13,6 +13,8 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    # 第三方源码（F4.5）：官方/社区包原样落地，不参与本工程 lint。
+    - third_party/**
     # Pigeon 输入文件是声明式契约源（非可编译 Dart），不参与静态分析。
     - pigeons/**
 

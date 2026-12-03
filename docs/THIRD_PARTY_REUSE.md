@@ -59,3 +59,16 @@
 
 > 读第三方包源码用于「确认 API 行为」（AGENTS 阶段二 E）不算复用，但结论记入
 > `docs/PROGRESS.md` 的决定记录。
+
+## 5. material_3_expressive（F4.5：M3E 组件库，源码落地）
+
+| 项目 | 内容 |
+|---|---|
+| 仓库 | https://github.com/paadevelopments/material_3_expressive |
+| 版本 | **1.2.3**，固定版本（`pubspec.yaml` 的 path 依赖，不用 `^`） |
+| 许可证 | **MIT**（`LICENSE`：MIT License, Copyright (c) 2026 Paa Developments）；与项目 GPL-3.0 兼容 |
+| 发布 | 2026-11-18（pub.dev API） |
+| 关系 | **原样复制**上游包源码到 `flutter_app/third_party/material_3_expressive/`，未改一行；只裁掉 `example/`、`test/`、`analysis_options.yaml` |
+| 文件头声明 | 上游 MIT 头保留在 `LICENSE`/`NOTICE`；`third_party/README.md` 记录版本、复制范围与升级步骤 |
+| 为什么复制而非只依赖 pub | F4.5 要求「官方或已下载到本地的组件库」，固定字节便于评审与复现；版本固定在 1.2.3 |
+
