@@ -62,7 +62,7 @@ class HomeDeviceSection extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (state.deviceError != null) ...[
-                HomeInlineError(
+                InlineErrorNotice(
                   title: AppStrings.deviceSyncFailed,
                   message: state.deviceError!.message,
                   onRetry: onRetrySync,

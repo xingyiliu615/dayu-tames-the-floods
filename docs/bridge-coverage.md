@@ -11,7 +11,7 @@
 | B-001 | `LoginApi.loadCaptcha(phone)` | `LoginApiImpl` | 已实现 | 返回验证码图片字节（`Uint8List`）+ captchaKey；手机号非法抛 `INVALID_INPUT`。Bitmap 解码校验随界面移到 Dart。 |
 | B-002 | `LoginApi.sendSms(phone, graphCode, captchaKey)` | `LoginApiImpl` | 已实现 | 走 App 通道（asApp=true）；失败文案逐字搬运。 |
 | B-003 | `LoginApi.login(phone, smsCode, platform)` | `LoginApiImpl` | 已实现 | 写入 `AccountStore`，后台补全 uid；成功文案按入口（app/alipay）逐字搬运。 |
-| B-004 | `LoginApi.inspectToken(token, expectedPhone)` | `LoginApiImpl` | 已实现（只读探测） | `probeToken` + `TokenImportResolver.inspect` 只读探测；`resolve` 写回 `AccountStore` 的入口按 PROGRESS 风险 #4 由会话 5 决定。 |
+| B-004 | `LoginApi.inspectToken(token, expectedPhone)` | `LoginApiImpl` | 已实现（只读探测） | `probeToken` + `TokenImportResolver.inspect` 只读探测；会话 5 决定不新增导入 UI（原 Compose UI 无此入口，只有「复制登录信息」），`resolve` 写回 `AccountStore` 的入口继续不暴露（D29）。 |
 | B-005 | `AccountApi.listAccounts / setCurrentAccount / checkLoginStatus / deleteAccount / copyTokenToClipboard` | `AccountApiImpl` | 已实现 | 登录状态、切换/删除、敏感凭据复制均在 Kotlin 侧（token 不进 DTO）。 |
 | B-006 | `AccountApi.dashboardSummary()` | `AccountApiImpl` | 已实现 | 复用 `DashboardUiStateFactory.from` 聚合积分/钱包/用量/登录态；手机号脱敏。 |
 | B-007 | `DeviceApi.syncFavoriteDevices()` | `DeviceApiImpl` | 已实现 | `masterWithToken` + 收藏设备合并；返回脱敏设备列表。 |
@@ -41,6 +41,14 @@
 | B-031 | — | 不需要 | 快捷设置磁贴 `WaterTileService` 原生触发，逻辑不变；Flutter 不参与。 |
 | B-032 | `SettingsApi.readAutoTaskSettings / setAutoTaskEnabled / setAutoTaskTime` | `SettingsApiImpl` | 已实现（自动任务部分） | 共享状态键名由核心持有；`auto_tasks` 经 SettingsApi 暴露；其余键名经各 API 暴露；Intent 为原生组件内部。 |
 
+## 1.1 会话 5 新增通道方法
+
+| 编号 | 通道方法 | Kotlin 适配类 | 状态 | 说明 / 理由 |
+|---|---|---|---|---|
+| B-033 | `UpdateApi.checkUpdateIfDue()` | `UpdateApiImpl` | 已实现 | 把原 `AppUpdateViewModel.checkAutomatically` 的「策略是否到期」判断留在 Kotlin（`AutoUpdateCheck.isDue`）；到期才发起检查，结果同时写入 `UpdateStatusBus`；未到期返回 `checked=false`，不产生网络请求（D32）。 |
+| B-034 | `UpdateApi.appVersion()` | `UpdateApiImpl` | 已实现 | 返回 `BuildConfig.VERSION_NAME`，供「我的 → 应用更新」与「关于」显示，避免在 Dart 复制版本号。 |
+| B-035 | `UpdateApi.openExternalUrl(url)` | `UpdateApiImpl` | 已实现 | 用系统浏览器打开 http(s) 链接（`// moved from ConfigActivity.kt:151-157`）；更新页「前往下载」与关于页「开源地址」使用；非 http(s) 抛 `INVALID_INPUT`。 |
+
 ## 2. 事件流
 
 | 事件流 | 通道方法 | Kotlin 类 | 数据源 | 脱敏 |
@@ -49,6 +57,8 @@
 | 任务进度与结果 | `BridgeEventStream.watchTaskRun` | `TaskRunStreamHandler` | `TaskRunRepository.state` | 日志与通道账号标签手机号脱敏 |
 | 登录状态变化 | `BridgeEventStream.watchLoginStatus` | `LoginStatusStreamHandler` | `LoginStatusStore.changes` | 仅 accountId + 枚举，不含手机号 |
 | 应用更新结果 | `BridgeEventStream.watchUpdateStatus` | `UpdateStatusStreamHandler` | `UpdateStatusBus`（checkUpdate 发出） | 无敏感信息 |
+
+会话 5 补充：`UpdateStatusBus` 使用 `replay=1`，自动检查早于「我的」页创建时，后订阅的界面仍能读到最近一次结果；Dart 侧用 `LoginStatusRepository` 封装 `watchLoginStatus`（账号页据此去抖刷新账号列表）。
 
 ## 3. 稳定错误码
 

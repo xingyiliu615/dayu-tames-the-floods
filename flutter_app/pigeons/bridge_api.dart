@@ -280,6 +280,12 @@ class UpdateCheckResult {
   String url;
 }
 
+/// 自动检查结果：`checked=false` 表示策略未到期（不发起网络请求）。
+class AutoCheckResult {
+  bool checked;
+  UpdateCheckResult? result;
+}
+
 // ============================ Host API（Dart 调 Kotlin） ============================
 
 @HostApi()
@@ -428,11 +434,23 @@ abstract class UpdateApi {
   @async
   UpdateCheckResult checkUpdate();
 
+  /// 按 `app_updates.policy` 判断是否到期；到期才检查（逻辑在 Kotlin，沿用 AppUpdateViewModel）。
+  @async
+  AutoCheckResult checkUpdateIfDue();
+
   @async
   AutoUpdateCheckEnum readUpdatePolicy();
 
   @async
   void setUpdatePolicy(AutoUpdateCheckEnum policy);
+
+  /// 当前安装包版本名（BuildConfig.VERSION_NAME）。
+  @async
+  String appVersion();
+
+  /// 用系统浏览器打开 http(s) 链接（登录/更新/关于页的对外链接）。
+  @async
+  void openExternalUrl(String url);
 }
 
 // ============================ 事件流（Kotlin 推送到 Dart） ============================

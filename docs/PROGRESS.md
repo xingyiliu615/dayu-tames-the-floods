@@ -6,7 +6,7 @@
 - [x] 会话2 Pigeon 通道层
 - [x] 会话3 设计系统与主题
 - [x] 会话4 应用外壳 + 首页
-- [ ] 会话5 我的 + 账号 + 登录
+- [x] 会话5 我的 + 账号 + 登录
 - [ ] 会话6 任务页
 - [ ] 会话7 设备添加、额度详情（钱包/积分）、消费记录
 - [ ] 会话8 原生周边（小部件/磁贴/通知/图标/启动页）
@@ -59,6 +59,13 @@
 - D24：设备状态事件新增 `DeviceStateRepository`（Pigeon 事件通道 + Fake），`HomeController` 订阅 `WaterControlState`；启停进行中由本地 pending 集合禁用按钮，事件确认后切换运行态。Fake 模式下 `FakeDeviceRepository` 与 `FakeDeviceStateRepository` 共享，启停会推送事件。（2026-12-03）
 - D25：增加 `--dart-define=FAKE_SCENARIO=empty|error|slow`（配合 `USE_FAKE_DATA=true`）用于开发期手动验证首页状态；`FakeDeviceRepository` 新增 `stateful` 开关（默认关闭），保持会话 2 契约测试的无状态语义，debug 打开以模拟增删改。（2026-12-03）
 - D26：首页账号标签优先取 `AccountApi.listAccounts` 中当前账号的 `maskedPhone`（只读），取不到时退回 `DashboardSummary.accountTitle`；额度/统计/设备仍以 `dashboardSummary` + `syncFavoriteDevices` 为准，设备同步失败时回退到 `dashboard.devices` 并显示可重试提示。（2026-12-03）
+- D27：账号切换只放在「我的」页。切换/删除/登录成功后自增 `accountRevisionProvider`，首页 `HomeController` 监听后重新经 `AccountApi.dashboardSummary` 拉取；Dart 不缓存 token、不做账号逻辑。任务页（会话 6）与桌面小部件/磁贴由原生 `AccountStore` 保持一致。（2026-12-03）
+- D28：重新登录入口按「用水登录 / 积分登录」区分，但只显示脱敏手机号（不把完整手机号从原生传进 Dart）；原 `LoginActivity` 会预填完整手机号，这里改为要求用户重新输入，以满足 AGENTS 的隐私约束。（2026-12-03）
+- D29：Token 导入：原 Compose UI 没有导入入口（`AccountsActivity` 只有「复制登录信息」）。本次保留 `AccountApi.copyTokenToClipboard`（加二次确认），不新增导入 UI；`TokenImportResolver.resolve` 写回 `AccountStore` 的入口继续不暴露，B-004 保持只读探测。（2026-12-03）
+- D30：动态取色可用性以 `DynamicColorBuilder` 是否返回 scheme 判断；不可用时开关禁用并显示「需要 Android 12 及以上」。种子色用 `CommonBottomSheet` 色板；深色三档映射 system/light/dark，纯黑开关映射 `AppThemeMode.black`（深色行仍显示为选中）。（2026-12-03）
+- D31：水量设置的数值校验只在 Kotlin（`SettingsApi.saveWaterUsageSettings`）；Dart 不复制规则，保存失败直接展示桥返回文案。恢复默认 0.16 元 / 500 ml 沿用原 `WaterUsageSettingsDialog` 的按钮值。（2026-12-03）
+- D32：应用更新新增 bridge 方法 `UpdateApi.checkUpdateIfDue`（把 `AppUpdateViewModel.checkAutomatically` 的到期判断留在 Kotlin）、`appVersion`、`openExternalUrl`；仍无进程内下载/安装，沿用「前往下载」跳系统浏览器（D12）。自动检查在 `AppShell` 启动/回前台触发，结果经 `watchUpdateStatus` 事件流（改为 replay=1）与返回值呈现。（2026-12-03）
+- D33：debug/FAKE 数据新增内存账号状态（`FakeAccountStore`）与有状态 `FakeSettingsRepository`，便于在没有真实账号时手动验证登录、切换、删除、水量保存；正式构建仍全部走原生。（2026-12-03）
 
 ## 已知问题与风险
 - 本机模拟器为 x86_64（`ro.product.cpu.abilist` 含 arm64-v8a 转译）。会话 3 复验：`--target-platform android-arm64` 的 debug APK 可安装，但启动时 `FlutterLoader` 在 `lib/x86_64` 找不到 `libflutter.so` 而崩溃；画廊改用含 x86_64 的 fat debug APK（`flutter build apk --debug`）验证。真机（arm64）尚未验证。
@@ -73,12 +80,18 @@
 - bridge 的 `selectControlCenterDevice`/`removeDevice` 未像原 `ConfigActivity` 那样调用 `updateWidgets()`，桌面小部件可能在下一次更新前显示旧的默认设备或已删除的设备；属会话 8 原生周边范围，未改 bridge。
 - 预测性返回只做了配置与路由层验证（`enableOnBackInvokedCallback` + `PredictiveBackPageTransitionsBuilder`），手势动画需真机（Android 14+）确认。
 - 真机真实账号的「看到额度与统计、启动并停止一个设备」未由本次会话执行（无账号凭据）；模拟器上已用真实通道验证未登录态，Fake 构建验证了数据/空/错误/纯黑/浅色/200% 字体/宽屏。
+- 会话 5：真机真实账号的「添加账号、用水/积分重新登录、切换账号、删除账号」未执行（无账号凭据与短信接收条件）。模拟器上用真实通道验证了：未登录空态、真实 `SettingsApi` 读取/保存/校验（金额 0 被 Kotlin 拒绝）、真实自动检查更新（GitHub API 返回「已是最新正式版」）、真实版本号与关于页；用 `USE_FAKE_DATA=true` 构建验证了完整短信登录（fake 验证码）、新增账号、切换账号后首页刷新、删除二次确认、外观（深色/纯黑/种子色/动态取色）与更新检查对话框。
+- 会话 5：应用内仍**没有** APK 下载进度与安装。原实现（`AppUpdateViewModel` / `AppUpdateClient`）只有「检查 + 前往发布页」，故按「完全沿用原有流程」保留浏览器下载/安装（D32）；任务描述里的「下载进度、安装」未新增。
+- 会话 5：重新登录不预填完整手机号（D28），需要用户重新输入；这是隐私约束下的刻意差异。
+- 会话 5：`MePage` 由 `IndexedStack` 在启动时预构建，因此进入 App 就会读取账号列表并触发一次登录状态检查（每个账号 1–2 个请求）。与原 `AccountsActivity` 打开即检查一致；若后续需要懒加载，可在会话 6 调整外壳。
+- 会话 5：任务页仍是占位页（会话 6）。账号一致性目前由「首页监听 `accountRevisionProvider` 刷新 + 原生 `AccountStore` 被任务/小部件共享」保证。
 
 ## 新增依赖/权限/组件清单（含理由）
 - 依赖（均 CORE 所需，无 Compose/miuix/Quickie）：`androidx.core:core-ktx:1.17.0`、`org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2`、`com.android.tools:desugar_jdk_libs:2.1.5`；测试 `junit:junit:4.13.2`、`org.json:json:20250517`。Flutter 侧 `material_ui:1.12.0`（模板默认，替代已弃用的 `flutter/material`）。
 - 依赖（会话 2 新增，bridge 的 Android 能力）：`com.alipay.sdk:alipaysdk-android:15.8.16`（B-017 支付宝充值，Dart 只拿结果）、`com.github.T8RIN.QuickieExtended:quickie-bundled:1.18.1`（B-014 扫码）+ JitPack 仓库（D7）。
 - 依赖（会话 2 新增，Flutter）：`pigeon:^30.0.4`（dev，类型安全通道生成）、`flutter_riverpod:^3.0.0`（repository 的 Pigeon/Fake 切换）、`meta:^1.19.0`（Pigeon 生成代码 import meta）。
 - 依赖（会话 3 新增，Flutter）：`dynamic_color:^2.1.0`（Android 12+ 动态取色）、`shared_preferences:^2.5.6`（主题设置持久化，独立键）。两者均为 pub.dev 稳定版，无新增权限。
+- 会话 5 未新增依赖/权限/导出组件。bridge 仅新增通道方法（非依赖）：`UpdateApi.checkUpdateIfDue / appVersion / openExternalUrl`（`docs/bridge-coverage.md` B-033~B-035）。
 - 权限：与原工程一致（9 项 + camera uses-feature），未新增权限。
 - 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。
 
@@ -124,6 +137,13 @@
 - 改了哪些文件：新增 `flutter_app/lib/app/{app,app_shell,app_routes,placeholder_detail_page}.dart`、`flutter_app/lib/features/home/**`（page/controller/state/widgets）、`flutter_app/lib/features/tasks/tasks_page.dart`、`flutter_app/lib/features/me/me_page.dart`、`flutter_app/lib/data/repositories/device_state_repository.dart`、`flutter_app/test/features/home/**`、`flutter_app/test/app/**`；修改 `flutter_app/lib/main.dart`、`flutter_app/lib/data/providers.dart`、`flutter_app/lib/data/repositories/device_repository.dart`、`flutter_app/lib/data/fake/fake_data.dart`、`flutter_app/lib/l10n/strings.dart`、`flutter_app/lib/theme/{app_theme,app_tokens,app_typography}.dart`、`flutter_app/lib/widgets/metric_card.dart`、`flutter_app/test/widget_test.dart`；更新 `docs/PROGRESS.md`。
 - 下一会话需知：会话 5 做「我的 + 账号 + 登录」。外壳已提供 `HomePage(onOpenMe:)` 回调与 `AppTab`；登录失效提示已接到「我的」页，但该页现在是占位，需要替换为真实账号卡/账号管理/设置。`AccountApi.listAccounts`、`LoginApi`、`SettingsApi` 的 bridge 已在会话 2 就绪；账号切换后首页需要刷新（可复用 `homeControllerProvider.refresh()` 或 invalidate）。`FAKE_SCENARIO=empty|error|slow` 仅用于 debug 手动验证，不要写进正式构建。设备默认/删除后的桌面小部件刷新缺口留给会话 8（见已知问题）。
 
+### 会话5（我的 + 账号 + 登录）
+- 做了什么：按 `docs/UI_SPEC.md` 实现「我的」页：当前账号卡（首字母头像/脱敏手机号/用水与积分状态 Chip）、账号列表单选切换（唯一切换入口）、添加账号、每个账号的「用水登录 / 积分登录」状态 Chip 与各自「重新登录」、溢出菜单（检查登录状态 / 复制用水或积分登录信息 / 删除）、删除二次确认；设置分组为外观、水量显示与兑换比例、应用更新、关于（debug 构建保留调试入口）。外观页接入 `ThemeController`：种子色 BottomSheet 色板、动态取色（不支持时禁用并说明，Android 12+）、深色模式三档、纯黑开关。水量页逐项保留原 `WaterUsageSettingsDialog` 功能：显示预估水量开关、金额↔水量统一比例、恢复默认 0.16/500、说明文案、保存；数值校验只走 `SettingsApi`（金额 0 由 Kotlin 拒绝，Dart 不复制规则）。应用更新页：当前版本、检查更新（进行中状态）、更新内容与「前往下载」、自动检查频率；新增 bridge `checkUpdateIfDue`（到期判断留在 Kotlin）/`appVersion`/`openExternalUrl`，`AppShell` 启动与回前台按策略自动检查，结果经 `watchUpdateStatus`（replay=1）呈现；仍无进程内下载/安装（D32）。关于页显示版本、开源地址、GPL-3.0 与免责声明。登录页：短信全流程（手机号 → 图形验证码 → 发送短信 → 输入验证码 → 登录），刷新图形验证码后焦点回到图形码输入框、发送成功后的 60 秒倒计时防重复、用水/积分通道切换、重新登录按通道区分（脱敏手机号提示，D28）、手机号实时校验、正确的数字键盘与粘贴、错误文案具体可操作、不打印手机号/验证码。账号切换/删除/登录成功后自增 `accountRevisionProvider`，首页重新拉取当前账号数据（D27），不缓存 token。新增 view-model 与 widget 测试，更新会话 4 的外壳测试。
+- 验证：`flutter analyze` 0 issue；`flutter test` **162 通过**（新增 MeController 10 项、LoginController 9 项、UpdateController 9 项、WaterUsageController 5 项、FakeAccountStore 3 项、Me 页 widget 7 项、Appearance widget 3 项、Login 页 widget 6 项，以及「账号切换信号触发首页刷新」）；`flutter build apk --debug --target-platform android-arm64` 成功；`flutter_app/android ./gradlew testDebugUnitTest` BUILD SUCCESSFUL；`check_core_unchanged.sh` 通过（34 个 CORE 文件逐字节一致）；`gen_pigeon.sh` 连续运行生成文件 hash 不变（幂等）。
+- 手工验证（模拟器，x86_64 fat debug）：真实通道构建验证未登录空态、真实 `SettingsApi` 读取/保存/金额 0 校验、真实自动检查更新（GitHub 返回「已是最新正式版」）、版本号与关于页；`USE_FAKE_DATA=true` 构建验证完整短信登录（fake 验证码）、新增「账号 3」、切换账号后首页账号标签同步、删除二次确认、重新完成积分登录入口、外观（深色/纯黑/靛蓝种子色/动态取色）与更新检查对话框。真机真实账号的添加/重新登录/切换/删除未执行（无凭据，见已知问题）。
+- 改了哪些文件：新增 `flutter_app/lib/data/account_revision.dart`、`lib/data/repositories/login_status_repository.dart`、`lib/data/fake/fake_account_store.dart`、`lib/features/me/{me_page,me_controller,me_state,appearance_page,water_usage_page,water_usage_controller,update_page,update_controller,about_page}.dart`、`lib/features/me/widgets/**`、`lib/features/login/{login_page,login_controller,login_state}.dart`、`lib/features/login/widgets/**`、`lib/l10n/strings_me.dart`、`lib/l10n/strings_login.dart`、`lib/widgets/inline_error_notice.dart`、`test/features/{me,login}/**`、`test/data/fake_account_store_test.dart`、`test/support/memory_account_repository.dart`；修改 `flutter_app/pigeons/bridge_api.dart`、`android/.../bridge/{UpdateApiImpl,EventStreams}.kt` 与 Pigeon 生成文件、`lib/data/{providers,generated/bridge_api.g.dart}`、`lib/data/repositories/{account,login,settings,update}_repository.dart`、`lib/data/fake/fake_data.dart`、`lib/features/home/{home_controller,home_page,widgets/home_device_section,widgets/home_notice}.dart`、`lib/features/me/me_page.dart`（替换占位）、`lib/app/app_shell.dart`、`lib/l10n/strings.dart`、`lib/theme/app_tokens.dart`、`lib/widgets/widgets.dart` 及既有测试；更新 `docs/PROGRESS.md`、`docs/bridge-coverage.md`。
+- 下一会话需知：任务页直接复用 `AccountApi.listAccounts` 取当前账号；账号变更可监听 `accountRevisionProvider`（或像首页一样在 build 中 `ref.listen`）重新拉取，不要缓存 token。`AppShell` 已有自动检查更新与事件订阅，任务页不要重复实现。`FakeAccountStore` 与 `MemoryAccountRepository` 可用于无需真机的页面测试；真实账号的添加/切换/删除仍需真机手工复验（清单 20–23）。`MePage` 启动即预构建，若任务页打开后账号缓存过久，可在会话 6 一并处理懒加载。
+
 ## 你需要手动验证的清单（真机，逐条步骤与预期）
 
 > 前提：真机安装 debug APK 并登录真实账号。Playground 只在 debug 构建可见：首页 →「我的」→「调试入口」→「Bridge Playground」；release 构建使用同一外壳但没有调试入口。以下「Playground」指这里。
@@ -152,4 +172,16 @@
 17. **设备菜单（会话 4，必须真机真实账号）**：右上角「⋮」→「设为默认」（当前默认项禁用）→ 预期该卡变成选中底色 + 图钉图标；「改别名」→ 输入新名称保存 → 列表名称更新（留空保存 → 恢复默认名称）；「删除」→ 二次确认 → 设备消失 + Snackbar「设备已从本地移除」+「撤销」→ 点撤销后设备回来、别名与默认设备恢复；接水中点删除 → 预期提示「请先停止接水，再删除设备」且设备仍在。
 18. **登录失效（会话 4，模拟器可造）**：服务端 token 失效后下拉刷新首页 → 预期整页显示「登录已失效」+「去『我的』页」按钮；点按钮切到「我的」页；重新登录后回首页下拉刷新恢复数据。
 19. **外观与无障碍（会话 4）**：浅色/深色/纯黑/动态取色开（Android 12+）下首页均正常（纯黑为 `#000000`）；系统字体放大到 200% → 首页与外壳不截断、不溢出；系统「移除动画」开启 → 骨架屏静止、页面转场明显缩短；TalkBack 下额度卡/统计卡/设备卡有完整标签，启动/停止按钮状态可读。
+
+20. **我的页账号卡与空态（会话 5，真机/模拟器）**：登录后进入「我的」→ 当前账号卡显示首字母头像、脱敏手机号、用水/积分两个状态 Chip；未登录时显示「尚未完成用水登录」+ 说明 + 空态「添加账号」，设置分组仍可用。**首页不得出现账号切换**。
+21. **添加账号（会话 5，必须真机 + 可收短信的手机号）**：我的 →「添加账号」→ 输入手机号 → 点刷新加载图形验证码（图片出现，焦点自动跳到「填写图形验证码」）→ 输入图形码 → 发送短信（按钮进入 60 秒倒计时，期间不可再次发送；手机收到短信）→ 输入短信码 → 完成用水登录 → 预期回到「我的」，新账号出现在列表并成为当前账号；首页额度卡账号标签变成新账号的脱敏手机号。
+22. **重新登录用水 / 积分（会话 5，必须真机）**：对某账号点「用水登录」行的「重新登录」→ 预期登录页标题「重新完成用水登录」、默认选中「用水登录」并显示该账号脱敏手机号；返回后再点「积分登录」行的「重新登录」→ 预期标题「重新完成积分登录」、默认选中「积分登录」；各自完成验证码流程后只更新对应通道状态，另一通道凭据不被覆盖。
+23. **切换账号一致性（会话 5，必须真机）**：在账号列表点另一个账号 → 该卡出现选中标记 + Snackbar「已切换当前账号」；切到首页 → 额度卡、统计与设备均来自新账号；切到任务页（会话 6 上线后）与桌面小部件/快捷磁贴 → 目标账号/设备与新账号一致（原生共享 `AccountStore`）。
+24. **删除账号二次确认（会话 5）**：账号「⋮」→「删除账号」→ 弹出「删除账号？」并显示脱敏手机号；点「取消」→ 账号保留；再删并确认 → 账号移除、出现 Snackbar「账号已删除」；若删除的是当前账号 → 自动回退到剩余第一个账号（或空态）。
+25. **外观（会话 5）**：我的 →「外观」→ 种子色：打开色板选「靛蓝」→ 全应用主色立即变化；动态取色：Android 12+ 可开/关（开启后提示主题色由系统壁纸决定；Android 12 以下应显示「当前系统不支持…」且开关禁用）；深色模式三档「跟随系统/浅色/深色」逐档切换；纯黑开关打开 → 背景为 `#000000`。杀掉进程重开 → 以上选择保留。
+26. **水量显示与兑换比例（会话 5，真机/模拟器）**：我的 →「水量显示与兑换比例」→ 关闭「显示预估水量」→ 保存 → 首页统计与完成通知不再显示水量，设置分组摘要变「已隐藏预估水量」；金额输入 `0` → 保存 → 预期显示来自 Kotlin 的错误「请输入大于 0 的有效金额」且不退出页面；改 `0.2` / `500` → 保存成功 → 分组摘要变「¥0.2 对应 500 ml · 统一比例」；「恢复默认比例」→ 0.16 / 500。
+27. **应用更新（会话 5，真机/模拟器）**：我的 →「应用更新」→ 确认「当前版本 v5.5.0」；点「检查更新」→ 显示「正在检查更新…」→ 有新版弹「发现新版本 vX」+ 更新内容 +「前往下载」（跳到系统浏览器）/「稍后」；无新版提示「当前已是最新正式版」；断网检查 → 显示「检查更新失败：…」且可重试。切换「自动检查更新」为「每次打开应用/每天一次/每周一次/关闭」→ 重开应用后按策略检查（关闭时不自动检查；仍有上次结果时下拉刷新可读策略）。**应用内不下载 APK**。
+28. **登录表单（会话 5，模拟器可验证）**：登录页手机号键盘为电话键盘、验证码为数字键盘；粘贴 `138 0013 8000` 之类的文本 → 只保留数字；输错首位（如 2 开头）或不足 11 位 → 发送/登录按钮禁用并显示具体错误；空手机号点刷新 → 提示「请输入正确的手机号」；刷新图形码后焦点回到图形码输入框；发送短信后 60 秒内按钮显示倒计时且不可点；用 `adb logcat` 检索手机号/验证码 → 预期无日志输出。
+29. **复制登录信息（会话 5，真机）**：账号「⋮」→「复制用水登录信息 / 复制积分登录信息」→ 先弹出「复制敏感登录信息？」确认 → 确认后 Snackbar「已复制敏感凭据」；粘贴到别处应得到 token（本清单不要求查看/记录 token），未登录通道的菜单项为禁用。
+30. **我的页无障碍与宽屏（会话 5）**：系统字体 200% → 当前账号卡、账号卡（状态 Chip/重新登录按钮/菜单）、设置分组不截断不溢出；横屏/平板 ≥600dp → 内容最大宽度 720 居中；TalkBack 下当前账号卡、账号单选（selected）、状态 Chip、重新登录按钮、删除确认均有完整语义；触控目标 ≥48dp。
 

@@ -1,4 +1,5 @@
-// 中文文案集中处。页面禁止硬编码用户可见字符串。
+// 中文文案集中处（通用 + 外壳 + 首页 + debug）。页面禁止硬编码用户可见字符串。
+// 「我的/设置」「登录」文案分别见 strings_me.dart / strings_login.dart。
 abstract final class AppStrings {
   static const String appName = '出水小部件';
 
@@ -22,8 +23,6 @@ abstract final class AppStrings {
   static const String debugSection = '调试';
   static const String tasksPlaceholderTitle = '任务页即将上线';
   static const String tasksPlaceholderMessage = '这里将展示今日任务、运行进度与运行记录。';
-  static const String mePlaceholderTitle = '我的页即将上线';
-  static const String mePlaceholderMessage = '这里将提供账号切换、登录与外观设置。';
 
   // ============================ 首页 ============================
   static const String homeTitle = '饮水控制中心';

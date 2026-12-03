@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:water_widget/data/account_revision.dart';
 import 'package:water_widget/data/app_error.dart';
 import 'package:water_widget/data/fake/fake_data.dart';
 import 'package:water_widget/data/fake/fake_scenario.dart';
@@ -122,6 +123,19 @@ void main() {
       await Future.wait([controller.load(), controller.refresh()]);
 
       expect(account.dashboardCalls, 1);
+    });
+
+    test('账号切换信号触发首页重新拉取当前账号数据', () async {
+      final account = _CountingAccountRepository();
+      final container = _container(account: account);
+      final controller = container.read(homeControllerProvider.notifier);
+      await controller.load();
+      expect(account.dashboardCalls, 1);
+
+      container.read(accountRevisionProvider.notifier).bump();
+      await pumpEventQueue();
+
+      expect(account.dashboardCalls, 2);
     });
   });
 

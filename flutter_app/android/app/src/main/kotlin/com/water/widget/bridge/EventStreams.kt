@@ -24,7 +24,8 @@ import kotlinx.coroutines.launch
 
 /** 应用更新检查结果的进程内事件总线（更新无进程内下载，仅有检查结果）。 */
 object UpdateStatusBus {
-    private val _events = MutableSharedFlow<UpdateCheckResult>(extraBufferCapacity = 1)
+    // replay=1：自动检查发生在「我的」页创建之前时，后订阅的界面仍能看到最近一次结果。
+    private val _events = MutableSharedFlow<UpdateCheckResult>(replay = 1, extraBufferCapacity = 1)
     val events = _events.asSharedFlow()
     fun emit(result: UpdateCheckResult) {
         _events.tryEmit(result)

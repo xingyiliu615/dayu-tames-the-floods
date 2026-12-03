@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
+import 'package:water_widget/data/account_revision.dart';
 import 'package:water_widget/data/app_error.dart';
 import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/data/providers.dart';
@@ -32,6 +33,10 @@ class HomeController extends Notifier<HomeState> {
     ref.onDispose(() {
       _subscription?.cancel();
       _subscription = null;
+    });
+    // 登录/切换/删除账号后重新拉取额度、统计与设备（账号数据仍以原生 AccountStore 为准）。
+    ref.listen<int>(accountRevisionProvider, (previous, next) {
+      if (next != previous) unawaited(refresh());
     });
     return const HomeState();
   }

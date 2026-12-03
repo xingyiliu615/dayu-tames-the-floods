@@ -1646,6 +1646,57 @@ class UpdateCheckResult {
   }
 }
 
+/// 自动检查结果：`checked=false` 表示策略未到期（不发起网络请求）。
+class AutoCheckResult {
+  AutoCheckResult({
+    required this.checked,
+    this.result,
+  });
+
+  bool checked;
+
+  UpdateCheckResult? result;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      checked,
+      result,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static AutoCheckResult decode(Object result) {
+    result as List<Object?>;
+    return AutoCheckResult(
+      checked: result[0]! as bool,
+      result: result[1] as UpdateCheckResult?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AutoCheckResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(checked, other.checked) && _deepEquals(result, other.result);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AutoCheckResult(checked: $checked, result: $result)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1756,6 +1807,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is UpdateCheckResult) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
+    }    else if (value is AutoCheckResult) {
+      buffer.putUint8(163);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -1842,6 +1896,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return AutoTaskSettingsData.decode(readValue(buffer)!);
       case 162:
         return UpdateCheckResult.decode(readValue(buffer)!);
+      case 163:
+        return AutoCheckResult.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -2717,6 +2773,25 @@ class UpdateApi {
     return pigeonVar_replyValue! as UpdateCheckResult;
   }
 
+  /// 按 `app_updates.policy` 判断是否到期；到期才检查（逻辑在 Kotlin，沿用 AppUpdateViewModel）。
+  Future<AutoCheckResult> checkUpdateIfDue() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.water_widget.UpdateApi.checkUpdateIfDue$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as AutoCheckResult;
+  }
+
   Future<AutoUpdateCheckEnum> readUpdatePolicy() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.water_widget.UpdateApi.readUpdatePolicy$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -2743,6 +2818,43 @@ class UpdateApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[policy]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// 当前安装包版本名（BuildConfig.VERSION_NAME）。
+  Future<String> appVersion() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.water_widget.UpdateApi.appVersion$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as String;
+  }
+
+  /// 用系统浏览器打开 http(s) 链接（登录/更新/关于页的对外链接）。
+  Future<void> openExternalUrl(String url) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.water_widget.UpdateApi.openExternalUrl$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[url]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,

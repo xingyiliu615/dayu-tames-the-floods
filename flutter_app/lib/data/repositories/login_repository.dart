@@ -1,3 +1,4 @@
+import 'package:water_widget/data/fake/fake_account_store.dart';
 import 'package:water_widget/data/fake/fake_data.dart';
 import 'package:water_widget/data/fake/fake_scenario.dart';
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -59,12 +60,16 @@ class FakeLoginRepository implements LoginRepository {
     this.captcha,
     this.loginResult,
     this.tokenInspection,
+    this.store,
   });
 
   final FakeScenario scenario;
   final Captcha? captcha;
   final LoginResult? loginResult;
   final TokenInspection? tokenInspection;
+
+  /// debug 共享的内存账号状态：登录成功后让账号列表出现新账号。
+  final FakeAccountStore? store;
 
   @override
   Future<Result<Captcha>> loadCaptcha(String phone) => guard(
@@ -92,7 +97,10 @@ class FakeLoginRepository implements LoginRepository {
       guard(
         () => resolveFake(
           scenario,
-          data: () => loginResult ?? fakeLoginResult(),
+          data: () {
+            store?.applyLogin(phone, platform);
+            return loginResult ?? fakeLoginResult();
+          },
           empty: () => loginResult ?? fakeLoginResult(),
         ),
       );

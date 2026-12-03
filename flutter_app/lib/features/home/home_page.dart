@@ -8,7 +8,6 @@ import 'package:water_widget/features/home/home_controller.dart';
 import 'package:water_widget/features/home/home_state.dart';
 import 'package:water_widget/features/home/widgets/home_device_section.dart';
 import 'package:water_widget/features/home/widgets/home_metrics_section.dart';
-import 'package:water_widget/features/home/widgets/home_notice.dart';
 import 'package:water_widget/features/home/widgets/home_quota_card.dart';
 import 'package:water_widget/features/home/widgets/home_skeleton.dart';
 import 'package:water_widget/l10n/strings.dart';
@@ -109,7 +108,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         if (state.hasRefreshError) ...[
           Padding(
             padding: EdgeInsets.symmetric(horizontal: width),
-            child: HomeInlineError(
+            child: InlineErrorNotice(
               title: AppStrings.refreshFailed,
               message: state.error?.message ?? '',
               onRetry: controller.refresh,

@@ -83,12 +83,17 @@ class FakeSettingsRepository implements SettingsRepository {
   final AppearanceSettings? appearanceSettings;
   final AutoTaskSettingsData? autoTaskSettings;
 
+  /// 保存后的内存值：让 debug 模式保存水量设置后摘要立即更新。
+  WaterUsageSettingsData? _savedWaterUsage;
+
   @override
   Future<Result<WaterUsageSettingsData>> readWaterUsageSettings() => guard(
         () => resolveFake(
           scenario,
-          data: () => waterUsageSettings ?? fakeWaterUsageSettings(),
-          empty: () => waterUsageSettings ?? fakeWaterUsageSettings(),
+          data: () =>
+              _savedWaterUsage ?? waterUsageSettings ?? fakeWaterUsageSettings(),
+          empty: () =>
+              _savedWaterUsage ?? waterUsageSettings ?? fakeWaterUsageSettings(),
         ),
       );
 
@@ -98,7 +103,14 @@ class FakeSettingsRepository implements SettingsRepository {
     String volumeMl,
     bool visible,
   ) =>
-      guardUnit(() => resolveFakeUnit(scenario));
+      guardUnit(() async {
+        await resolveFakeUnit(scenario);
+        _savedWaterUsage = WaterUsageSettingsData(
+          visible: visible,
+          amountYuan: amountYuan,
+          volumeMl: volumeMl,
+        );
+      });
 
   @override
   Future<Result<AppearanceSettings>> readAppearanceSettings() => guard(

@@ -1,0 +1,254 @@
+// 我的页 view-model：账号列表 / 当前账号 / 切换 / 删除 / 登录状态 / 水量设置摘要。
+//
+// 账号、token、登录规则全部在原生 AccountStore / LoginStatusStore；本类只经 repository 调用，
+// 并在账号变化后 bump [accountRevisionProvider]，让首页重新拉取同一账号的数据。
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:water_widget/data/account_revision.dart';
+import 'package:water_widget/data/app_error.dart';
+import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:water_widget/data/providers.dart';
+import 'package:water_widget/data/result.dart';
+import 'package:water_widget/features/me/me_state.dart';
+import 'package:water_widget/l10n/strings_me.dart';
+
+final meControllerProvider =
+    NotifierProvider<MeController, MeState>(MeController.new);
+
+class MeController extends Notifier<MeState> {
+  StreamSubscription<List<AccountLoginStatus>>? _statusSubscription;
+  Timer? _statusDebounce;
+  Future<void>? _inFlight;
+  bool _started = false;
+  bool _statusesRequested = false;
+  int _statusGeneration = 0;
+
+  @override
+  MeState build() {
+    final repository = ref.watch(loginStatusRepositoryProvider);
+    _statusSubscription = repository.watch().listen(
+          (_) => _onStatusesChanged(),
+          onError: (Object _) {},
+        );
+    ref.onDispose(() {
+      _statusSubscription?.cancel();
+      _statusSubscription = null;
+      _statusDebounce?.cancel();
+      _statusDebounce = null;
+    });
+    return const MeState();
+  }
+
+  /// 首次进入我的页时调用；重复调用不会重复加载。
+  void ensureLoaded() {
+    if (_started) return;
+    _started = true;
+    scheduleMicrotask(() => unawaited(load()));
+  }
+
+  Future<void> load({bool checkStatuses = true}) =>
+      _run(initial: true, checkStatuses: checkStatuses);
+
+  Future<void> refresh() {
+    _statusesRequested = false;
+    return _run(initial: false, checkStatuses: true);
+  }
+
+  /// 登录 / 切换 / 删除账号后重新读取账号列表。
+  Future<void> reloadForAccountChange() {
+    _statusesRequested = false;
+    return _run(initial: false, checkStatuses: true);
+  }
+
+  Future<void> reloadWaterUsage() async {
+    final result =
+        await ref.read(settingsRepositoryProvider).readWaterUsageSettings();
+    if (!ref.mounted) return;
+    final value = result.valueOrNull;
+    if (value != null) state = state.copyWith(waterUsage: value);
+  }
+
+  Future<MeActionResult> switchAccount(AccountSummary account) async {
+    if (state.busyAccountId != null || account.isCurrent) {
+      return const MeActionResult();
+    }
+    state = state.copyWith(
+      busyAccountId: account.accountId,
+      clearError: true,
+    );
+    final result = await ref
+        .read(accountRepositoryProvider)
+        .setCurrentAccount(account.accountId);
+    if (!ref.mounted) return const MeActionResult();
+    if (result case Err(:final error)) {
+      state = state.copyWith(clearBusy: true);
+      return MeActionResult(
+        message: '${MeStrings.accountSwitchFailed}${error.message}',
+        isError: true,
+      );
+    }
+    await _run(initial: false, checkStatuses: false, force: true);
+    if (!ref.mounted) return const MeActionResult();
+    state = state.copyWith(clearBusy: true);
+    ref.read(accountRevisionProvider.notifier).bump();
+    return const MeActionResult(message: MeStrings.accountSwitched);
+  }
+
+  Future<MeActionResult> deleteAccount(AccountSummary account) async {
+    if (state.busyAccountId != null) return const MeActionResult();
+    state = state.copyWith(
+      busyAccountId: account.accountId,
+      clearError: true,
+    );
+    final result = await ref
+        .read(accountRepositoryProvider)
+        .deleteAccount(account.accountId);
+    if (!ref.mounted) return const MeActionResult();
+    if (result case Err(:final error)) {
+      state = state.copyWith(clearBusy: true);
+      return MeActionResult(
+        message: '${MeStrings.accountDeleteFailed}${error.message}',
+        isError: true,
+      );
+    }
+    await _run(initial: false, checkStatuses: false, force: true);
+    if (!ref.mounted) return const MeActionResult();
+    state = state.copyWith(clearBusy: true);
+    ref.read(accountRevisionProvider.notifier).bump();
+    return const MeActionResult(message: MeStrings.accountDeleted);
+  }
+
+  Future<MeActionResult> checkLoginStatus(String accountId) async {
+    if (state.checkingIds.contains(accountId)) return const MeActionResult();
+    state = state.copyWith(
+      checkingIds: {...state.checkingIds, accountId},
+      clearError: true,
+    );
+    final result = await ref
+        .read(accountRepositoryProvider)
+        .checkLoginStatus(accountId);
+    if (!ref.mounted) return const MeActionResult();
+    state = state.copyWith(
+      checkingIds: {...state.checkingIds}..remove(accountId),
+    );
+    if (result case Err(:final error)) {
+      return MeActionResult(
+        message: '${MeStrings.accountCheckFailed}${error.message}',
+        isError: true,
+      );
+    }
+    return const MeActionResult();
+  }
+
+  Future<MeActionResult> copyToken(String accountId, {required bool app}) async {
+    final result = await ref
+        .read(accountRepositoryProvider)
+        .copyTokenToClipboard(accountId, app);
+    if (!ref.mounted) return const MeActionResult();
+    if (result case Err(:final error)) {
+      return MeActionResult(
+        message: '${MeStrings.accountCopyFailed}${error.message}',
+        isError: true,
+      );
+    }
+    return const MeActionResult(message: MeStrings.accountCopied);
+  }
+
+  // ============================ 内部 ============================
+
+  Future<void> _run({
+    required bool initial,
+    required bool checkStatuses,
+    bool force = false,
+  }) async {
+    final running = _inFlight;
+    if (running != null) {
+      if (!force) return running;
+      await running;
+    }
+    final future = _execute(initial: initial, checkStatuses: checkStatuses)
+        .whenComplete(() => _inFlight = null);
+    _inFlight = future;
+    return future;
+  }
+
+  Future<void> _execute({
+    required bool initial,
+    required bool checkStatuses,
+  }) async {
+    if (initial && !state.hasAccounts && state.status != MeStatus.loading) {
+      state = state.copyWith(status: MeStatus.loading, clearError: true);
+    }
+    final result = await _fetch();
+    if (!ref.mounted) return;
+    switch (result) {
+      case Ok(:final value):
+        _applyData(value, checkStatuses: checkStatuses);
+      case Err(:final error):
+        _applyError(error);
+    }
+  }
+
+  Future<Result<_MeData>> _fetch() async {
+    final accountsResult =
+        await ref.read(accountRepositoryProvider).listAccounts();
+    if (accountsResult case Err(:final error)) {
+      return Err<_MeData>(error);
+    }
+    final accounts = (accountsResult as Ok<List<AccountSummary>>).value;
+    // 水量设置只影响设置分组摘要，读取失败不阻断账号列表。
+    final waterResult =
+        await ref.read(settingsRepositoryProvider).readWaterUsageSettings();
+    return Ok<_MeData>(
+      _MeData(accounts: accounts, waterUsage: waterResult.valueOrNull),
+    );
+  }
+
+  void _applyData(_MeData data, {required bool checkStatuses}) {
+    state = state.copyWith(
+      status: data.accounts.isEmpty ? MeStatus.empty : MeStatus.data,
+      accounts: data.accounts,
+      waterUsage: data.waterUsage ?? state.waterUsage,
+      clearError: true,
+    );
+    if (checkStatuses) _ensureStatusChecks(data.accounts);
+  }
+
+  void _applyError(AppError error) {
+    if (state.hasAccounts) {
+      // 保留已有账号，页面顶部提示可重试。
+      state = state.copyWith(error: error);
+      return;
+    }
+    state = state.copyWith(status: MeStatus.error, error: error);
+  }
+
+  /// 首次加载 / 下拉刷新后触发一次原生登录状态检查；结果经事件流回到本类。
+  void _ensureStatusChecks(List<AccountSummary> accounts) {
+    if (_statusesRequested || accounts.isEmpty) return;
+    _statusesRequested = true;
+    final repository = ref.read(accountRepositoryProvider);
+    for (final account in accounts) {
+      unawaited(repository.checkLoginStatus(account.accountId));
+    }
+  }
+
+  void _onStatusesChanged() {
+    // 一次批量检查会连续推送多次状态，合并成一次账号列表刷新。
+    final generation = ++_statusGeneration;
+    _statusDebounce?.cancel();
+    _statusDebounce = Timer(const Duration(milliseconds: 120), () {
+      if (!ref.mounted || generation != _statusGeneration) return;
+      unawaited(_run(initial: false, checkStatuses: false));
+    });
+  }
+}
+
+class _MeData {
+  const _MeData({required this.accounts, this.waterUsage});
+
+  final List<AccountSummary> accounts;
+  final WaterUsageSettingsData? waterUsage;
+}

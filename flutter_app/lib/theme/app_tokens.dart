@@ -45,6 +45,9 @@ abstract final class AppSpacing {
   /// 宽屏内容最大宽度（docs/UI_SPEC.md：600–840dp）。
   static const double contentMaxWidth = 720;
 
+  /// 表单页（登录）内容最大宽度。
+  static const double formMaxWidth = 560;
+
   static EdgeInsets pageOf(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     return EdgeInsets.symmetric(
@@ -189,6 +192,15 @@ abstract final class AppSizes {
 
   static const double dialogWidth = 348;
   static const double dialogContentMaxWidth = 300;
+
+  /// 弹窗内可滚动内容最大高度（更新说明、长文案）。
+  static const double dialogScrollMax = 320;
+
+  /// 登录页图形验证码图片高度（与原 LoginScreen 的 76dp 视觉近似，取 4dp 网格）。
+  static const double captchaHeight = 72;
+
+  /// 主题色板单个选项宽度。
+  static const double seedOptionWidth = 72;
 
   static const double cardMinHeight = 64;
   static const double metricMinHeight = 112;

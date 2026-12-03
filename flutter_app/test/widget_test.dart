@@ -8,6 +8,9 @@ import 'package:water_widget/data/providers.dart';
 import 'package:water_widget/data/repositories/account_repository.dart';
 import 'package:water_widget/data/repositories/device_repository.dart';
 import 'package:water_widget/data/repositories/device_state_repository.dart';
+import 'package:water_widget/data/repositories/login_status_repository.dart';
+import 'package:water_widget/data/repositories/settings_repository.dart';
+import 'package:water_widget/data/repositories/update_repository.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/theme/theme.dart';
 
@@ -27,6 +30,12 @@ void main() {
               .overrideWithValue(FakeDeviceRepository(FakeScenario.data)),
           deviceStateRepositoryProvider
               .overrideWithValue(FakeDeviceStateRepository()),
+          settingsRepositoryProvider
+              .overrideWithValue(FakeSettingsRepository(FakeScenario.data)),
+          loginStatusRepositoryProvider
+              .overrideWithValue(FakeLoginStatusRepository()),
+          updateRepositoryProvider
+              .overrideWithValue(FakeUpdateRepository(FakeScenario.data)),
         ],
         child: const WaterWidgetApp(),
       ),

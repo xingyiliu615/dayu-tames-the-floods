@@ -1555,6 +1555,51 @@ data class UpdateCheckResult (
     return "UpdateCheckResult(status=$status, message=$message, availableVersion=$availableVersion, notes=$notes, url=$url)"
   }
 }
+
+/**
+ * 自动检查结果：`checked=false` 表示策略未到期（不发起网络请求）。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AutoCheckResult (
+  val checked: Boolean,
+  val result: UpdateCheckResult? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AutoCheckResult {
+      val checked = pigeonVar_list[0] as Boolean
+      val result = pigeonVar_list[1] as UpdateCheckResult?
+      return AutoCheckResult(checked, result)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      checked,
+      result,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AutoCheckResult
+    return BridgeApiPigeonUtils.deepEquals(this.checked, other.checked) && BridgeApiPigeonUtils.deepEquals(this.result, other.result)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.checked)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.result)
+    return result
+  }
+  override fun toString(): String {
+    return "AutoCheckResult(checked=$checked, result=$result)"
+  }
+}
 private open class BridgeApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1728,6 +1773,11 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
           UpdateCheckResult.fromList(it)
         }
       }
+      163.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AutoCheckResult.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -1867,6 +1917,10 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
       }
       is UpdateCheckResult -> {
         stream.write(162)
+        writeValue(stream, value.toList())
+      }
+      is AutoCheckResult -> {
+        stream.write(163)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -2781,8 +2835,14 @@ interface SettingsApi {
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface UpdateApi {
   suspend fun checkUpdate(): UpdateCheckResult
+  /** 按 `app_updates.policy` 判断是否到期；到期才检查（逻辑在 Kotlin，沿用 AppUpdateViewModel）。 */
+  suspend fun checkUpdateIfDue(): AutoCheckResult
   suspend fun readUpdatePolicy(): AutoUpdateCheckEnum
   suspend fun setUpdatePolicy(policy: AutoUpdateCheckEnum)
+  /** 当前安装包版本名（BuildConfig.VERSION_NAME）。 */
+  suspend fun appVersion(): String
+  /** 用系统浏览器打开 http(s) 链接（登录/更新/关于页的对外链接）。 */
+  suspend fun openExternalUrl(url: String)
 
   companion object {
     /** The codec used by UpdateApi. */
@@ -2800,6 +2860,23 @@ interface UpdateApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.checkUpdate())
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.UpdateApi.checkUpdateIfDue$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.checkUpdateIfDue())
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
               }
@@ -2836,6 +2913,43 @@ interface UpdateApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.setUpdatePolicy(policyArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.UpdateApi.appVersion$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.appVersion())
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.UpdateApi.openExternalUrl$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val urlArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.openExternalUrl(urlArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)

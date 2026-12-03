@@ -1,3 +1,4 @@
+import 'dart:convert' show base64Decode;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/services.dart' show PlatformException;
@@ -37,8 +38,14 @@ Future<void> resolveFakeUnit(FakeScenario scenario) async {
 
 // ============================ 登录 ============================
 
-Captcha fakeCaptcha() =>
-    Captcha(bytes: Uint8List.fromList(const [1, 2, 3, 4]), captchaKey: 'fake-captcha-key');
+/// 1×1 透明 PNG：保证 debug/测试里 `Image.memory` 能解码（真实接口返回图片字节）。
+const String _fakeCaptchaPngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+Captcha fakeCaptcha() => Captcha(
+      bytes: base64Decode(_fakeCaptchaPngBase64),
+      captchaKey: 'fake-captcha-key',
+    );
 
 Captcha fakeCaptchaEmpty() => Captcha(bytes: Uint8List(0), captchaKey: '');
 
@@ -60,8 +67,8 @@ List<AccountSummary> fakeAccounts() => <AccountSummary>[
         maskedPhone: _maskedPhone,
         title: '默认账户',
         isCurrent: true,
-        appLoginStatus: '已登录',
-        alipayLoginStatus: '已登录',
+        appLoginStatus: '有效',
+        alipayLoginStatus: '随用水登录可用',
         deviceSummary: '2 台设备',
       ),
       AccountSummary(
@@ -259,8 +266,8 @@ AutoTaskSettingsData fakeAutoTaskSettings() => AutoTaskSettingsData(
 // ============================ 更新 ============================
 
 UpdateCheckResult fakeUpdateCheckResult() => UpdateCheckResult(
-      status: 'available',
-      message: '发现新版本',
+      status: '发现新版本 v5.6.0',
+      message: '',
       availableVersion: '5.6.0',
       notes: '修复若干问题',
       url: '',

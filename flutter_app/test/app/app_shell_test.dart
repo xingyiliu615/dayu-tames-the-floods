@@ -8,6 +8,9 @@ import 'package:water_widget/data/providers.dart';
 import 'package:water_widget/data/repositories/account_repository.dart';
 import 'package:water_widget/data/repositories/device_repository.dart';
 import 'package:water_widget/data/repositories/device_state_repository.dart';
+import 'package:water_widget/data/repositories/login_status_repository.dart';
+import 'package:water_widget/data/repositories/settings_repository.dart';
+import 'package:water_widget/data/repositories/update_repository.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/theme/app_theme.dart';
 
@@ -26,7 +29,8 @@ void main() {
 
     await tester.tap(find.text(AppStrings.navMe));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.mePlaceholderTitle), findsOneWidget);
+    expect(find.text('默认账户'), findsWidgets);
+    expect(find.text('138****8000'), findsWidgets);
   });
 
   testWidgets('宽屏使用 NavigationRail', (tester) async {
@@ -39,7 +43,7 @@ void main() {
 
     await tester.tap(find.text(AppStrings.navMe));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.mePlaceholderTitle), findsOneWidget);
+    expect(find.text('默认账户'), findsWidgets);
   });
 
   testWidgets('在任务页按返回先回到首页', (tester) async {
@@ -80,6 +84,13 @@ Widget _app() {
       ),
       deviceStateRepositoryProvider
           .overrideWithValue(FakeDeviceStateRepository()),
+      settingsRepositoryProvider
+          .overrideWithValue(FakeSettingsRepository(FakeScenario.data)),
+      loginStatusRepositoryProvider.overrideWithValue(
+        FakeLoginStatusRepository(),
+      ),
+      updateRepositoryProvider
+          .overrideWithValue(FakeUpdateRepository(FakeScenario.data)),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),

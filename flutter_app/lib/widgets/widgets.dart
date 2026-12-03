@@ -5,6 +5,7 @@ export 'common_card.dart';
 export 'common_dialog.dart';
 export 'empty_state.dart';
 export 'info_header.dart';
+export 'inline_error_notice.dart';
 export 'list_item.dart';
 export 'list_item_group.dart';
 export 'loading_skeleton.dart';

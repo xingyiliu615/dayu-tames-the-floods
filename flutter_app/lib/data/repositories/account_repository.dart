@@ -1,3 +1,4 @@
+import 'package:water_widget/data/fake/fake_account_store.dart';
 import 'package:water_widget/data/fake/fake_data.dart';
 import 'package:water_widget/data/fake/fake_scenario.dart';
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -55,17 +56,21 @@ class FakeAccountRepository implements AccountRepository {
     this.scenario, {
     this.accounts,
     this.dashboard,
+    this.store,
   });
 
   final FakeScenario scenario;
   final List<AccountSummary>? accounts;
   final DashboardSummary? dashboard;
 
+  /// debug 共享的内存账号状态；为空时保持无状态（契约测试用）。
+  final FakeAccountStore? store;
+
   @override
   Future<Result<List<AccountSummary>>> listAccounts() => guard(
         () => resolveFake(
           scenario,
-          data: () => accounts ?? fakeAccounts(),
+          data: () => store?.list() ?? accounts ?? fakeAccounts(),
           empty: () => const <AccountSummary>[],
         ),
       );
@@ -80,16 +85,20 @@ class FakeAccountRepository implements AccountRepository {
       );
 
   @override
-  Future<Result<void>> setCurrentAccount(String accountId) =>
-      guardUnit(() => resolveFakeUnit(scenario));
+  Future<Result<void>> setCurrentAccount(String accountId) => guardUnit(() {
+        store?.setCurrent(accountId);
+        return resolveFakeUnit(scenario);
+      });
 
   @override
   Future<Result<void>> checkLoginStatus(String accountId) =>
       guardUnit(() => resolveFakeUnit(scenario));
 
   @override
-  Future<Result<void>> deleteAccount(String accountId) =>
-      guardUnit(() => resolveFakeUnit(scenario));
+  Future<Result<void>> deleteAccount(String accountId) => guardUnit(() {
+        store?.remove(accountId);
+        return resolveFakeUnit(scenario);
+      });
 
   @override
   Future<Result<void>> copyTokenToClipboard(String accountId, bool app) =>

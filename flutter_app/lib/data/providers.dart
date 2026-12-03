@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:water_widget/data/fake/fake_account_store.dart';
 import 'package:water_widget/data/fake/fake_scenario.dart';
 import 'package:water_widget/data/repositories/account_repository.dart';
 import 'package:water_widget/data/repositories/device_repository.dart';
 import 'package:water_widget/data/repositories/device_state_repository.dart';
 import 'package:water_widget/data/repositories/login_repository.dart';
+import 'package:water_widget/data/repositories/login_status_repository.dart';
 import 'package:water_widget/data/repositories/scan_repository.dart';
 import 'package:water_widget/data/repositories/settings_repository.dart';
 import 'package:water_widget/data/repositories/stats_repository.dart';
@@ -30,13 +32,24 @@ final FakeScenario fakeScenario = switch (_fakeScenarioName) {
 
 final loginRepositoryProvider = Provider<LoginRepository>(
   (ref) => useFakeData
-      ? FakeLoginRepository(fakeScenario)
+      ? FakeLoginRepository(
+          fakeScenario,
+          store: ref.watch(fakeAccountStoreProvider),
+        )
       : PigeonLoginRepository(),
+);
+
+/// fake 模式下账号列表与登录共享的内存状态（仅 debug/测试）。
+final fakeAccountStoreProvider = Provider<FakeAccountStore>(
+  (ref) => FakeAccountStore(),
 );
 
 final accountRepositoryProvider = Provider<AccountRepository>(
   (ref) => useFakeData
-      ? FakeAccountRepository(fakeScenario)
+      ? FakeAccountRepository(
+          fakeScenario,
+          store: ref.watch(fakeAccountStoreProvider),
+        )
       : PigeonAccountRepository(),
 );
 
@@ -91,7 +104,21 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
       : PigeonSettingsRepository(),
 );
 
-final updateRepositoryProvider = Provider<UpdateRepository>(
-  (ref) =>
-      useFakeData ? FakeUpdateRepository(fakeScenario) : PigeonUpdateRepository(),
-);
+final updateRepositoryProvider = Provider<UpdateRepository>((ref) {
+  if (useFakeData) {
+    final repository = FakeUpdateRepository(fakeScenario);
+    ref.onDispose(repository.dispose);
+    return repository;
+  }
+  return PigeonUpdateRepository();
+});
+
+/// 登录状态事件流（用水 / 积分），账号页用来在原生检查后自动刷新。
+final loginStatusRepositoryProvider = Provider<LoginStatusRepository>((ref) {
+  if (useFakeData) {
+    final repository = FakeLoginStatusRepository();
+    ref.onDispose(repository.dispose);
+    return repository;
+  }
+  return PigeonLoginStatusRepository();
+});
