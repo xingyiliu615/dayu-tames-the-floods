@@ -80,8 +80,9 @@ class SpyAccountRepository implements AccountRepository {
   Future<Result<DashboardSummary>> dashboardSummary() {
     _spy.record('account.dashboardSummary');
     final override = dashboardOverride;
-    if (override != null)
+    if (override != null) {
       return Future<Result<DashboardSummary>>.value(Ok(override));
+    }
     return _inner.dashboardSummary();
   }
 

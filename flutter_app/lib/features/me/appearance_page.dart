@@ -1,8 +1,9 @@
-// 外观：种子色（BottomSheet 色板）、动态取色、深色模式三档、纯黑。
+﻿// 外观：种子色（BottomSheet 色板）、动态取色、深色模式三档、纯黑。
 //
 // 设置写入 ThemeController（shared_preferences 的 flutter.theme.*），不触碰旧 appearance_settings。
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/l10n/strings_me.dart';
@@ -99,30 +100,21 @@ class AppearancePage extends ConsumerWidget {
     final current = settings.mode == AppThemeMode.black
         ? AppThemeMode.dark
         : settings.mode;
-    final theme = Theme.of(context);
+    const modes = [AppThemeMode.system, AppThemeMode.light, AppThemeMode.dark];
     return [
-      for (final mode in const [
-        AppThemeMode.system,
-        AppThemeMode.light,
-        AppThemeMode.dark,
-      ])
-        ListItem(
-          title: _modeLabel(mode),
-          selected: current == mode,
-          showChevron: false,
-          leading: Icon(
-            current == mode
-                ? Icons.radio_button_checked
-                : Icons.radio_button_off,
-            color: current == mode
-                ? theme.colorScheme.primary
-                : theme.colorScheme.onSurfaceVariant,
-          ),
-          trailing: current == mode
-              ? Icon(Icons.check, color: theme.colorScheme.primary)
-              : null,
-          onTap: () => controller.setMode(mode),
+      Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: M3EButtonGroup(
+          type: M3EButtonGroupType.connected,
+          selectedIndex: modes.indexOf(current),
+          onSelectedIndexChanged: (index) =>
+              controller.setMode(modes[index ?? 0]),
+          actions: [
+            for (final mode in modes)
+              M3EButtonGroupAction(label: Text(_modeLabel(mode))),
+          ],
         ),
+      ),
     ];
   }
 
