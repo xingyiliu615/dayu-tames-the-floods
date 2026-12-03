@@ -5,8 +5,8 @@
 // - 返回键与点击遮罩都不能关闭（dismissOnBackPress / dismissOnClickOutside = false）。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/l10n/strings_tasks.dart';
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/l10n/strings_tasks.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class TaskRiskDialog extends StatelessWidget {
   const TaskRiskDialog({super.key, required this.onConfirm});

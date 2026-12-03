@@ -5,20 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/app/nav_bar_scope.dart';
-import 'package:water_widget/app/app_routes.dart';
-import 'package:water_widget/app/app_top_bar.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/features/home/home_controller.dart';
-import 'package:water_widget/features/home/home_state.dart';
-import 'package:water_widget/features/home/widgets/home_device_section.dart';
-import 'package:water_widget/features/home/widgets/home_metrics_section.dart';
-import 'package:water_widget/features/home/widgets/home_quota_card.dart';
-import 'package:water_widget/features/home/widgets/home_skeleton.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/theme/app_haptics.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/app/nav_bar_scope.dart';
+import 'package:dayu_zhishui/app/app_routes.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/features/home/home_controller.dart';
+import 'package:dayu_zhishui/features/home/home_state.dart';
+import 'package:dayu_zhishui/features/home/widgets/home_device_section.dart';
+import 'package:dayu_zhishui/features/home/widgets/home_metrics_section.dart';
+import 'package:dayu_zhishui/features/home/widgets/home_quota_card.dart';
+import 'package:dayu_zhishui/features/home/widgets/home_skeleton.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/theme/app_haptics.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key, required this.onOpenMe});

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/app/native_entry.dart';
+import 'package:dayu_zhishui/app/native_entry.dart';
 
 void main() {
   test('解析已知路由', () {

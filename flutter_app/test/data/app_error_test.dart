@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/data/app_error.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
 
 void main() {
   group('AppError.fromPlatformException', () {

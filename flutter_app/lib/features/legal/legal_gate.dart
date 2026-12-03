@@ -4,8 +4,8 @@
 // 页面 provider 被创建，也就不会发起网络请求（更新检查、账号状态检查、设备同步等）。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/features/legal/consent_store.dart';
-import 'package:water_widget/theme/theme_controller.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/theme/theme_controller.dart';
 
 /// 启动阶段：读取同意记录 → （未同意）使用须知 → （已同意）欢迎页或应用。
 enum LegalStage { loading, notice, welcome, agreed }

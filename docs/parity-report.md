@@ -21,8 +21,8 @@
 |---|---|
 | `L/` | `legacy/src/main/kotlin/com/water/widget/` |
 | `F/` | `flutter_app/lib/` |
-| `FA/` | `flutter_app/android/app/src/main/kotlin/com/water/widget/` |
-| `FAJ/` | `flutter_app/android/app/src/main/java/com/water/widget/` |
+| `FA/` | `flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/` |
+| `FAJ/` | `flutter_app/android/app/src/main/java/com/dayu/zhishui/` |
 
 路由：命名路由只有 `/quota-detail`、`/consumption`、`/add-device`（`F/app/app_routes.dart:13-22`）；登录、外观、自动任务、水量、更新、关于等二级页用 `Navigator.push(MaterialPageRoute)`，**没有命名路由**，下文写「push」。
 

@@ -2,7 +2,7 @@
 //
 // 记录文本沿用核心 TaskLogFormatter 的展示文案；积分变化只作为「核心给出的已核验结果」展示，
 // 不在 Dart 侧计算或推断。
-import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 
 const String _maskedPhone = '138****8000';
 const String _maskedPhone2 = '139****9000';

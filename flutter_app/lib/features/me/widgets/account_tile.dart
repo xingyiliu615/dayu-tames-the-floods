@@ -5,12 +5,12 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/features/me/widgets/account_avatar.dart';
-import 'package:water_widget/features/me/widgets/account_status.dart';
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/features/me/widgets/account_avatar.dart';
+import 'package:dayu_zhishui/features/me/widgets/account_status.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 enum AccountMenuAction { checkStatus, copyToken, delete }
 

@@ -2,15 +2,22 @@
 # 核心一致性检查：逐文件对比「原仓库 CORE 文件」与「Flutter 工程中同名文件」。
 # 任何差异（bridge 包除外）都导致失败退出（exit 1）。
 #
+# R1（改名）：Flutter 副本的包名改为 com.dayu.zhishui，legacy 基线仍是 com.water.widget。
+# 比较前做两类归一化，其余字节必须一致：
+#   1) 包名：com.dayu.zhishui → com.water.widget（唯一的结构性归一化）；
+#   2) R1 品牌串：DayuZhishui/ → WaterWidget/、DayuZhishui- → WaterWidget-、
+#      占位更新源 dayu-zhishui/dayu-zhishui → 上游 nocookies111/life-798。
+#      只影响 IlifeApi.java 的 UA 与 AppUpdates.kt 的更新源常量；这两处已在
+#      docs/core-change-allowlist.md 的「R1」条目登记。
+#
 # 会话 8 例外（AGENTS §5 已确认）：通知/磁贴/小部件三类原生组件的 Intent 目标
 # 由已删除的 Compose ConfigActivity 改为 Flutter 宿主 MainActivity + 路由参数，
-# 通知补 Notification.setColor 样式行。因此以下 4 个文件采用「归一化后逐字节一致」：
-#   - java/com/water/widget/AppNotifications.java
-#   - java/com/water/widget/WaterTileService.java
-#   - java/com/water/widget/WaterWidgetProvider.java
-#   - kotlin/com/water/widget/TaskForegroundService.kt
-# 归一化只抹掉 Intent 目标 / 路由 extra / 通知颜色这几处，其余任何改动仍会失败。
-# 另外：CORE 中不得再残留指向 ConfigActivity 的引用。
+# 通知补 Notification.setColor 样式行。因此以下 4 个文件在归一化后再逐字节比较：
+#   - java/.../AppNotifications.java
+#   - java/.../WaterTileService.java
+#   - java/.../WaterWidgetProvider.java
+#   - kotlin/.../TaskForegroundService.kt
+# 归一化只抹掉包名/品牌串 + Intent 目标/路由 extra/通知颜色，其余任何改动仍会失败。
 #
 # 用法：bash flutter_app/tool/check_core_unchanged.sh
 set -euo pipefail
@@ -21,54 +28,58 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SRC="$ROOT/legacy/src/main"
 DST="$ROOT/flutter_app/android/app/src/main"
 
-# CORE + CORE 依赖文件（相对 src/main 的路径），与会话 1 复制的文件一一对应。
-# bridge 包（com.water.widget.bridge）不在此清单，本脚本也不对 bridge 包做比较。
+# 包路径映射：legacy 用旧包名，Flutter 副本用新包名。
+LEGACY_PKG="com/water/widget"
+NEW_PKG="com/dayu/zhishui"
+
+# CORE + CORE 依赖文件（相对 src/main 的路径，按 legacy 旧包名书写），与会话 1 复制的文件一一对应。
+# bridge 包（com.dayu.zhishui.bridge）不在此清单，本脚本也不对 bridge 包做比较。
 FILES=(
   # Java（9）
-  "java/com/water/widget/Account.java"
-  "java/com/water/widget/AccountStore.java"
-  "java/com/water/widget/AppNotifications.java"
-  "java/com/water/widget/IlifeApi.java"
-  "java/com/water/widget/Signer.java"
-  "java/com/water/widget/WaterApi.java"
-  "java/com/water/widget/WaterService.java"
-  "java/com/water/widget/WaterTileService.java"
-  "java/com/water/widget/WaterWidgetProvider.java"
+  "java/$LEGACY_PKG/Account.java"
+  "java/$LEGACY_PKG/AccountStore.java"
+  "java/$LEGACY_PKG/AppNotifications.java"
+  "java/$LEGACY_PKG/IlifeApi.java"
+  "java/$LEGACY_PKG/Signer.java"
+  "java/$LEGACY_PKG/WaterApi.java"
+  "java/$LEGACY_PKG/WaterService.java"
+  "java/$LEGACY_PKG/WaterTileService.java"
+  "java/$LEGACY_PKG/WaterWidgetProvider.java"
   # Kotlin 根包（22）
-  "kotlin/com/water/widget/AccountExecutionPlanner.kt"
-  "kotlin/com/water/widget/AppUpdates.kt"
-  "kotlin/com/water/widget/AutoTasks.kt"
-  "kotlin/com/water/widget/AutoTaskSchedule.kt"
-  "kotlin/com/water/widget/DailySignInPlanner.kt"
-  "kotlin/com/water/widget/DeviceIdParser.kt"
-  "kotlin/com/water/widget/LoginStatusStore.kt"
-  "kotlin/com/water/widget/TaskExecutionCoordinator.kt"
-  "kotlin/com/water/widget/TaskForegroundService.kt"
-  "kotlin/com/water/widget/TaskMissionPlanner.kt"
-  "kotlin/com/water/widget/TaskNotificationTextFormatter.kt"
-  "kotlin/com/water/widget/TaskRiskConsent.kt"
-  "kotlin/com/water/widget/TaskRunRepository.kt"
-  "kotlin/com/water/widget/ThemeSettings.kt"
-  "kotlin/com/water/widget/TokenImportResolver.kt"
-  "kotlin/com/water/widget/TokenTaskRateLimiter.kt"
-  "kotlin/com/water/widget/TokenValidity.kt"
-  "kotlin/com/water/widget/WalletModels.kt"
-  "kotlin/com/water/widget/WaterConsumptionParser.kt"
-  "kotlin/com/water/widget/WaterControlState.kt"
-  "kotlin/com/water/widget/WaterEstimate.kt"
-  "kotlin/com/water/widget/WaterUsageSettings.kt"
+  "kotlin/$LEGACY_PKG/AccountExecutionPlanner.kt"
+  "kotlin/$LEGACY_PKG/AppUpdates.kt"
+  "kotlin/$LEGACY_PKG/AutoTasks.kt"
+  "kotlin/$LEGACY_PKG/AutoTaskSchedule.kt"
+  "kotlin/$LEGACY_PKG/DailySignInPlanner.kt"
+  "kotlin/$LEGACY_PKG/DeviceIdParser.kt"
+  "kotlin/$LEGACY_PKG/LoginStatusStore.kt"
+  "kotlin/$LEGACY_PKG/TaskExecutionCoordinator.kt"
+  "kotlin/$LEGACY_PKG/TaskForegroundService.kt"
+  "kotlin/$LEGACY_PKG/TaskMissionPlanner.kt"
+  "kotlin/$LEGACY_PKG/TaskNotificationTextFormatter.kt"
+  "kotlin/$LEGACY_PKG/TaskRiskConsent.kt"
+  "kotlin/$LEGACY_PKG/TaskRunRepository.kt"
+  "kotlin/$LEGACY_PKG/ThemeSettings.kt"
+  "kotlin/$LEGACY_PKG/TokenImportResolver.kt"
+  "kotlin/$LEGACY_PKG/TokenTaskRateLimiter.kt"
+  "kotlin/$LEGACY_PKG/TokenValidity.kt"
+  "kotlin/$LEGACY_PKG/WalletModels.kt"
+  "kotlin/$LEGACY_PKG/WaterConsumptionParser.kt"
+  "kotlin/$LEGACY_PKG/WaterControlState.kt"
+  "kotlin/$LEGACY_PKG/WaterEstimate.kt"
+  "kotlin/$LEGACY_PKG/WaterUsageSettings.kt"
   # ui 包 CORE 依赖（3）
-  "kotlin/com/water/widget/ui/DashboardUiState.kt"
-  "kotlin/com/water/widget/ui/TaskLogFormatter.kt"
-  "kotlin/com/water/widget/ui/UsageHistoryStore.kt"
+  "kotlin/$LEGACY_PKG/ui/DashboardUiState.kt"
+  "kotlin/$LEGACY_PKG/ui/TaskLogFormatter.kt"
+  "kotlin/$LEGACY_PKG/ui/UsageHistoryStore.kt"
 )
 
 # 会话 8 允许「Intent 目标 / 通知颜色」差异的文件（其余行必须逐字节一致）。
 ALLOWED=(
-  "java/com/water/widget/AppNotifications.java"
-  "java/com/water/widget/WaterTileService.java"
-  "java/com/water/widget/WaterWidgetProvider.java"
-  "kotlin/com/water/widget/TaskForegroundService.kt"
+  "java/$LEGACY_PKG/AppNotifications.java"
+  "java/$LEGACY_PKG/WaterTileService.java"
+  "java/$LEGACY_PKG/WaterWidgetProvider.java"
+  "kotlin/$LEGACY_PKG/TaskForegroundService.kt"
 )
 
 is_allowed() {
@@ -79,10 +90,15 @@ is_allowed() {
   return 1
 }
 
-# 把会话 8 允许的改动归一化掉，再逐字节比较。
-# 只抹掉：MainActivity 目标、路由 extra、恢复常量归属、通知颜色、对应 import 与空行。
+# 把 R1 改名与会话 8 允许的改动归一化掉，再逐字节比较。
+# R1：新包名 → 旧包名；品牌串/占位更新源 → 上游原文。
+# 会话 8：MainActivity 目标、路由 extra、恢复常量归属、通知颜色、对应 import 与空行。
 normalize() {
   sed \
+    -e 's/com\.dayu\.zhishui/com.water.widget/g' \
+    -e 's#dayu-zhishui/dayu-zhishui#nocookies111/life-798#g' \
+    -e 's/DayuZhishui-/WaterWidget-/g' \
+    -e 's#DayuZhishui/#WaterWidget/#g' \
     -e 's/MainActivity/ConfigActivity/g' \
     -e 's/NativeRoutes\.EXTRA_OPEN_WATER_RECOVERY/ConfigActivity.EXTRA_OPEN_WATER_RECOVERY/g' \
     -e '/\.putExtra(NativeRoutes\.EXTRA_ROUTE, NativeRoutes\.ROUTE_HOME)/d' \
@@ -96,25 +112,27 @@ normalize() {
 fail=0
 for rel in "${FILES[@]}"; do
   a="$SRC/$rel"
-  b="$DST/$rel"
+  rel_new="${rel//$LEGACY_PKG/$NEW_PKG}"
+  b="$DST/$rel_new"
   if [ ! -f "$a" ]; then
     echo "ERROR: 原仓库 CORE 文件不存在：$rel" >&2
     fail=1
     continue
   fi
   if [ ! -f "$b" ]; then
-    echo "ERROR: Flutter 工程缺少 CORE 文件：$rel" >&2
+    echo "ERROR: Flutter 工程缺少 CORE 文件：$rel_new" >&2
     fail=1
     continue
   fi
   if is_allowed "$rel"; then
     if ! cmp -s <(normalize "$a") <(normalize "$b"); then
-      echo "DIFF（除已确认的 Intent 目标/通知颜色外仍有改动）：$rel" >&2
+      echo "DIFF（除已确认的包名/Intent 目标/通知颜色外仍有改动）：$rel_new" >&2
       diff -u <(normalize "$a") <(normalize "$b") >&2 || true
       fail=1
     fi
-  elif ! cmp -s "$a" "$b"; then
-    echo "DIFF: $rel" >&2
+  elif ! cmp -s <(normalize "$a") <(normalize "$b"); then
+    echo "DIFF: $rel_new" >&2
+    diff -u <(normalize "$a") <(normalize "$b") >&2 || true
     fail=1
   fi
 done
@@ -131,4 +149,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件与原仓库一致；其中 ${#ALLOWED[@]} 个仅允许 Intent 目标/通知颜色差异）"
+echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件归一化后一致；R1 包名/品牌串 + 会话 8 的 Intent 目标/通知颜色差异）"

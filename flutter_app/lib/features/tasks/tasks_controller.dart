@@ -6,13 +6,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/data/account_revision.dart';
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/tasks/tasks_state.dart';
-import 'package:water_widget/l10n/strings_tasks.dart';
+import 'package:dayu_zhishui/data/account_revision.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/tasks/tasks_state.dart';
+import 'package:dayu_zhishui/l10n/strings_tasks.dart';
 
 final tasksControllerProvider = NotifierProvider<TasksController, TasksState>(
   TasksController.new,

@@ -1,6 +1,15 @@
-# WaterWidget
+# 大禹治水
 
-WaterWidget 是一个面向慧生活798用户的第三方 Android 设备控制客户端，提供多账户管理、饮水设备启动、钱包充值、用水消费统计、桌面小部件、快捷设置磁贴与设备二维码添加功能。
+## 与上游项目的关系
+
+本项目基于 [nocookies111/life-798](https://github.com/nocookies111/life-798)（MIT License）修改并重命名，所基于的上游 commit 为 [`8656618`](https://github.com/nocookies111/life-798/commit/86566185aac1138e80c49ff0267d42a18f3452ec)（2026-10-22，v5.5.0 之后）。
+
+- 本项目是独立维护的衍生项目，与上游作者、贡献者以及「慧生活798」服务提供方均无隶属、合作或授权关系；相关名称与服务的权利归各自权利人所有。
+- 本项目的问题、建议与安全报告请**在本仓库**反馈，不要打扰上游作者与贡献者。
+- 主要改动：界面由 Jetpack Compose 改为 Flutter（网络、签名、账号、任务、存储、小部件、磁贴、前台服务与通知仍由 Kotlin CORE 实现）；改名「大禹治水」，独立包名 `com.dayu.zhishui`；品牌、文案与更新链路去上游化；详见 [CHANGELOG](CHANGELOG.md)。
+- 致谢：上游作者 [nocookies111](https://github.com/nocookies111) 与各位贡献者；[FlClash](https://github.com/concord-net/FlClash)（GPL-3.0）提供 Material You 设计系统与通用组件的参考。
+
+大禹治水是一个面向慧生活798用户的第三方 Android 设备控制客户端，提供多账户管理、饮水设备启动、钱包充值、用水消费统计、桌面小部件、快捷设置磁贴与设备二维码添加功能。
 
 > 非官方项目，与慧生活798服务提供方无关。请仅使用你本人有权访问的账户和设备，并遵守相关服务规则。
 

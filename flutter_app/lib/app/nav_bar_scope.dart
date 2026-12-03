@@ -1,7 +1,7 @@
 // 外壳内页面与悬浮底栏的间距。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 /// 底部导航作用域：外壳在窄屏（悬浮底栏可见）时包住三个页签，页面据此预留底部间距。
 ///

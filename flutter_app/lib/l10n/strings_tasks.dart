@@ -1,8 +1,8 @@
 // 任务页与风险提示的中文文案。页面禁止硬编码用户可见字符串。
 //
 // 风险提示、运行状态副标题与积分说明逐字沿用原 Compose 实现：
-// - 风险提示：src/main/kotlin/com/water/widget/ui/TaskRiskDialog.kt
-// - 状态副标题/说明：src/main/kotlin/com/water/widget/ui/TaskScreen.kt
+// - 风险提示：原 Compose 工程 ui/TaskRiskDialog.kt
+// - 状态副标题/说明：原 Compose 工程 ui/TaskScreen.kt
 abstract final class TasksStrings {
   static const String tasksTitle = '任务';
   static const String statusTitle = '今日任务';

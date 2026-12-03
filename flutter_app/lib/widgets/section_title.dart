@@ -1,7 +1,7 @@
 // 页面分区标题，右侧可放唯一入口。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle({

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:water_widget/app/native_entry.dart';
-import 'package:water_widget/app/native_entry_source.dart';
+import 'package:dayu_zhishui/app/native_entry.dart';
+import 'package:dayu_zhishui/app/native_entry_source.dart';
 
 /// 测试用原生入口源：可预设冷启动参数，也可主动推送热启动事件。
 class FakeNativeEntrySource implements NativeEntrySource {

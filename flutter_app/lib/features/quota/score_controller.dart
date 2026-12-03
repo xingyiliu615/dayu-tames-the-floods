@@ -3,10 +3,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/data/account_revision.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/quota/score_state.dart';
+import 'package:dayu_zhishui/data/account_revision.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/quota/score_state.dart';
 
 final scoreControllerProvider =
     NotifierProvider.autoDispose<ScoreController, ScoreState>(

@@ -8,7 +8,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/app/native_entry.dart';
+import 'package:dayu_zhishui/app/native_entry.dart';
 
 abstract interface class NativeEntrySource {
   /// 取走冷启动暂存的路由参数（已消费则为 null）。
@@ -27,7 +27,7 @@ class PlatformNativeEntrySource implements NativeEntrySource {
   }
 
   static const MethodChannel defaultChannel = MethodChannel(
-    'com.water.widget/native_entry',
+    'com.dayu.zhishui/native_entry',
   );
 
   static const String _takeInitialEntry = 'takeInitialEntry';

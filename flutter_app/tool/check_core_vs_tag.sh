@@ -23,7 +23,7 @@ BASELINE=(
 )
 
 FILES=$(sed -n '/^FILES=(/,/^)/p' "$ROOT/flutter_app/tool/check_core_unchanged.sh" \
-  | grep -o '"[^"]*"' | tr -d '"' | grep -v '^$')
+  | grep -o '"[^"]*"' | tr -d '"' | grep -v '^$' | sed 's#\$LEGACY_PKG#com/water/widget#g')
 
 is_baseline() {
   local rel="$1"

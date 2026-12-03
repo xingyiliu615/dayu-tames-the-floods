@@ -4,15 +4,15 @@
 // 业务规则与网络调用在 LoginApi；本页只负责表单、焦点、倒计时与提示。
 // 刷新图形验证码成功后焦点回到图形码输入框（沿用原 LoginScreen 行为）。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_widget/app/app_top_bar.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/features/login/login_controller.dart';
-import 'package:water_widget/features/login/login_state.dart';
-import 'package:water_widget/features/login/widgets/login_form.dart';
-import 'package:water_widget/features/login/widgets/login_header.dart';
-import 'package:water_widget/l10n/strings_login.dart';
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/features/login/login_controller.dart';
+import 'package:dayu_zhishui/features/login/login_state.dart';
+import 'package:dayu_zhishui/features/login/widgets/login_form.dart';
+import 'package:dayu_zhishui/features/login/widgets/login_header.dart';
+import 'package:dayu_zhishui/l10n/strings_login.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key, this.maskedPhone = ''});

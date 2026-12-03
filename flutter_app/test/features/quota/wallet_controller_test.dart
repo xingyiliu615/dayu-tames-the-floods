@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/pending_recharge_store.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/wallet_repository.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/quota/wallet_controller.dart';
-import 'package:water_widget/features/quota/wallet_state.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/pending_recharge_store.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/wallet_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/quota/wallet_controller.dart';
+import 'package:dayu_zhishui/features/quota/wallet_state.dart';
 
 import '../../support/memory_account_repository.dart';
 

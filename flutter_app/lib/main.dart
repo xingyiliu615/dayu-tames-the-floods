@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:water_widget/app/app.dart';
-import 'package:water_widget/theme/theme.dart';
+import 'package:dayu_zhishui/app/app.dart';
+import 'package:dayu_zhishui/theme/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:water_widget/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

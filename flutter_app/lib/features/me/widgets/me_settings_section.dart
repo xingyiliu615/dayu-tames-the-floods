@@ -1,10 +1,11 @@
 // 我的页设置分组：外观 / 水量显示与兑换比例 / 应用更新 / 关于。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/app/feature_flags.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class MeSettingsSection extends StatelessWidget {
   const MeSettingsSection({
@@ -69,13 +70,15 @@ class MeSettingsSection extends StatelessWidget {
                 showChevron: true,
                 onTap: onAutoTask,
               ),
-              ListItem(
-                title: MeStrings.settingsUpdate,
-                subtitle: updateSubtitle,
-                leading: const Icon(Icons.system_update_outlined),
-                showChevron: true,
-                onTap: onUpdate,
-              ),
+              // R1：F9 前隐藏更新入口（见 app/feature_flags.dart）。
+              if (kAppUpdateCheckEnabled)
+                ListItem(
+                  title: MeStrings.settingsUpdate,
+                  subtitle: updateSubtitle,
+                  leading: const Icon(Icons.system_update_outlined),
+                  showChevron: true,
+                  onTap: onUpdate,
+                ),
               ListItem(
                 title: MeStrings.settingsAbout,
                 subtitle: MeStrings.settingsAboutSubtitle,

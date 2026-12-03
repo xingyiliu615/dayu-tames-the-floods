@@ -2,14 +2,14 @@
 //
 // 检查与版本比较在 Kotlin；应用内不下载 APK，下载与安装由系统浏览器完成（沿用原有流程）。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_widget/app/app_top_bar.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/features/me/update_controller.dart';
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/features/me/update_controller.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class UpdatePage extends ConsumerStatefulWidget {
   const UpdatePage({super.key});

@@ -27,4 +27,6 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.4.20" apply false
 }
 
+rootProject.name = "dayu_zhishui"
+
 include(":app")

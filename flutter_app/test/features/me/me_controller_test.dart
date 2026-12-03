@@ -1,17 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/data/account_revision.dart';
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/account_repository.dart';
-import 'package:water_widget/data/repositories/login_status_repository.dart';
-import 'package:water_widget/data/repositories/settings_repository.dart';
-import 'package:water_widget/features/me/me_controller.dart';
-import 'package:water_widget/features/me/me_state.dart';
-import 'package:water_widget/l10n/strings_me.dart';
+import 'package:dayu_zhishui/data/account_revision.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/account_repository.dart';
+import 'package:dayu_zhishui/data/repositories/login_status_repository.dart';
+import 'package:dayu_zhishui/data/repositories/settings_repository.dart';
+import 'package:dayu_zhishui/features/me/me_controller.dart';
+import 'package:dayu_zhishui/features/me/me_state.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
 
 import '../../support/memory_account_repository.dart';
 

@@ -6,15 +6,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/features/legal/legal_document_page.dart';
-import 'package:water_widget/features/legal/legal_gate.dart';
-import 'package:water_widget/features/legal/consent_store.dart';
-import 'package:water_widget/features/login/login_controller.dart';
-import 'package:water_widget/features/login/login_state.dart';
-import 'package:water_widget/features/login/widgets/login_form.dart';
-import 'package:water_widget/features/login/widgets/login_header.dart';
-import 'package:water_widget/l10n/strings_legal.dart';
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/features/legal/legal_document_page.dart';
+import 'package:dayu_zhishui/features/legal/legal_gate.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/features/login/login_controller.dart';
+import 'package:dayu_zhishui/features/login/login_state.dart';
+import 'package:dayu_zhishui/features/login/widgets/login_form.dart';
+import 'package:dayu_zhishui/features/login/widgets/login_header.dart';
+import 'package:dayu_zhishui/l10n/strings_legal.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class WelcomePage extends ConsumerStatefulWidget {
   const WelcomePage({super.key});

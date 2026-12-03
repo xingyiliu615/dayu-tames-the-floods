@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/features/debug/gallery/m3_gallery_page.dart';
-import 'package:water_widget/l10n/strings_gallery.dart';
-import 'package:water_widget/theme/app_theme.dart';
+import 'package:dayu_zhishui/features/debug/gallery/m3_gallery_page.dart';
+import 'package:dayu_zhishui/l10n/strings_gallery.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
 
 void main() {
   testWidgets('组件画廊在浅色主题下渲染全部分组并标注来源', (tester) async {

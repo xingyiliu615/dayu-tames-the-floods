@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 
 /// 设备运行状态事件流。
 ///

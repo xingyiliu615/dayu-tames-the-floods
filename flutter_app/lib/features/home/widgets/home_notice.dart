@@ -1,9 +1,9 @@
 // 首页非致命提示：设备同步失败、未完成用水登录。均由通用卡片组合，不写死颜色。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class HomeWaterLoginNotice extends StatelessWidget {
   const HomeWaterLoginNotice({super.key, required this.onGoToMe});

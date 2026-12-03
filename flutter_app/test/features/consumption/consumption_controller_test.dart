@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/stats_repository.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/consumption/consumption_controller.dart';
-import 'package:water_widget/features/consumption/consumption_state.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/stats_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/consumption/consumption_controller.dart';
+import 'package:dayu_zhishui/features/consumption/consumption_state.dart';
 
 import '../../support/memory_account_repository.dart';
 

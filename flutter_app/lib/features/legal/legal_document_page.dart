@@ -3,16 +3,16 @@
 // 使用须知页的「查看完整条款/隐私说明」、「关于」页的「使用须知/隐私说明/开源许可」
 // 都跳到这一页，保证只有一个阅读页面与一套排版。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_widget/app/app_top_bar.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/features/legal/consent_store.dart';
-import 'package:water_widget/features/legal/legal_markdown.dart';
-import 'package:water_widget/features/legal/legal_text_loader.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_legal.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/features/legal/legal_markdown.dart';
+import 'package:dayu_zhishui/features/legal/legal_text_loader.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_legal.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class LegalDocumentPage extends ConsumerWidget {
   const LegalDocumentPage({

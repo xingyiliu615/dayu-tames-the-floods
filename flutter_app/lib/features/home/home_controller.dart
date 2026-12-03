@@ -6,13 +6,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
-import 'package:water_widget/data/account_revision.dart';
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/home/home_state.dart';
-import 'package:water_widget/l10n/strings.dart';
+import 'package:dayu_zhishui/data/account_revision.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/home/home_state.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
 
 final homeControllerProvider = NotifierProvider<HomeController, HomeState>(
   HomeController.new,

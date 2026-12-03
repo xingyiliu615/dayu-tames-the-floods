@@ -2,7 +2,7 @@
 // Portions derived from FlClash (GPL-3.0) `prism_ui/lib/card.dart`. See NOTICE.
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class InfoHeader extends StatelessWidget {
   const InfoHeader({

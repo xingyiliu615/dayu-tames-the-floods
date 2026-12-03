@@ -5,7 +5,7 @@
 // 的默认值决定。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class CommonCard extends StatelessWidget {
   const CommonCard({

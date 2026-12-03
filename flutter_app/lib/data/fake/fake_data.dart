@@ -3,8 +3,8 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/services.dart' show PlatformException;
 
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 
 export 'fake_task_data.dart';
 

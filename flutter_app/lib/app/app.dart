@@ -11,13 +11,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/app/app_routes.dart';
-import 'package:water_widget/app/app_shell.dart';
-import 'package:water_widget/features/legal/legal_gate.dart';
-import 'package:water_widget/features/legal/usage_notice_page.dart';
-import 'package:water_widget/features/legal/welcome_page.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/theme/theme.dart';
+import 'package:dayu_zhishui/app/app_routes.dart';
+import 'package:dayu_zhishui/app/app_shell.dart';
+import 'package:dayu_zhishui/features/legal/legal_gate.dart';
+import 'package:dayu_zhishui/features/legal/usage_notice_page.dart';
+import 'package:dayu_zhishui/features/legal/welcome_page.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/theme/theme.dart';
 
 class WaterWidgetApp extends ConsumerWidget {
   const WaterWidgetApp({super.key});

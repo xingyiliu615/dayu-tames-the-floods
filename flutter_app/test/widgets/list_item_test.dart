@@ -4,8 +4,8 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_theme.dart';
-import 'package:water_widget/widgets/list_item.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
+import 'package:dayu_zhishui/widgets/list_item.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: AppTheme.light(),

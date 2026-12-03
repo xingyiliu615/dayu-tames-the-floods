@@ -6,16 +6,16 @@
 //
 // 本页在用户同意之前不会发起任何网络请求：它只读取本机同意记录与安装包内的文本资源。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_widget/app/app_top_bar.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/app/channel_app_exit.dart';
-import 'package:water_widget/features/legal/legal_document_page.dart';
-import 'package:water_widget/features/legal/legal_gate.dart';
-import 'package:water_widget/features/legal/consent_store.dart';
-import 'package:water_widget/l10n/strings_legal.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/app/channel_app_exit.dart';
+import 'package:dayu_zhishui/features/legal/legal_document_page.dart';
+import 'package:dayu_zhishui/features/legal/legal_gate.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/l10n/strings_legal.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class UsageNoticePage extends ConsumerStatefulWidget {
   const UsageNoticePage({super.key});

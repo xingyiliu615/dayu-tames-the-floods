@@ -7,7 +7,7 @@
 // 管理 TapGestureRecognizer 的生命周期（法律文本里没有必须点击的超链接）。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class LegalMarkdown extends StatelessWidget {
   const LegalMarkdown({super.key, required this.data});

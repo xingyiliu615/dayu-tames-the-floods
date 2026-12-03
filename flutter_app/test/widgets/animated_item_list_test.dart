@@ -1,8 +1,8 @@
 ﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_theme.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 void main() {
   testWidgets('插入与移除按 id 差分播放，内容变化就地更新', (tester) async {

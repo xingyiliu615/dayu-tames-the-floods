@@ -10,7 +10,7 @@
 |---|---|---|
 | 原工程（字节比对基线） | `legacy/src/main` | 会话 9 按 D56 把原 Compose 工程整体 `git mv` 到此，**保留了原工作树内容**；`check_core_unchanged.sh` 的 `SRC` 也指向这里。 |
 | 分叉点 tag | `pre-flutter` = `86566185aac1138e80c49ff0267d42a18f3452ec`（2026-10-22） | tag **存在**，因此不需要用 `git merge-base` 找分叉点。 |
-| 现工程 | `flutter_app/android/app/src/main` | CORE 副本 + `com.water.widget.bridge` 适配包 + 新增 `MainActivity`/`NativeRoutes`。 |
+| 现工程 | `flutter_app/android/app/src/main` | CORE 副本 + `com.dayu.zhishui.bridge` 适配包 + 新增 `MainActivity`/`NativeRoutes`。 |
 | 迁移证据 | `check_core_unchanged.sh` 的 34 文件清单；bridge 包的 `// moved from ...` 注释；`git diff --no-index` / `git show pre-flutter:...`；PROGRESS 交接记录 | 见 §5 附录 B。 |
 
 ### 1.1 为什么基线用 `legacy/src/main` 而不是 tag 本身
@@ -28,7 +28,7 @@ tag `pre-flutter` 是**提交态**，而原工程在会话 0 之前就有未提�
 |---|---|---|
 | **CORE** | 现工程存在同路径同名文件，且 `sha256` 与 legacy 完全相同 | 两侧 sha256 前 12 位相同 |
 | **ANDROID-COMPONENT** | Service / TileService / AppWidgetProvider / Receiver 所在文件，且现工程存在。允许会话 8 已确认的「Intent 目标 / 通知颜色」差异（D45/D48），但必须能被 `check_core_unchanged.sh` 的归一化比对覆盖 | 两侧 sha256；DIFF 的另附归一化结论 |
-| **MOVED** | 文件已不在现工程，但其业务逻辑在 `com.water.widget.bridge` 中有对应实现，带 `// moved from <原文件>:<行号>` 注释 | bridge 文件:行号（必要时附「逐字一致」核验） |
+| **MOVED** | 文件已不在现工程，但其业务逻辑在 `com.dayu.zhishui.bridge` 中有对应实现，带 `// moved from <原文件>:<行号>` 注释 | bridge 文件:行号（必要时附「逐字一致」核验） |
 | **UI-REPLACED** | 文件已不在现工程，且它是 Compose/界面/主题层，功能由一个或多个 Dart 页面承担 | Dart 页面路径 |
 | **UNACCOUNTED** | 以上都不是 | 必须单独列出并写风险 |
 
@@ -179,7 +179,7 @@ bash flutter_app/tool/check_core_unchanged.sh
 
 # 3) 4 个允许差异的规模（git diff --no-index）
 git diff --no-index --stat legacy/src/main/java/com/water/widget/AppNotifications.java \
-  flutter_app/android/app/src/main/java/com/water/widget/AppNotifications.java
+  flutter_app/android/app/src/main/java/com/dayu/zhishui/AppNotifications.java
 ```
 
 | 文件 | 变更规模 | 结论 |
@@ -191,7 +191,7 @@ git diff --no-index --stat legacy/src/main/java/com/water/widget/AppNotification
 
 ```bash
 # 4) bridge 搬运证据
-grep -rn "moved from" flutter_app/android/app/src/main/kotlin/com/water/widget/
+grep -rn "moved from" flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/
 ```
 
 结果摘要：15 个 bridge 文件共 **56** 处 `// moved from` 注释，指向 17 个源文件 —— 其中 15 个是原 UI/BOUNDARY 文件（§4 的 14 个 MOVED + `ui/AccountsScreen.kt`），另 2 个是 CORE 文件（`AppUpdates.kt`、`TokenImportResolver.kt`，作为逻辑来源被引用，不是搬运对象）。按文件计：`ConfigActivity.kt` 13 处、`WalletActivity.kt` 7、`LoginActivity.kt` 6、`AutoTaskSettings.kt` 5、`AppUpdateViewModel.kt`/`ScoreActivity.kt`/`AccountsActivity.kt`/`DeviceAddActivity.kt` 各 4、`DashboardViewModel.kt` 3、其余 7 个文件各 1。

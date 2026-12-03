@@ -6,13 +6,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/data/account_revision.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/pending_recharge_store.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/quota/wallet_state.dart';
-import 'package:water_widget/l10n/strings_quota.dart';
+import 'package:dayu_zhishui/data/account_revision.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/pending_recharge_store.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/quota/wallet_state.dart';
+import 'package:dayu_zhishui/l10n/strings_quota.dart';
 
 final walletControllerProvider =
     NotifierProvider.autoDispose<WalletController, WalletState>(

@@ -1,22 +1,22 @@
-﻿// 关于：版本、开源地址（系统浏览器）、法律信息（使用须知/隐私说明/开源许可/撤回同意）
+// 关于：版本、开源地址（系统浏览器）、法律信息（使用须知/隐私说明/开源许可/撤回同意）
 // 与免责声明。
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_widget/app/app_top_bar.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/app/channel_app_exit.dart';
-import 'package:water_widget/features/debug/gallery/m3_gallery_page.dart';
-import 'package:water_widget/l10n/strings_gallery.dart';
-import 'package:water_widget/features/legal/consent_store.dart';
-import 'package:water_widget/features/legal/legal_document_page.dart';
-import 'package:water_widget/features/legal/legal_gate.dart';
-import 'package:water_widget/features/me/update_controller.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_legal.dart';
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/app/channel_app_exit.dart';
+import 'package:dayu_zhishui/features/debug/gallery/m3_gallery_page.dart';
+import 'package:dayu_zhishui/l10n/strings_gallery.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/features/legal/legal_document_page.dart';
+import 'package:dayu_zhishui/features/legal/legal_gate.dart';
+import 'package:dayu_zhishui/features/me/update_controller.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_legal.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class AboutPage extends ConsumerStatefulWidget {
   const AboutPage({super.key});
@@ -86,8 +86,8 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                           const SizedBox(height: AppSpacing.xxs),
                           Text(
                             state.hasVersion
-                                ? MeStrings.updateVersionLabel(state.version)
-                                : MeStrings.updateVersionLabel('—'),
+                                ? MeStrings.aboutVersionLine(state.version)
+                                : MeStrings.aboutVersionLine('—'),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),

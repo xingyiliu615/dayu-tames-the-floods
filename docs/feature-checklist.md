@@ -1,7 +1,7 @@
 # 回归清单（feature-checklist）
 
 > 依据 README 与源码整理。用于每次改造/回归时逐条验证。每条为「操作步骤 + 预期结果」。
-> 覆盖安装前提：applicationId 恒为 `com.water.widget`、签名方式不变、`minSdk 33`、仅 `arm64-v8a`、SharedPreferences 键名不变（保证旧数据保留）。
+> 覆盖安装前提：applicationId 恒为 `com.dayu.zhishui`、签名方式不变、`minSdk 33`、仅 `arm64-v8a`、SharedPreferences 键名不变（保证旧数据保留）。
 
 ## 1. 设备启动 / 停止与接水通知
 1. 已登录并选择设备后，在首页点「启动设备」。
@@ -94,7 +94,7 @@
    - 预期：分别提示「已是最新」/ 网络错误可重试。
 
 ## 13. 覆盖安装兼容（改造后必须）
-1. 在已装旧版 `com.water.widget` 的设备上，用相同签名覆盖安装新包。
+1. 在已装本项目旧构建（`com.dayu.zhishui` 早期版本）的设备上，用相同签名覆盖安装新包。
    - 预期：安装成功；账户、设备、设置、消费历史、任务记录等旧数据全部保留（键名未变）。
 2. 检查 `secrets.properties` 未进版本控制。
    - 预期：`git check-ignore -v secrets.properties` 有输出，`git log --all -- secrets.properties` 为空。

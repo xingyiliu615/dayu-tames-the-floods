@@ -4,12 +4,12 @@
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:water_widget/app/app_top_bar.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/theme/theme.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/theme.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class AppearancePage extends ConsumerWidget {
   const AppearancePage({super.key});

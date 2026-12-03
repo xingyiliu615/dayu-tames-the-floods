@@ -5,8 +5,8 @@
 // ColorScheme 角色、状态色扩展与页面转场（SharedAxis）。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/app/shared_axis_page_transitions.dart';
-import 'package:water_widget/theme/app_color_scheme.dart';
+import 'package:dayu_zhishui/app/shared_axis_page_transitions.dart';
+import 'package:dayu_zhishui/theme/app_color_scheme.dart';
 
 abstract final class AppTheme {
   static ThemeData light({

@@ -3,12 +3,12 @@
 // 结果与积分数值全部来自核心（经 bridge 结构化），这里只负责呈现与展开/收起。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/l10n/strings_tasks.dart';
-import 'package:water_widget/theme/app_color_scheme.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/theme/app_typography.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/l10n/strings_tasks.dart';
+import 'package:dayu_zhishui/theme/app_color_scheme.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/theme/app_typography.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 /// 一个账号的运行记录分组（[records] 最新在前）。
 @immutable

@@ -1,7 +1,7 @@
 // 开关列表项：整行可点切换，Switch 自身保留语义。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/widgets/list_item.dart';
+import 'package:dayu_zhishui/widgets/list_item.dart';
 
 class SwitchListItem extends StatelessWidget {
   const SwitchListItem({

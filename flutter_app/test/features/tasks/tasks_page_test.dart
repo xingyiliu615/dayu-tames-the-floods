@@ -2,18 +2,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/task_run_repository.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/tasks/tasks_page.dart';
-import 'package:water_widget/features/tasks/widgets/task_risk_dialog.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_tasks.dart';
-import 'package:water_widget/theme/app_theme.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/task_run_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/tasks/tasks_page.dart';
+import 'package:dayu_zhishui/features/tasks/widgets/task_risk_dialog.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_tasks.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 import '../../support/scripted_task_repository.dart';
 

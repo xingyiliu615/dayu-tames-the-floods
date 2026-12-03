@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/update_repository.dart';
-import 'package:water_widget/features/me/update_controller.dart';
-import 'package:water_widget/l10n/strings_me.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/update_repository.dart';
+import 'package:dayu_zhishui/features/me/update_controller.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
 
 void main() {
   test('加载当前版本与自动检查策略', () async {

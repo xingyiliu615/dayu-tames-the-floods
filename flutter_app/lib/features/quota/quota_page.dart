@@ -4,19 +4,19 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:water_widget/app/app_top_bar.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/features/quota/score_controller.dart';
-import 'package:water_widget/features/quota/wallet_controller.dart';
-import 'package:water_widget/features/quota/wallet_state.dart';
-import 'package:water_widget/features/quota/widgets/exchange_dialog.dart';
-import 'package:water_widget/features/quota/widgets/score_section.dart';
-import 'package:water_widget/features/quota/widgets/wallet_section.dart';
-import 'package:water_widget/l10n/strings_quota.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/features/quota/score_controller.dart';
+import 'package:dayu_zhishui/features/quota/wallet_controller.dart';
+import 'package:dayu_zhishui/features/quota/wallet_state.dart';
+import 'package:dayu_zhishui/features/quota/widgets/exchange_dialog.dart';
+import 'package:dayu_zhishui/features/quota/widgets/score_section.dart';
+import 'package:dayu_zhishui/features/quota/widgets/wallet_section.dart';
+import 'package:dayu_zhishui/l10n/strings_quota.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 enum QuotaSection { wallet, score }
 

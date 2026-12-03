@@ -1,7 +1,7 @@
 // 状态图标：F4.5 降级为静态官方组件（CircleAvatar + Icon），不再做缩放/淡入。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class AnimatedStatusIcon extends StatelessWidget {
   const AnimatedStatusIcon({

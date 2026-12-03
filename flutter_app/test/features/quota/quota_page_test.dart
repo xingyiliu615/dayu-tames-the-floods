@@ -2,17 +2,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/pending_recharge_store.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/score_repository.dart';
-import 'package:water_widget/data/repositories/wallet_repository.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/quota/quota_page.dart';
-import 'package:water_widget/l10n/strings_quota.dart';
-import 'package:water_widget/theme/app_theme.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/pending_recharge_store.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/score_repository.dart';
+import 'package:dayu_zhishui/data/repositories/wallet_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/quota/quota_page.dart';
+import 'package:dayu_zhishui/l10n/strings_quota.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
 
 import '../../support/memory_account_repository.dart';
 

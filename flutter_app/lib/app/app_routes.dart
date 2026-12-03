@@ -1,14 +1,14 @@
 ﻿// 路由表：与 FlClash 一致（MaterialApp + Navigator.push + MaterialPageRoute），
 // 不引入 go_router；预测性返回手势由 AppTheme 的 PredictiveBackPageTransitionsBuilder 提供。
-import 'package:water_widget/app/app_top_bar.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/features/consumption/consumption_page.dart';
-import 'package:water_widget/features/device_add/add_device_page.dart';
-import 'package:water_widget/features/device_add/add_device_state.dart';
-import 'package:water_widget/features/quota/quota_page.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/features/consumption/consumption_page.dart';
+import 'package:dayu_zhishui/features/device_add/add_device_page.dart';
+import 'package:dayu_zhishui/features/device_add/add_device_state.dart';
+import 'package:dayu_zhishui/features/quota/quota_page.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 abstract final class AppRoutes {
   static const String quotaDetail = '/quota-detail';

@@ -5,7 +5,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
 
 class LegalTextException implements Exception {
   const LegalTextException(this.message);

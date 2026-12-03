@@ -1,8 +1,8 @@
 // 首页视图状态：四种状态（加载 / 空 / 错误 / 数据）+ 设备进行中状态 + 登录失效。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 
 enum HomeStatus {
   /// 首次加载，无数据。

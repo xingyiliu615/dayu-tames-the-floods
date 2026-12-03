@@ -4,7 +4,7 @@
 >
 > 查证时间：2026-12-03。查证范围：`flutter_app/lib/**`（Dart）、`flutter_app/android/app/src/main/**`（Kotlin/Java、manifest、资源）、`flutter_app/android/app/build.gradle.kts`、`flutter_app/pubspec.yaml`、`flutter_app/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java`。`legacy/`（旧 Compose 工程）不作为当前应用的运行事实来源。
 >
-> 路径记号：`bridge/` = `flutter_app/android/app/src/main/kotlin/com/water/widget/bridge/`；`core/` = `flutter_app/android/app/src/main/{java,kotlin}/com/water/widget/`。
+> 路径记号：`bridge/` = `flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/bridge/`；`core/` = `flutter_app/android/app/src/main/{java,kotlin}/com/dayu/zhishui/`。
 
 ---
 
@@ -17,7 +17,7 @@
 | 应用的全部业务请求走同一个网关地址（`GATEWAY`），该地址由构建参数 `API_GATEWAY` 注入 `BuildConfig`，**仓库中不含真实域名**（`secrets.properties` 已 gitignore，模板值 `https://example.com/api/v1`）。 | `core/IlifeApi.java:27` `static final String GATEWAY = BuildConfig.API_GATEWAY;`；`secrets.properties.example:6` |
 | 所有请求由 `IlifeApi` 用 `HttpURLConnection` 发起，每个请求自建线程；全工程只有它做网络 I/O。 | `core/IlifeApi.java:76-100`、`:742-760`；`grep openConnection` 仅命中 `IlifeApi.java:81,744` |
 | 使用的路径（按功能归类）：`/captcha/`（图形验证码图片）、`/acc/login/code`（发送短信）、`/acc/login`（登录）、`/acc/view-info`、`/acc/stat`、`/acc/score/mission-lst`、`/acc/score/score-lst`、`/acc/score/acc-score`、`/acc/score/score-use`、`/acc/score/score-send`、`/acc/wallet/owner`、`/bill/lst-owner`、`/bill/view-full`、`/bill/save`、`/prd/lst`、`/trans/prepay/21`、`/ui/app/master`、`/dev/start`、`/dev/end`、`/dev/favo`。 | `core/IlifeApi.java:79,112-113,132,152-363,472-477,501,523-527,572-576,619,647` |
-| 请求携带的内容：登录/短信时是手机号、图形码、短信码；其余请求带 `Authorization: <token>` 与设备号/账单号/页码等参数；请求头含客户端类型（`ApplicationType`）与版本号、`User-Agent: WaterWidget/<版本> (Android)`。 | `core/IlifeApi.java:21-31`、`:104-114`、`:125-140` |
+| 请求携带的内容：登录/短信时是手机号、图形码、短信码；其余请求带 `Authorization: <token>` 与设备号/账单号/页码等参数；请求头含客户端类型（`ApplicationType`）与版本号、`User-Agent: DayuZhishui/<版本> (Android)`。 | `core/IlifeApi.java:21-31`、`:104-114`、`:125-140` |
 | 明文 HTTP 被禁止（`android:usesCleartextTraffic="false"`）。 | `AndroidManifest.xml:34` |
 
 ### 1.2 更新检查（GitHub）
@@ -25,14 +25,14 @@
 | 事实 | 证据 |
 |---|---|
 | 检查新版本会请求 GitHub 的发布接口 `https://api.github.com/repos/<上游仓库>/releases/latest`；接口被限流（HTTP 403/429）时改为对 `https://github.com/<上游仓库>/releases/latest` 与对应 `releases/download/...` 发 `HEAD` 请求。 | `core/AppUpdates.kt:8-9,54-99`；`bridge/UpdateApiImpl.kt:77-96` |
-| 仓库路径写死在代码中（上游 `nocookies111/life-798`），请求头 `User-Agent: WaterWidget/<版本>`、`Accept: application/vnd.github+json`。 | `core/AppUpdates.kt:8-9,59-60` |
+| 仓库路径写死在代码中（R1 起的占位仓库 `dayu-zhishui/dayu-zhishui`，F9 校正）；更新检查在 R1–F9 暂停，恢复后请求头为 `User-Agent: DayuZhishui/<版本>`、`Accept: application/vnd.github+json`。 | `core/AppUpdates.kt:8-9,59-60` |
 | 检查时机：应用启动与每次回到前台时按「自动检查更新」策略（关闭/每次打开/每天一次/每周一次）判断是否到期，到期才请求；用户也可在「我的 → 应用更新」手动检查。**应用内不下载、不安装 APK**，只把发布页交给系统浏览器。 | `lib/app/app_shell.dart:43,56-58,94-124`；`core/AppUpdates.kt:11-19`；`bridge/UpdateApiImpl.kt:56-70` |
 
 ### 1.3 由用户主动打开的外部页面（应用自身不发请求）
 
 | 地址 | 何时 | 证据 |
 |---|---|---|
-| `https://github.com/nocookies111/life-798`（开源地址） | 「我的 → 关于 → 开源地址」 | `lib/l10n/strings_me.dart:168`；`lib/features/me/about_page.dart:139-145` |
+| 上游项目地址（关于页「上游项目」行） | 「我的 → 关于 → 上游项目」 | `lib/l10n/strings_me.dart:164`；`lib/features/me/about_page.dart:211-217` |
 | `https://afdian.com/a/liaoruo`（支持开发者） | 「我的 → 关于 → 支持开发者」 | `lib/l10n/strings_me.dart:173`；`lib/features/me/about_page.dart:147-153` |
 | 新版本发布页 `https://github.com/<上游仓库>/releases/tag/<版本>` | 检查到新版本后点「前往下载」 | `core/AppUpdates.kt:48`；`bridge/UpdateApiImpl.kt:56-70` |
 | 任意 `http(s)` 链接 | 上述三个入口都走 `openExternalUrl`，由系统浏览器打开 | `bridge/UpdateApiImpl.kt:56-70` |
@@ -52,7 +52,7 @@
 
 ## 2. 本地保存的数据与位置
 
-全部数据位于应用私有存储（`/data/data/com.water.widget/`，不可被其他应用读取），未启用系统备份（`android:allowBackup="false"`，`AndroidManifest.xml:33`）。
+全部数据位于应用私有存储（`/data/data/com.dayu.zhishui/`，不可被其他应用读取），未启用系统备份（`android:allowBackup="false"`，`AndroidManifest.xml:33`）。
 
 ### 2.1 原生 SharedPreferences（Kotlin/Java 核心）
 
@@ -137,7 +137,7 @@
 
 ## 6. 安装包与签名
 
-- 仅发布 `arm64-v8a`（Android 13 / API 33 及以上），`applicationId` 为 `com.water.widget`。
+- 仅发布 `arm64-v8a`（Android 13 / API 33 及以上），`applicationId` 为 `com.dayu.zhishui`。
 - APK 使用发布方持有的签名证书签名；应用不使用该签名做任何联网校验之外的事情。
 
 ---

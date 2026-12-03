@@ -2,8 +2,8 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/features/debug/gallery/gallery_widgets.dart';
-import 'package:water_widget/l10n/strings_gallery.dart';
+import 'package:dayu_zhishui/features/debug/gallery/gallery_widgets.dart';
+import 'package:dayu_zhishui/l10n/strings_gallery.dart';
 
 class ActionsSection extends StatefulWidget {
   const ActionsSection({super.key});

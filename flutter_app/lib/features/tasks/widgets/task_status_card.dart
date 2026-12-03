@@ -1,13 +1,13 @@
 // 任务页顶部状态卡：可运行账号数 + 全宽主按钮；运行中显示进度与逐账号状态。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/features/tasks/tasks_state.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_tasks.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/theme/app_typography.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/features/tasks/tasks_state.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_tasks.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/theme/app_typography.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class TaskStatusCard extends StatelessWidget {
   const TaskStatusCard({super.key, required this.state, required this.onRun});

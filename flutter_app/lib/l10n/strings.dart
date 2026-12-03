@@ -1,7 +1,7 @@
 // 中文文案集中处（通用 + 外壳 + 首页）。页面禁止硬编码用户可见字符串。
 // 「我的/设置」「登录」文案分别见 strings_me.dart / strings_login.dart。
 abstract final class AppStrings {
-  static const String appName = '出水小部件';
+  static const String appName = '大禹治水';
 
   static const String confirm = '确定';
   static const String cancel = '取消';

@@ -1,12 +1,12 @@
 # bridge 通道清单（F0 审计）
 
-> **来源**：契约 `flutter_app/pigeons/bridge_api.dart`（Pigeon 30.0.4，见 `flutter_app/pubspec.yaml:48`）；Kotlin 适配层 `flutter_app/android/app/src/main/kotlin/com/water/widget/bridge/`（下文简写为 `bridge/`）；Dart 调用层 `flutter_app/lib/data/`（`repositories/**`、`providers.dart`、`app_error.dart`、`result.dart`）与页面 `flutter_app/lib/features/**`、`flutter_app/lib/app/**`。
+> **来源**：契约 `flutter_app/pigeons/bridge_api.dart`（Pigeon 30.0.4，见 `flutter_app/pubspec.yaml:48`）；Kotlin 适配层 `flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/bridge/`（下文简写为 `bridge/`）；Dart 调用层 `flutter_app/lib/data/`（`repositories/**`、`providers.dart`、`app_error.dart`、`result.dart`）与页面 `flutter_app/lib/features/**`、`flutter_app/lib/app/**`。
 >
 > **编号规则**：严格按 `bridge_api.dart` 的声明顺序，每个 `@HostApi` 方法或 `@EventChannelApi` 事件流一条，从 B-001 起连续编号。共 **53 个 HostApi 方法**（10 个 `@HostApi` 类：Login 4、Account 6、Device 8、Scan 2、Wallet 8、Score 1、Task 5、Stats 3、Settings 10、Update 6）**+ 4 个事件流 = 57 条**，无跳号。
 >
 > **与旧 B 编号的关系**：旧 `docs/bridge-coverage.md` 的 B-001~B-049 按「UI 动作」聚合编号（一个动作可能覆盖多个通道方法）；本文改为「每个通道方法一个编号」，旧编号不再作为契约索引。旧 B-001~B-032 整体被本文取代；旧 B-033~B-049 的逐条对照见附录。
 >
-> **路径约定**：核心代码位于 `flutter_app/android/app/src/main/java/com/water/widget/`（Java：`IlifeApi`/`AccountStore`/`WaterService` 等）与 `flutter_app/android/app/src/main/kotlin/com/water/widget/`（Kotlin：`TaskForegroundService`/`TaskRunRepository`/`TokenValidity` 等），`ui/*` 指 `.../src/main/kotlin/com/water/widget/ui/`。行号均为当前工作区实测值。
+> **路径约定**：核心代码位于 `flutter_app/android/app/src/main/java/com/dayu/zhishui/`（Java：`IlifeApi`/`AccountStore`/`WaterService` 等）与 `flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/`（Kotlin：`TaskForegroundService`/`TaskRunRepository`/`TokenValidity` 等），`ui/*` 指 `.../src/main/kotlin/com/dayu/zhishui/ui/`。行号均为当前工作区实测值。
 >
 > **可读性说明**：主表按 API 类拆成子表，列定义完全一致，编号连续。
 
@@ -167,7 +167,7 @@
 
 | 桥 | 位置 | 方向 / 方法 | 触发与行为 | 线程与错误 |
 |---|---|---|---|---|
-| `com.water.widget/native_entry` MethodChannel | Kotlin `MainActivity.kt:31-43`、`:50-75`、`NativeRoutes.kt:25-43`；Dart `lib/app/native_entry_source.dart:29-31` | 冷启动 Dart→Kotlin `takeInitialEntry`；热启动 Kotlin→Dart `open` | 通知/磁贴/小部件点击改开 `MainActivity`，只带 `EXTRA_ROUTE`（当前仅 `home`）与 `EXTRA_OPEN_WATER_RECOVERY`；路由映射、未知路由兜底首页、「出水失败」提示在 Dart（`lib/app/native_entry.dart`、`app_shell.dart`） | Kotlin 在 `configureFlutterEngine`/`onNewIntent` 主线程；引擎未就绪时参数留在 `pendingEntry`。错误：Dart 捕获 `MissingPluginException`/`PlatformException` 返回 null |
+| `com.dayu.zhishui/native_entry` MethodChannel | Kotlin `MainActivity.kt:31-43`、`:50-75`、`NativeRoutes.kt:25-43`；Dart `lib/app/native_entry_source.dart:29-31` | 冷启动 Dart→Kotlin `takeInitialEntry`；热启动 Kotlin→Dart `open` | 通知/磁贴/小部件点击改开 `MainActivity`，只带 `EXTRA_ROUTE`（当前仅 `home`）与 `EXTRA_OPEN_WATER_RECOVERY`；路由映射、未知路由兜底首页、「出水失败」提示在 Dart（`lib/app/native_entry.dart`、`app_shell.dart`） | Kotlin 在 `configureFlutterEngine`/`onNewIntent` 主线程；引擎未就绪时参数留在 `pendingEntry`。错误：Dart 捕获 `MissingPluginException`/`PlatformException` 返回 null |
 | `WidgetRefresh`（无 Dart 方法） | `bridge/WidgetRefresh.kt:19-35` | Kotlin 内部调用 | `addDevice`（`DeviceApiImpl.kt:87`）、`removeDevice`（`:107`）、`selectControlCenterDevice`（`:120`）成功后向 `WaterWidgetProvider` 发标准 `APPWIDGET_UPDATE`；无小部件实例时直接返回 | 调用线程即调用方（IO）；`RuntimeException` 被吞，不影响设备写入。无 Dart 入口 |
 | `BridgePermissions`（通知权限） | `bridge/BridgePermissions.kt:18-47` | Kotlin 内部调用 | `POST_NOTIFICATIONS` 运行时权限：`startDevice` 的 STARTED/ALREADY_RUNNING（`DeviceApiImpl.kt:137`）、`startTasks` 的 STARTED/ALREADY_RUNNING（`TaskApiImpl.kt:41`）、`setAutoTaskEnabled(true)`（`SettingsApiImpl.kt:85`）；拒绝时 Toast 原文「未开启通知权限，功能仍会运行，但通知栏不会显示进度」 | 必须在主线程调用（`ActivityResultLauncher.launch`）；内部 `requestInFlight` 去重。无 Dart 方法 |
 | `BridgeRegistrar`（注册入口） | `bridge/BridgeRegistrar.kt:17-36`；`MainActivity.kt:25` | Kotlin 内部 | 在 `FlutterEngine` 就绪时注册 10 个 HostApi 与 4 个事件流，并 `TaskRunTimeline.start()`；构造 `BridgePermissions` 注入 Device/Task/Settings | 主线程（`configureFlutterEngine`）。无 Dart 方法 |
@@ -217,16 +217,16 @@
 
 ## 6. 取证命令
 
-以下命令均在 `C:\project\android\life-798` 下实际执行（PowerShell；`grep` 可执行文件不在 PATH，内容检索改用 DSH `grep` 工具与 `Select-String`）：
+以下命令均在 `<仓库根目录>` 下实际执行（PowerShell；`grep` 可执行文件不在 PATH，内容检索改用 DSH `grep` 工具与 `Select-String`）：
 
 ```powershell
 # 工作区状态与文件存在性
 git status --porcelain
 Get-ChildItem docs | Select-Object Name,Length
-Get-ChildItem flutter_app/android/app/src/main/kotlin/com/water/widget/bridge | Select-Object Name,Length
+Get-ChildItem flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/bridge | Select-Object Name,Length
 
 # 57 条 = 53 HostApi + 4 onListen（实测 57 行）
-Set-Location flutter_app/android/app/src/main/kotlin/com/water/widget/bridge
+Set-Location flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/bridge
 Select-String -Path *.kt -Pattern 'override suspend fun|override fun onListen' | Measure-Object -Line
 
 # 每个适配方法声明行（主表“文件:行”来源）
@@ -290,7 +290,7 @@ Get-ChildItem flutter_app\test -Recurse -Filter *.dart |
 | B-042 | `ScoreApi.loadScoreOverview()` + `ScoreAccountOverview`/`ScoreLogEntry` | **B-029** |
 | B-043 | `BillRecord.waterText` / `BillRecord.parts` | **B-037** |
 | B-044 | `AccountSummary.hasAppToken` | **B-005** |
-| B-045 | `com.water.widget/native_entry` MethodChannel | **第 4 节**（非 Pigeon） |
+| B-045 | `com.dayu.zhishui/native_entry` MethodChannel | **第 4 节**（非 Pigeon） |
 | B-046 | `WidgetRefresh.request(context)`（无 Dart 方法） | **第 4 节**（非 Pigeon） |
 | B-047 | `SettingsApi.openExactAlarmSettings()` / `openBatteryOptimizationSettings()` | **B-046** / **B-047** |
 | B-048 | 通知运行时权限（`BridgePermissions`，无 Dart 方法） | **第 4 节**；触发点 **B-017**、**B-032**、**B-044** |

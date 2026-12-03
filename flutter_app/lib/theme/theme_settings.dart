@@ -2,7 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:water_widget/theme/app_color_scheme.dart';
+import 'package:dayu_zhishui/theme/app_color_scheme.dart';
 
 enum AppThemeMode {
   system,

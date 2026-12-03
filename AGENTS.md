@@ -1,7 +1,7 @@
-# WaterWidget Flutter 混合改造：项目总规则（每次会话必读）
+# 大禹治水（Flutter 混合改造）：项目总规则（每次会话必读）
 
 ## 1. 背景
-life-798（包名 com.water.widget）是"慧生活798"的非官方 Android 客户端：Kotlin + Jetpack Compose + miuix，Gradle Kotlin DSL，源码通过 sourceSets 指向仓库根目录 src/main 与 src/test（以实际目录为准）。
+上游 life-798（原包名 com.water.widget，MIT）是"慧生活798"的非官方 Android 客户端：Kotlin + Jetpack Compose + miuix，Gradle Kotlin DSL，源码通过 sourceSets 指向仓库根目录 src/main 与 src/test（以实际目录为准）。
 现改造为"Flutter 界面 + 原生 Kotlin 核心"：
 - Dart 只负责应用内全部页面。
 - 网络、签名、账号、任务、存储、桌面小部件、快捷设置磁贴、前台服务、通知全部留在 Kotlin，逻辑不变。
@@ -10,13 +10,13 @@ life-798（包名 com.water.widget）是"慧生活798"的非官方 Android 客�
 ## 2. 目录与分支
 - 分支 feature/flutter-hybrid；起点 tag pre-flutter；每个会话结束打 tag sN-done（如 s1-done）。
 - 原有 Compose 工程（src/main、src/test、app/ 等）保持原位，仅作参考与回退，会话 9 之前禁止修改。
-- 新工程在 flutter_app/：Flutter 宿主；android/app 内含从原仓库"复制"的 CORE 文件，加上新增的 com.water.widget.bridge 适配包。
+- 新工程在 flutter_app/：Flutter 宿主；android/app 内含从原仓库"复制"的 CORE 文件，加上新增的 com.dayu.zhishui.bridge 适配包。
 - 文档在 docs/：core-vs-ui.md、bridge-inventory.md、feature-checklist.md、bridge-coverage.md、design-spec.md、UI_SPEC.md、PROGRESS.md。
 
 ## 3. 绝对禁止
 1. 修改 CORE 文件的逻辑。CORE 清单见 docs/core-vs-ui.md。只允许在 bridge 包内新增文件。若必须改 CORE（例如为暴露方法而改可见性），先停下问我。
 2. 让 token、cookie、签名盐值、API 地址、完整手机号出现在 Dart 代码、日志、提交、截图或文档里。通道 DTO 只能带脱敏手机号和不透明的 accountId。
-3. 修改 applicationId（com.water.widget）、签名配置、已有的存储文件名/SharedPreferences 键名，保证覆盖安装后旧数据仍在。
+3. 修改 applicationId（现为 com.dayu.zhishui）、签名配置、已有的存储文件名/SharedPreferences 键名，保证覆盖安装后旧数据仍在。改名/品牌迁移由会话提示词明确授权时除外（见阶段二 I）。
 4. 凭记忆或猜测调用核心类的方法。调用前必须打开源码确认签名、线程、异常。
 5. 未运行验证命令就声称"完成"。
 6. 悄悄引入新依赖、新权限、新导出组件。新增的必须写进 PROGRESS.md 并说明理由。
@@ -80,14 +80,14 @@ Dart 目录：
 ## 阶段二规则（与前文冲突时以本节为准）
 
 ### A. 项目参数表（我填写。任何 <待填> 未填时，涉及它的会话必须停下问我，禁止猜测）
-- 应用显示名：<待填>
-- 新 applicationId：<待填>（namespace 与 Kotlin 包名保持 com.water.widget 不变）
-- versionName：<待填，如 2.0.0>；versionCode 起始值：<待填>
-- GitHub 仓库：<待填 owner/repo>
-- Gitee 仓库：<待填 owner/repo>
+- 应用显示名：大禹治水
+- 新 applicationId：com.dayu.zhishui（namespace、Kotlin/Java 包名、Dart 包名 dayu_zhishui 已同步，R1）
+- versionName：1.0.0；versionCode 起始值：1（R1，pubspec 1.0.0+1）
+- GitHub 仓库：dayu-zhishui/dayu-zhishui（占位；F9 建好真实仓库后校正，更新检查已暂时关闭）
+- Gitee 仓库：<待填>
 - 权利方联系邮箱：<待填>
-- 许可证选项（会话 3 选择的 A 或 B）：<待填>
-- 上游：nocookies111/life-798（MIT）
+- 许可证选项：GPL-3.0（会话 3 起；上游 life-798 为 MIT，NOTICE 保留上游 MIT 文本）
+- 上游：nocookies111/life-798（MIT），基线 commit 86566185aac1138e80c49ff0267d42a18f3452ec
 
 ### B. 对 CORE 的修改
 默认仍禁止修改 CORE。只有会话提示词点名的文件、且改动属于该会话目的时才可改。每次修改必须：
@@ -123,3 +123,9 @@ Dart 目录：
 - 新分支 feature/v2-polish（从 feature/flutter-hybrid 切出）；每个会话结束打 tag f0-done、f1-done……
 - 每个会话结束必须通过：flutter analyze、flutter test、Kotlin 单测、flutter build apk --debug、check_core_unchanged.sh、密钥检查（git check-ignore -v secrets.properties 有输出，git log --all -- secrets.properties 为空）。
 - 收尾报告沿用第 9 节格式。
+
+### I. R1 改名授权（已执行：tag before-rename / r1-done）
+- 可改 applicationId、namespace、Kotlin/Java 包名、Dart 包名；在 CORE 与 ANDROID-COMPONENT 文件中只做包名/品牌串的机械替换（package、import、全限定类名、Intent action、User-Agent），不改类名、方法名、变量名与逻辑。
+- 排除目录：third_party/、m3_reference/、.git/；legacy/ 是上游基线，保留旧包名，并被 check_rename.sh 排除在扫描外。
+- 检查：`bash flutter_app/tool/check_rename.sh`（禁用串见脚本头；豁免逐项写在 docs/rename-allowed.txt）；`bash flutter_app/tool/check_core_unchanged.sh` 比较前把新包名归一化回旧包名。
+- 本轮 CORE 改动只有包名/品牌串，登记见 docs/core-change-allowlist.md 的「R1」条目；更新检查在 F9 前于 Dart 层关闭（lib/app/feature_flags.dart）。

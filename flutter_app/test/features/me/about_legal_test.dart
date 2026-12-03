@@ -4,15 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:water_widget/app/app_exit.dart';
-import 'package:water_widget/app/channel_app_exit.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/update_repository.dart';
-import 'package:water_widget/features/legal/consent_store.dart';
-import 'package:water_widget/features/me/about_page.dart';
-import 'package:water_widget/l10n/strings_legal.dart';
-import 'package:water_widget/theme/theme.dart';
+import 'package:dayu_zhishui/app/app_exit.dart';
+import 'package:dayu_zhishui/app/channel_app_exit.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/update_repository.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/features/me/about_page.dart';
+import 'package:dayu_zhishui/l10n/strings_legal.dart';
+import 'package:dayu_zhishui/theme/theme.dart';
 
 class _RecordingExit implements AppExit {
   int calls = 0;

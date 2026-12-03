@@ -2,21 +2,21 @@
 //
 // 只统计真正会联网的通道（与原 Kotlin 侧实现在同一组方法上打点），
 // 不统计纯本地读取（如 appVersion）或事件订阅。
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/repositories/account_repository.dart';
-import 'package:water_widget/data/repositories/device_repository.dart';
-import 'package:water_widget/data/repositories/device_state_repository.dart';
-import 'package:water_widget/data/repositories/login_repository.dart';
-import 'package:water_widget/data/repositories/login_status_repository.dart';
-import 'package:water_widget/data/repositories/scan_repository.dart';
-import 'package:water_widget/data/repositories/score_repository.dart';
-import 'package:water_widget/data/repositories/settings_repository.dart';
-import 'package:water_widget/data/repositories/stats_repository.dart';
-import 'package:water_widget/data/repositories/task_repository.dart';
-import 'package:water_widget/data/repositories/task_run_repository.dart';
-import 'package:water_widget/data/repositories/update_repository.dart';
-import 'package:water_widget/data/repositories/wallet_repository.dart';
-import 'package:water_widget/data/result.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/repositories/account_repository.dart';
+import 'package:dayu_zhishui/data/repositories/device_repository.dart';
+import 'package:dayu_zhishui/data/repositories/device_state_repository.dart';
+import 'package:dayu_zhishui/data/repositories/login_repository.dart';
+import 'package:dayu_zhishui/data/repositories/login_status_repository.dart';
+import 'package:dayu_zhishui/data/repositories/scan_repository.dart';
+import 'package:dayu_zhishui/data/repositories/score_repository.dart';
+import 'package:dayu_zhishui/data/repositories/settings_repository.dart';
+import 'package:dayu_zhishui/data/repositories/stats_repository.dart';
+import 'package:dayu_zhishui/data/repositories/task_repository.dart';
+import 'package:dayu_zhishui/data/repositories/task_run_repository.dart';
+import 'package:dayu_zhishui/data/repositories/update_repository.dart';
+import 'package:dayu_zhishui/data/repositories/wallet_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
 
 /// 一次被记录的网络调用。
 class NetworkCall {

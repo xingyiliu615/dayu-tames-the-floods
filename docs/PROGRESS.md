@@ -85,7 +85,7 @@
 - D42：不引入 mobile_scanner / permission_handler：扫码继续复用 Quickie（B-014），相机权限被拒（含永久拒绝）由 `ScanResult.permissionDenied` 标记，页面给「去系统设置 / 重新尝试 / 改为手动输入」三选项；`openAppSettings` 用原生 Intent，不新增权限。
 - D43：充值金额仍只来自服务端产品（原 WalletActivity 没有自由金额输入），Dart 不做金额换算；兑换档位、最大份数、合计积分与金额由 Kotlin `ScoreExchangeParser` / `money()` 计算，Dart 只展示与提交最终积分。
 - D44：原代码没有「未安装支付宝」专属文案；支付宝 SDK 在未安装时会回退 H5 收银台。会话 7 不阻断该回退，失败时展示原生失败文案并补充「若未安装支付宝…已付款可查询订单」的操作提示；支付成功但核对失败时 bridge 返回 PROCESSING + 订单号，页面保留待核对按钮。
-- D45：通知/磁贴/小部件的点击改为「带路由参数打开 MainActivity」，删除会话 1 的 `ConfigActivity` 占位类。用户确认走「直接改 3 个 CORE 文件的 Intent 目标」（选项 B），因此 `check_core_unchanged.sh` 对这 3 个文件改为**归一化后逐字节一致**：只抹掉 `MainActivity`/`ConfigActivity` 类名、`NativeRoutes.EXTRA_OPEN_WATER_RECOVERY` 归属、`.putExtra(NativeRoutes.EXTRA_ROUTE, NativeRoutes.ROUTE_HOME)` 与通知颜色行，其余任何逻辑改动仍会失败；脚本另加「CORE 中不得再有 `ConfigActivity.class/EXTRA_`」检查。冷启动由 Flutter `takeInitialEntry` 取走、热启动由 `onNewIntent` 经 `MethodChannel("com.water.widget/native_entry")` 推送；页面映射、未知路由兜底首页、回根页与恢复提示都在 Dart，提示文案逐字沿用 `ConfigActivity.kt:136`。（2026-12-03）
+- D45：通知/磁贴/小部件的点击改为「带路由参数打开 MainActivity」，删除会话 1 的 `ConfigActivity` 占位类。用户确认走「直接改 3 个 CORE 文件的 Intent 目标」（选项 B），因此 `check_core_unchanged.sh` 对这 3 个文件改为**归一化后逐字节一致**：只抹掉 `MainActivity`/`ConfigActivity` 类名、`NativeRoutes.EXTRA_OPEN_WATER_RECOVERY` 归属、`.putExtra(NativeRoutes.EXTRA_ROUTE, NativeRoutes.ROUTE_HOME)` 与通知颜色行，其余任何逻辑改动仍会失败；脚本另加「CORE 中不得再有 `ConfigActivity.class/EXTRA_`」检查。冷启动由 Flutter `takeInitialEntry` 取走、热启动由 `onNewIntent` 经 `MethodChannel("com.dayu.zhishui/native_entry")` 推送；页面映射、未知路由兜底首页、回根页与恢复提示都在 Dart，提示文案逐字沿用 `ConfigActivity.kt:136`。（2026-12-03）
 - D46：原生周边只在「样式 + 点击目标」层改动，文案与数据来源不变：小部件文本仍由 `WaterWidgetProvider.buildViews` 设置；通知渠道 ID/名称/重要性、`TaskNotificationTextFormatter` 输出、磁贴标签与状态机均未改。样式落点见 `docs/design-spec.md` §4。（2026-12-03）
 - D47：小部件配色用三层资源：`values`/`values-night` 静态种子色兜底，`values-v31`/`values-night-v31` 用系统 Material You 色调（`system_neutral1_*`/`system_accent1_*`）。minSdk 33 使 v31 始终生效，静态层仅作预览/回退。卡片圆角 24dp、按钮胶囊、标题 15sp medium、状态 12sp，内容垂直居中。（2026-12-03）
 - D48：通知统一 `smallIcon=ic_water_drop` + `setColor(@color/notification_accent)`；任务通知的颜色行加在 `TaskForegroundService.buildNotification`（第 4 个 CORE 文件，仅样式一行，已纳入 check 脚本白名单）。渠道文案与强度不变：改渠道名会改变用户已有渠道设置，且属「文案逻辑」。（2026-12-03）
@@ -386,7 +386,7 @@
 - 会话 6 未新增依赖/权限/导出组件。bridge 仅扩展通道契约（非依赖）：`TaskApi.taskOverview()`（B-036）与 `TaskRunSnapshot.records` / `TaskRunRecord`（B-037），并新增 `TaskRunTimeline` 适配类（只观察核心状态，不改任务执行）。
 - 会话 7 未新增依赖/权限/导出组件。bridge 仅扩展通道契约（非依赖）：`DeviceApi.inspectDevice`、`ScanApi.openAppSettings` + `ScanResult.permissionDenied`、`WalletApi.loadExchangeOptions/exchangeQuote`、`RechargeCheckResult` + `AlipayResultData.orderId`、`ScoreApi.loadScoreOverview`、账单水量/明细字段、`AccountSummary.hasAppToken`（B-038~B-044）。
 - 会话 7 新增 Flutter 本地键：`flutter.wallet.pending_recharge.<accountId>`（待核对充值订单，仅新键；旧 Kotlin 键与存储文件均未改）。
-- 会话 8 未新增依赖/权限/导出组件。删除未在 manifest 声明过的 `ConfigActivity` 占位类（无导出变化）；新增 bridge 文件 `WidgetRefresh`（包内工具，非通道方法，B-046）；新增 Flutter 文件 `lib/app/native_entry.dart`、`lib/app/native_entry_source.dart`（MethodChannel `com.water.widget/native_entry`，B-045）。
+- 会话 8 未新增依赖/权限/导出组件。删除未在 manifest 声明过的 `ConfigActivity` 占位类（无导出变化）；新增 bridge 文件 `WidgetRefresh`（包内工具，非通道方法，B-046）；新增 Flutter 文件 `lib/app/native_entry.dart`、`lib/app/native_entry_source.dart`（MethodChannel `com.dayu.zhishui/native_entry`，B-045）。
 - 会话 8 新增资源（均为样式，非组件）：`mipmap-anydpi-v33/ic_launcher.xml`（adaptive + monochrome）、`drawable/ic_launcher_foreground.xml`、`ic_launcher_monochrome.xml`、`widget_button_bg.xml`、`values-v31/colors.xml`、`values-night-v31/colors.xml`、`values-v31/styles.xml`、`values-night-v31/styles.xml`；删除 `drawable/ic_launcher.xml` 与 `drawable/btn_start_gradient.xml`（被替换）。
 - 权限：与原工程一致（9 项 + camera uses-feature），未新增权限。会话 9 只是补回 Android 13+ `POST_NOTIFICATIONS` 的**运行时申请**（权限早已声明，不是新权限）。
 - 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。会话 8 删除未声明的 `ConfigActivity` 占位，未新增任何组件。
@@ -420,9 +420,9 @@
 - 下一会话需知：会话 2 实现 Pigeon 通道层（bridge 包），重点处理 core-vs-ui.md §4 的交叉依赖（ConfigActivity 占位、ui 包纯逻辑 CORE 依赖）；BOUNDARY 文件（AppUpdateViewModel、DashboardViewModel、LoginUiState、ScoreUiState、TaskUiState、WaterBillUiState）届时接入。
 
 ### 会话2（Pigeon 通道层）
-- 做了什么：加入 pigeon 30.0.4（pub.dev 当前稳定版，确认 Kotlin/`@async` suspend/`@EventChannelApi` 事件流支持）；在 `flutter_app/pigeons/bridge_api.dart` 按领域定义 9 个 `@HostApi`（Login/Account/Device/Scan/Wallet/Task/Stats/Settings/Update）+ 1 个 `@EventChannelApi`（4 事件流），DTO 只带脱敏手机号/不透明 accountId/金额字符串/状态枚举；`flutter_app/tool/gen_pigeon.sh` 一键生成 Dart 与 Kotlin（幂等无 diff 漂移）。Kotlin 适配层 `com.water.widget.bridge` 覆盖 bridge-inventory.md 全部 B-001~B-032（注释 `// moved from ...:行号`）；BOUNDARY 纯逻辑文件逐字复制到 bridge（LoginUiState/ScoreUiState/TaskUiState/WaterBillUiState）；AppUpdateViewModel 逻辑搬进 UpdateApiImpl；错误统一映射为稳定 code（NETWORK/AUTH_EXPIRED/RISK_CONSENT_REQUIRED/RATE_LIMITED/INVALID_INPUT/UNKNOWN）的 PlatformException。新增支付宝 SDK 与 Quickie 依赖（D7）；MainActivity 改继承 FlutterFragmentActivity（D8）；事件流：设备状态/任务进度/登录状态/更新结果。Dart 侧 `lib/data/` 建 9 个 repository（接口 + Pigeon 实现 + Fake 实现）、`Result`/`AppError`、Riverpod 切换（`--dart-define=USE_FAKE_DATA=true`）、debug 专属 Bridge Playground 页（只读按钮 + 副作用二次确认 + 事件流订阅，标注「会话 9 移除」）。测试：Kotlin 单测（BridgeSupport/EnumMaps/LoginUiStateFactory）+ Dart Fake 契约测试（55 个）。
+- 做了什么：加入 pigeon 30.0.4（pub.dev 当前稳定版，确认 Kotlin/`@async` suspend/`@EventChannelApi` 事件流支持）；在 `flutter_app/pigeons/bridge_api.dart` 按领域定义 9 个 `@HostApi`（Login/Account/Device/Scan/Wallet/Task/Stats/Settings/Update）+ 1 个 `@EventChannelApi`（4 事件流），DTO 只带脱敏手机号/不透明 accountId/金额字符串/状态枚举；`flutter_app/tool/gen_pigeon.sh` 一键生成 Dart 与 Kotlin（幂等无 diff 漂移）。Kotlin 适配层 `com.dayu.zhishui.bridge` 覆盖 bridge-inventory.md 全部 B-001~B-032（注释 `// moved from ...:行号`）；BOUNDARY 纯逻辑文件逐字复制到 bridge（LoginUiState/ScoreUiState/TaskUiState/WaterBillUiState）；AppUpdateViewModel 逻辑搬进 UpdateApiImpl；错误统一映射为稳定 code（NETWORK/AUTH_EXPIRED/RISK_CONSENT_REQUIRED/RATE_LIMITED/INVALID_INPUT/UNKNOWN）的 PlatformException。新增支付宝 SDK 与 Quickie 依赖（D7）；MainActivity 改继承 FlutterFragmentActivity（D8）；事件流：设备状态/任务进度/登录状态/更新结果。Dart 侧 `lib/data/` 建 9 个 repository（接口 + Pigeon 实现 + Fake 实现）、`Result`/`AppError`、Riverpod 切换（`--dart-define=USE_FAKE_DATA=true`）、debug 专属 Bridge Playground 页（只读按钮 + 副作用二次确认 + 事件流订阅，标注「会话 9 移除」）。测试：Kotlin 单测（BridgeSupport/EnumMaps/LoginUiStateFactory）+ Dart Fake 契约测试（55 个）。
 - 验证：`gen_pigeon.sh` 幂等（两次运行 hash 一致）；`check_core_unchanged.sh` 通过（34 个 CORE 文件逐字节一致）；`flutter analyze` 0 issue；`flutter test` 55 通过；`./gradlew testDebugUnitTest` BUILD SUCCESSFUL；`flutter build apk --debug --target-platform android-arm64` 成功。
-- 改了哪些文件：新增 `flutter_app/pigeons/bridge_api.dart`、`flutter_app/tool/gen_pigeon.sh`、`flutter_app/lib/data/**`、`flutter_app/lib/features/debug/bridge_playground.dart`、`flutter_app/lib/data/generated/bridge_api.g.dart`、`flutter_app/android/app/src/main/kotlin/com/water/widget/bridge/**`（含 pigeon 生成代码）、`flutter_app/android/app/src/test/kotlin/com/water/widget/bridge/**`、`flutter_app/test/data/**`、`docs/bridge-coverage.md`；修改 `flutter_app/pubspec.yaml`、`flutter_app/analysis_options.yaml`、`flutter_app/lib/main.dart`、`flutter_app/android/app/build.gradle.kts`、`flutter_app/android/build.gradle.kts`、`flutter_app/android/app/src/main/AndroidManifest.xml`、`flutter_app/android/app/src/main/kotlin/com/water/widget/MainActivity.kt`；更新 `docs/PROGRESS.md`。
+- 改了哪些文件：新增 `flutter_app/pigeons/bridge_api.dart`、`flutter_app/tool/gen_pigeon.sh`、`flutter_app/lib/data/**`、`flutter_app/lib/features/debug/bridge_playground.dart`、`flutter_app/lib/data/generated/bridge_api.g.dart`、`flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/bridge/**`（含 pigeon 生成代码）、`flutter_app/android/app/src/test/kotlin/com/water/widget/bridge/**`、`flutter_app/test/data/**`、`docs/bridge-coverage.md`；修改 `flutter_app/pubspec.yaml`、`flutter_app/analysis_options.yaml`、`flutter_app/lib/main.dart`、`flutter_app/android/app/build.gradle.kts`、`flutter_app/android/build.gradle.kts`、`flutter_app/android/app/src/main/AndroidManifest.xml`、`flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/MainActivity.kt`；更新 `docs/PROGRESS.md`。
 - 下一会话需知：会话 3 做设计系统与主题（Material You、动态取色、连续圆角、FlClash 风格底部弹窗）；会话 4-7 逐屏用 `lib/data` 的 repository + Playground 已验证的接口做正式页面（登录/账号/设备/任务/钱包/统计/设置/更新/扫码）；B-004 Token 导入写回入口、消费记录按账号翻页的 UI、支付宝/扫码页面状态机在对应会话细化。
 
 ### 会话3（设计系统与主题）
@@ -459,7 +459,7 @@
 - 下一会话需知：会话 8 做原生周边（桌面小部件/磁贴/通知/图标/启动页），不要再改这三页的数据规则。新增 bridge：`DeviceApi.inspectDevice`、`ScanApi.openAppSettings`、`WalletApi.loadExchangeOptions/exchangeQuote`、`ScoreApi.loadScoreOverview`；`AlipayResultData.orderId` 与 `RechargeCheckResult` 已在 Dart repository 中封装。消费记录金额/水量由 `StatsApi.loadBillPayment` 返回，不要在 Dart 重新估算；积分/兑换规则继续只在 Kotlin。
 
 ### 会话8（原生周边：跳转 / 小部件 / 磁贴 / 通知 / 图标 / 启动页）
-- 做了什么：① 跳转：通知（接水进行中/完成、任务进度）/ 磁贴未配置 / 小部件未配置的 Intent 目标由已删除的 Compose `ConfigActivity` 改为 `MainActivity` + `NativeRoutes`（`EXTRA_ROUTE=home`、恢复标记沿用原 key），删除会话 1 的占位类；`MainActivity` 新增 `com.water.widget/native_entry` 通道，冷启动 `takeInitialEntry`、热启动 `onNewIntent` 推送，Extras 消费后移除；Dart 侧 `NativeEntry` 解析路由、未知/缺失兜底首页，`AppShell` 收到入口先回根页再切页，恢复标记显示逐字沿用 `ConfigActivity.kt:136` 的提示；② 小部件：`widget_water.xml` 重做（24dp 卡片、胶囊主按钮 52dp、15sp/12sp `sans-serif-medium`、垂直居中），配色改资源（浅/深静态 + `values(-night)-v31` 动态取色），文案与 `WaterWidgetProvider.buildViews` 数据来源不变；③ 磁贴：图标/状态样式随主题（系统着色），标签、`STATE_INACTIVE/ACTIVE`、点击逻辑不变；④ 通知：统一 smallIcon + `setColor(notification_accent)`，渠道与文案不变；⑤ 图标：Adaptive Icon + `monochrome`（anydpi-v33），manifest `icon/roundIcon` 指向 `@mipmap/ic_launcher`；启动页改 Android 12+ SplashScreen API（浅/深各一套），`launch_background` 用主题底色；⑥ bridge 新增 `WidgetRefresh`，恢复设备新增/删除/设为默认后的小部件刷新。
+- 做了什么：① 跳转：通知（接水进行中/完成、任务进度）/ 磁贴未配置 / 小部件未配置的 Intent 目标由已删除的 Compose `ConfigActivity` 改为 `MainActivity` + `NativeRoutes`（`EXTRA_ROUTE=home`、恢复标记沿用原 key），删除会话 1 的占位类；`MainActivity` 新增 `com.dayu.zhishui/native_entry` 通道，冷启动 `takeInitialEntry`、热启动 `onNewIntent` 推送，Extras 消费后移除；Dart 侧 `NativeEntry` 解析路由、未知/缺失兜底首页，`AppShell` 收到入口先回根页再切页，恢复标记显示逐字沿用 `ConfigActivity.kt:136` 的提示；② 小部件：`widget_water.xml` 重做（24dp 卡片、胶囊主按钮 52dp、15sp/12sp `sans-serif-medium`、垂直居中），配色改资源（浅/深静态 + `values(-night)-v31` 动态取色），文案与 `WaterWidgetProvider.buildViews` 数据来源不变；③ 磁贴：图标/状态样式随主题（系统着色），标签、`STATE_INACTIVE/ACTIVE`、点击逻辑不变；④ 通知：统一 smallIcon + `setColor(notification_accent)`，渠道与文案不变；⑤ 图标：Adaptive Icon + `monochrome`（anydpi-v33），manifest `icon/roundIcon` 指向 `@mipmap/ic_launcher`；启动页改 Android 12+ SplashScreen API（浅/深各一套），`launch_background` 用主题底色；⑥ bridge 新增 `WidgetRefresh`，恢复设备新增/删除/设为默认后的小部件刷新。
 - 验证：`flutter analyze` 0 issue；`flutter test` **258 通过**（新增 native_entry 解析 5 项、通道 3 项、外壳深链 3 项）；`flutter_app/android ./gradlew testDebugUnitTest` BUILD SUCCESSFUL；`flutter build apk --debug --target-platform android-arm64` 成功；`check_core_unchanged.sh` 通过（34 个 CORE 文件一致，其中 4 个仅允许 Intent/颜色差异，且无 `ConfigActivity` 残留）；`gen_pigeon.sh` 未涉及（无 Pigeon 变更）；manifest/资源/APK dex 逐项核对无 `ConfigActivity`。模拟器（x86_64 fat debug）：冷启动 `am start -e EXTRA_ROUTE tasks` 落到任务页、热启动 `--ez EXTRA_OPEN_WATER_RECOVERY true` 回首页并显示恢复提示、磁贴 `cmd statusbar click-tile` 打开 App、小部件添加/渲染（浅色+深色）/点击打开 App、SplashScreen 与自适应图标截图核对。
 - 改了哪些文件：新增 `flutter_app/android/.../kotlin/com/water/widget/{NativeRoutes.kt,bridge/WidgetRefresh.kt}`、`flutter_app/lib/app/{native_entry,native_entry_source}.dart`、`test/app/{native_entry_test,native_entry_source_test}.dart`、`test/support/fake_native_entry_source.dart`、`res/mipmap-anydpi-v33/ic_launcher.xml`、`res/drawable/{ic_launcher_foreground,ic_launcher_monochrome,widget_button_bg}.xml`、`res/values-v31/{colors,styles}.xml`、`res/values-night-v31/{colors,styles}.xml`；修改 `MainActivity.kt`、`AppNotifications.java`、`WaterTileService.java`、`WaterWidgetProvider.java`、`TaskForegroundService.kt`（样式行）、`bridge/DeviceApiImpl.kt`、`res/layout/widget_water.xml`、`res/drawable/{widget_card_bg,launch_background}.xml`、`res/drawable-v21/launch_background.xml`、`res/values(-night)/colors.xml`、`AndroidManifest.xml`、`flutter_app/lib/app/app_shell.dart`、`lib/l10n/strings.dart`、`test/app/app_shell_test.dart`、`flutter_app/tool/check_core_unchanged.sh`；删除 `ConfigActivity.kt`、`res/drawable/{ic_launcher,btn_start_gradient}.xml`；更新 `docs/PROGRESS.md`、`docs/bridge-coverage.md`、`docs/design-spec.md`。
 - 下一会话需知：会话 9 做清理/回归/发布构建。删除 debug 专属入口（`lib/features/debug/**`、Bridge Playground、`--dart-define=USE_FAKE_DATA` 分支）前先确认清单；`check_core_unchanged.sh` 的 `ALLOWED` 白名单是会话 8 的刻意例外，发布前请复核 4 个文件的 diff；release 构建需验证 R8 不裁剪 `NativeRoutes`/`MainActivity` 的反射使用（`PendingIntent` 直接引用类，通常安全）与图标/启动页资源；真机仍需复验通知点击与小部件/磁贴启动真实设备。
@@ -739,7 +739,7 @@
 ### 做了什么
 
 1. 重建 `docs/core-vs-ui.md`：对 `legacy/src/main` 的 **59** 个 java/kotlin 文件逐行分类（CORE / ANDROID-COMPONENT / MOVED / UI-REPLACED / UNACCOUNTED），每行带 `sha256` 与 bridge 行号/Dart 页面证据，末尾附可复现命令与结果摘要。
-2. 重建 `docs/bridge-inventory.md`：以 `pigeons/bridge_api.dart` + `com.water.widget.bridge` + `lib/data` 为准，反推 **57** 条通道（B-001~B-057），逐条写「Dart 调用方 → 通道方法 → Kotlin 适配类.方法(文件:行) → 核心类.方法 / 线程模型 / 错误码」，并附旧编号对照与存疑清单。
+2. 重建 `docs/bridge-inventory.md`：以 `pigeons/bridge_api.dart` + `com.dayu.zhishui.bridge` + `lib/data` 为准，反推 **57** 条通道（B-001~B-057），逐条写「Dart 调用方 → 通道方法 → Kotlin 适配类.方法(文件:行) → 核心类.方法 / 线程模型 / 错误码」，并附旧编号对照与存疑清单。
 3. 新增 `docs/parity-report.md`：README 11 条功能 + 6 个 Activity + 9 个 Composable 的逐条对等审计（172 条），把缺口按 P0/P1/P2 定级，只给建议不修复。
 4. 新增 `docs/core-change-allowlist.md`（**只有表头**，当前空表）。
 5. 本会话未运行任何会修改产物的迁移动作；验证命令结果见下。
@@ -1085,3 +1085,84 @@
 - 性能取证方法在 §4；模拟器 raster 不可当真机结论，真机复测后把数据补进本节。
 - 若后续接入确定进度（任务/接水有总量），给 `WavyProgressIndicator(value: 0..1, semanticsValue: 'n%')`；不要自己画。
 
+
+## R1：改名为「大禹治水」，独立于上游
+
+> 分支 `feature/v2-polish`；起点 tag `before-rename`（e171fef），终点 `r1-done`。
+> 远端：`origin` 原本指向上游，按用户确认重命名为 `upstream`；**全程未 push**。
+> 参数：显示名 大禹治水｜applicationId `com.dayu.zhishui`｜Dart 包 `dayu_zhishui`｜版本 1.0.0+1｜仓库显示名 大禹治水｜上游 nocookies111/life-798（MIT，基线 commit `86566185aac1138e80c49ff0267d42a18f3452ec`）。
+
+### 1. 做了什么
+
+- **Android**：`namespace`/`applicationId` → `com.dayu.zhishui`；`src/main/java`、`src/main/kotlin`、`src/test/kotlin` 三处 `git mv` 到 `com/dayu/zhishui`；package/import/全限定类名/Intent action/PendingIntent action/MethodChannel 名/NativeRoutes extra 全部机械替换（只换字符串，不改类名、方法名、变量名与逻辑）；Manifest 仍用相对类名（`.MainActivity` 等，靠 namespace 解析），本工程无 FileProvider（无 authorities 可改）；Gradle `rootProject.name = dayu_zhishui`、`base.archivesName = dayu-zhishui`（Gradle 产物 `dayu-zhishui-debug.apk`）；Pigeon 用 `tool/gen_pigeon.sh` 重新生成（Kotlin 输出路径/包名 `com.dayu.zhishui.bridge.pigeon`，通道前缀 `dev.flutter.pigeon.dayu_zhishui`）。
+- **Dart**：`pubspec.yaml` 的 name/description/version 改为 `dayu_zhishui` / 大禹治水说明 / `1.0.0+1`；149 个文件的 `package:water_widget` → `package:dayu_zhishui`。
+- **跟随改的硬编码旧包名/品牌串**：`User-Agent: WaterWidget/x` → `DayuZhishui/x`（IlifeApi、AppUpdates 及两个 Kotlin 测试）；`AppUpdates.kt` 更新源改占位仓库 `dayu-zhishui/dayu-zhishui`（用户确认，F9 校正）；CI 产物名 `WaterWidget-*` → `DayuZhishui-*`；CI 临时 keystore 名 `dayu-zhishui-release.jks`；`com.water.widget/native_entry` 通道名 → `com.dayu.zhishui/native_entry`。
+- **刻意不动的键名/常量**（不含旧包名或品牌，或属功能/协议约定）：SharedPreferences 名 `accounts_cfg`、`usage_history_v1`、`water_usage_settings`、`auto_tasks`、`task_risk_consent`、`app_updates`、`appearance_settings`；通知渠道 ID `water_session`/`water_result`/`task_progress` 与渠道名「接水提醒/接水完成/积分任务进度」；磁贴标签「启动设备」；任务/接水动作里不含包名的常量；厂商协议串 `Android_ilife798_3.1.9`（服务端约定的 User-Agent，不是上游标识，按「独立单词」规则不匹配禁用串 life798）。
+- **用户可见文案**（位置｜原文｜新文）：
+  | 位置 | 原文 | 新文 |
+  |---|---|---|
+  | `res/values/strings.xml:app_name`（桌面/任务管理器标签） | 出水小部件 | 大禹治水 |
+  | `lib/l10n/strings.dart:AppStrings.appName`（MaterialApp.title、关于页标题） | 出水小部件 | 大禹治水 |
+  | 关于页「开源地址」行 | 开源地址 / github.com/nocookies111/life-798 | 上游项目 / github.com/nocookies111/life-798（改为上游致谢入口） |
+  | 关于页版本行 | 当前版本 v5.5.0 | 1.0.0 · 基于 life-798（MIT）修改（`MeStrings.aboutVersionLine`） |
+  | `assets/legal/disclaimer.md`、`privacy.md`（3 处） | 本应用「出水小部件」 | 本应用「大禹治水」 |
+  | `flutter_app/README.md` 标题 | water_widget（Flutter 宿主） | dayu_zhishui（Flutter 宿主） |
+  功能性标题（「饮水控制中心」「启动设备」「接水提醒」等）不改；本工程没有导出/备份文件名逻辑，导出文件名不适用。
+- **更新检查（F9 前暂停）**：新增 `lib/app/feature_flags.dart`（`kAppUpdateCheckEnabled = false`，带 F9 TODO）；`AppShell._autoCheckUpdate` 直接返回（启动/回前台不检查）；我的页设置分组隐藏「应用更新」入口；`UpdateController`/`UpdateApi`/`update_page.dart` 保留，F9 恢复时只改开关与入口。`me_page_test` 改为断言入口不存在，`legal_gate_test` 注释同步。
+- **文档**：README 开头新增「与上游项目的关系」（上游链接、所基于 commit、无隶属关系、问题在本仓库反馈、主要改动、致谢）；新建 `CHANGELOG.md`（1.0.0＝基于上游 `8656618` 的独立版本）；`NOTICE` 增加「大禹治水」来源说明与上游 MIT 全文（LICENSE 全文未改）；AGENTS 阶段二 A 参数表填值、新增阶段二 I「R1 改名授权」；`flutter_app/README.md` 同步。
+
+### 2. CORE 改动（已登记 `docs/core-change-allowlist.md`）
+
+- 34 个 CORE 文件：仅包名机械替换（package/import/全限定类名/Intent action 字面量）。
+- `IlifeApi.java`：User-Agent 品牌串一行。
+- `AppUpdates.kt`：`PROJECT_URL`/`LATEST_RELEASE_API`（占位仓库）、APK 资产名前缀、User-Agent。
+- `tool/check_core_unchanged.sh` 比较前做归一化：`com.dayu.zhishui` → `com.water.widget`（包名），外加 `DayuZhishui/`、`DayuZhishui-`、占位仓库 → 上游原文三条品牌串映射；其余任何改动仍会失败。
+
+### 3. 检查脚本
+
+- 新增 `flutter_app/tool/check_rename.sh`：禁用 `com.water.widget`、`com/water/widget`、`water_widget`、`life-798`、`life798`（独立单词）、`nocookies111`、`WaterWidget`（独立单词，`WaterWidgetProvider` 等类名不算）；扫描 git 跟踪 + 未忽略的新文件，排除 `legacy/`（上游基线，保留旧包名做逐字节对照）、`third_party/`、`m3_reference/`；`docs/rename-allowed.txt` 逐项写理由，当前 15 个文件豁免（LICENSE、NOTICE、README、CHANGELOG、AGENTS、历史迁移 docs、关于页 l10n、法律文本致谢、两个检查脚本自身）。
+- `tool/check_core_unchanged.sh` 已按上节归一化，仍保留会话 8 的 4 文件 Intent/颜色归一化。
+
+### 4. 验证（本机实测，2026-12-03）
+
+| 命令/检查 | 结果 |
+|---|---|
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留；白名单豁免 15 个文件） |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE 文件归一化后一致） |
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter test` | **318 通过**（All tests passed!） |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（29 个测试类、**188** 个用例，0 失败） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（`flutter-apk/app-debug.apk`；Gradle 产物 `outputs/apk/debug/dayu-zhishui-debug.apk`） |
+| `aapt2 dump badging` | `package=com.dayu.zhishui`、`versionCode=1`、`versionName=1.0.0`、`application-label=大禹治水` |
+| 合并 manifest 组件数（改名前→改名后） | activity 9→9、service 7→7、receiver 4→4、provider 2→2；exported 属性逐项一致（MainActivity、PayResultActivity、AlipayResultActivity、WaterTileService、ProfileInstallReceiver 为 true，其余 false） |
+| APK 字符串扫描 | `classes*.dex`、`resources.arsc`、二进制 Manifest 中 `com.water.widget` / `com/water/widget` **零命中** |
+| `git check-ignore -v secrets.properties` / `git log --all -- secrets.properties` | 有输出 / 为空 |
+
+### 5. 决策与理由
+
+- **legacy/ 保留旧包名并排除在 check_rename 外**：它是上游 Compose 基线，`check_core_unchanged.sh` 依赖它与 Flutter 副本逐字节对照；机械改名会让「与上游一致」的证据失效。用户已确认此方案。
+- **AppUpdates 指向占位仓库**：用户确认先占位、F9 校正；更新入口已在 Dart 隐藏，不会触达该地址。
+- **`Android_ilife798_3.1.9` 保留**：这是发给服务端的厂商协议 User-Agent，不是上游项目标识；禁用串 life798 按独立单词匹配，不会命中它。
+- **关于页上游文案分两行**：卡片标题显示「大禹治水」，副标题「1.0.0 · 基于 life-798（MIT）修改」，合起来即要求的展示内容，避免同一卡片重复应用名。
+
+### 6. 已知风险与 TODO
+
+- **F9**：把 `AppUpdates.kt` 的占位仓库换成真实 owner/repo；恢复 `kAppUpdateCheckEnabled = true`、我的页入口与自动检查测试；确认真实 Release 资产名与 `DayuZhishui-<tag>-release.apk` 一致。
+- **签名**：`.github/workflows/android.yml` 的 `EXPECTED_RELEASE_CERT_SHA256` 仍是旧证书 SHA-256；新 applicationId 不要求换签名，但若换 keystore 必须同步该常量。
+- **旧包名残留**：只在 `legacy/`（刻意）与白名单文档/法律致谢中出现；`check_rename.sh` 会持续守住其他位置。
+- **升级路径**：applicationId 变化意味着全新安装、与旧版可共存；不迁移旧数据（旧数据仍在旧包里）。版本号回到 1.0.0+1 是独立版本线的起点。
+
+### 7. 你需要手动验证的清单（真机）
+
+1. **新旧版共存**：同时安装 v5.5.0（`com.water.widget`）与本版（`com.dayu.zhishui`）→ 桌面出现两个图标，名称分别为「出水小部件」「大禹治水」；分别启动互不影响，各自数据独立。
+2. **全新安装 → 须知 → 跳过登录**：卸载本版后全新安装 → 启动出现「使用须知」→ 同意 → 欢迎页 →「暂不登录，先看看」→ 进入未登录首页；杀进程重开不再弹须知。
+3. **添加小部件**：长按桌面 → 小部件 →「大禹治水」→ 拖出；未配置时点按回到 App 首页；已配置时点「启动设备」触发接水。
+4. **磁贴**：下拉控制中心 → 编辑 → 添加「启动设备」→ 未配置点击弹出提示并打开 App；已配置点击能启动设备。
+5. **通知点击**：触发接水/任务通知 → 杀掉进程后点通知冷启动落首页；App 在二级页时点通知热启动回首页层级。
+6. **扫码**：添加设备 →「扫码添加」→ 相机权限 → 扫有效二维码自动填设备号；拒绝权限时底部弹窗三项（去系统设置/重新尝试/手动输入）。
+7. **充值回跳（不真实支付）**：额度详情 → 充值 → 拉起支付宝后直接返回/取消 → 应显示「已取消支付」，不出现「查询本次充值结果」；不要实际付款。
+
+### 8. 下一会话需知
+
+- 改名已完成；任何新增文件都不得出现禁用串（跑 `check_rename.sh`），需要保留旧串时先加 `docs/rename-allowed.txt` 并写理由。
+- CORE 仍受 `check_core_unchanged.sh` 保护；新增 CORE 改动先登记 `docs/core-change-allowlist.md`。

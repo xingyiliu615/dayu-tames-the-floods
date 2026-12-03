@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 
 /// 账号登录状态事件流（用水 / 积分），用于账号页在原生检查后自动刷新。
 ///

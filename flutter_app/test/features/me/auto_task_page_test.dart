@@ -2,16 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/settings_repository.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/me/auto_task_page.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/theme/app_theme.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/settings_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/me/auto_task_page.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
 
 void main() {
   testWidgets('数据态显示开关、执行时间与电池优化项', (tester) async {

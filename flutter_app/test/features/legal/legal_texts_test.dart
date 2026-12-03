@@ -7,8 +7,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/features/legal/consent_store.dart';
-import 'package:water_widget/features/legal/legal_text_loader.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/features/legal/legal_text_loader.dart';
 
 void main() {
   final files = <LegalDocument, File>{

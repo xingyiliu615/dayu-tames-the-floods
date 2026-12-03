@@ -5,10 +5,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/device_add/add_device_state.dart';
-import 'package:water_widget/l10n/strings_device_add.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/device_add/add_device_state.dart';
+import 'package:dayu_zhishui/l10n/strings_device_add.dart';
 
 final addDeviceControllerProvider =
     NotifierProvider.autoDispose<AddDeviceController, AddDeviceState>(

@@ -3,9 +3,9 @@
 // 状态原文来自 Kotlin（`LoginStatusStore` + `TokenValidity.label`，属 CORE，不可改），
 // 这里只把五种原始文案映射为「有效 / 已失效 / 未登录」三种可操作语义，外加原生尚未
 // 返回检查结果时的中性「未检测」（首次进入账号页到自动检查完成之间的短暂状态）。
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/widgets/status_chip.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/widgets/status_chip.dart';
 
 enum AccountLoginState {
   /// 已有登录凭据且校验通过。

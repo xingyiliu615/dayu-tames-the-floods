@@ -7,18 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/app/nav_bar_scope.dart';
-import 'package:water_widget/features/tasks/tasks_controller.dart';
-import 'package:water_widget/features/tasks/tasks_state.dart';
-import 'package:water_widget/features/tasks/widgets/task_record_card.dart';
-import 'package:water_widget/features/tasks/widgets/task_risk_dialog.dart';
-import 'package:water_widget/features/tasks/widgets/task_status_card.dart';
-import 'package:water_widget/features/tasks/widgets/tasks_skeleton.dart';
-import 'package:water_widget/app/app_top_bar.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_tasks.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/app/nav_bar_scope.dart';
+import 'package:dayu_zhishui/features/tasks/tasks_controller.dart';
+import 'package:dayu_zhishui/features/tasks/tasks_state.dart';
+import 'package:dayu_zhishui/features/tasks/widgets/task_record_card.dart';
+import 'package:dayu_zhishui/features/tasks/widgets/task_risk_dialog.dart';
+import 'package:dayu_zhishui/features/tasks/widgets/task_status_card.dart';
+import 'package:dayu_zhishui/features/tasks/widgets/tasks_skeleton.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_tasks.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class TasksPage extends ConsumerStatefulWidget {
   const TasksPage({super.key, this.isActive = true, this.onOpenMe});

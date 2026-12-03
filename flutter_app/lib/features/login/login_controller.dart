@@ -6,12 +6,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/data/account_revision.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/login/login_state.dart';
-import 'package:water_widget/l10n/strings_login.dart';
+import 'package:dayu_zhishui/data/account_revision.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/login/login_state.dart';
+import 'package:dayu_zhishui/l10n/strings_login.dart';
 
 /// 登录页入参：重新登录时的脱敏手机号（完整手机号不进入 Dart）。
 ///

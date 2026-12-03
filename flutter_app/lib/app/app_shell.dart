@@ -12,17 +12,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/app/native_entry.dart';
-import 'package:water_widget/app/native_entry_source.dart';
-import 'package:water_widget/app/nav_bar_scope.dart';
-import 'package:water_widget/features/home/home_page.dart';
-import 'package:water_widget/features/me/me_page.dart';
-import 'package:water_widget/features/me/update_controller.dart';
-import 'package:water_widget/features/tasks/tasks_page.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/app/feature_flags.dart';
+import 'package:dayu_zhishui/app/native_entry.dart';
+import 'package:dayu_zhishui/app/native_entry_source.dart';
+import 'package:dayu_zhishui/app/nav_bar_scope.dart';
+import 'package:dayu_zhishui/features/home/home_page.dart';
+import 'package:dayu_zhishui/features/me/me_page.dart';
+import 'package:dayu_zhishui/features/me/update_controller.dart';
+import 'package:dayu_zhishui/features/tasks/tasks_page.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 enum AppTab { home, tasks, me }
 
@@ -115,6 +116,8 @@ class _AppShellState extends ConsumerState<AppShell>
 
   /// 启动与回前台可能连续触发，短时间内只检查一次，避免重复弹窗。
   void _autoCheckUpdate() {
+    // R1：F9 前暂停应用内更新检查（见 app/feature_flags.dart）。
+    if (!kAppUpdateCheckEnabled) return;
     final now = DateTime.now();
     final last = _lastAutoCheck;
     if (last != null && now.difference(last) < const Duration(seconds: 5)) {

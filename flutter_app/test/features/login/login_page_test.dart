@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/login_repository.dart';
-import 'package:water_widget/features/login/login_page.dart';
-import 'package:water_widget/features/login/widgets/login_form.dart';
-import 'package:water_widget/l10n/strings_login.dart';
-import 'package:water_widget/theme/app_theme.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/login_repository.dart';
+import 'package:dayu_zhishui/features/login/login_page.dart';
+import 'package:dayu_zhishui/features/login/widgets/login_form.dart';
+import 'package:dayu_zhishui/l10n/strings_login.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
 
 void main() {
   testWidgets('手机号实时校验，未满足条件时按钮禁用', (tester) async {

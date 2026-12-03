@@ -5,22 +5,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/app/app_shell.dart';
-import 'package:water_widget/app/native_entry.dart';
-import 'package:water_widget/app/native_entry_source.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/account_repository.dart';
-import 'package:water_widget/data/repositories/device_repository.dart';
-import 'package:water_widget/data/repositories/device_state_repository.dart';
-import 'package:water_widget/data/repositories/login_status_repository.dart';
-import 'package:water_widget/data/repositories/settings_repository.dart';
-import 'package:water_widget/data/repositories/task_repository.dart';
-import 'package:water_widget/data/repositories/task_run_repository.dart';
-import 'package:water_widget/data/repositories/update_repository.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_tasks.dart';
-import 'package:water_widget/theme/app_theme.dart';
+import 'package:dayu_zhishui/app/app_shell.dart';
+import 'package:dayu_zhishui/app/native_entry.dart';
+import 'package:dayu_zhishui/app/native_entry_source.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/account_repository.dart';
+import 'package:dayu_zhishui/data/repositories/device_repository.dart';
+import 'package:dayu_zhishui/data/repositories/device_state_repository.dart';
+import 'package:dayu_zhishui/data/repositories/login_status_repository.dart';
+import 'package:dayu_zhishui/data/repositories/settings_repository.dart';
+import 'package:dayu_zhishui/data/repositories/task_repository.dart';
+import 'package:dayu_zhishui/data/repositories/task_run_repository.dart';
+import 'package:dayu_zhishui/data/repositories/update_repository.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_tasks.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
 
 import '../support/fake_native_entry_source.dart';
 

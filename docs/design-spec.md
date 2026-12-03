@@ -51,7 +51,7 @@
 | 字体层级 | MD3 2021 type scale（display→label 15 级）；不打包中文字体 | Flutter M3；`prism_ui/lib/typography.dart`（FlClash 用 iOS scale） | `AppTypography.textTheme` |
 | 字体回退 | 系统字体（Android Roboto）+ 中文回退（Noto Sans CJK SC / Noto Sans SC / sans-serif） | `prism_ui/lib/theme_data.dart:94-105` | `AppTypography.fontFallback` |
 | 等宽数字 | `FontFeature.tabularFigures()` 用于金额、指标、统计 | `prism_ui/lib/text_style.dart:10-12`；`dashboard/style.dart:120-143` | `AmountText` / `MetricCard` |
-| 主题持久化 | 旧版 Kotlin `ThemeSettings`（`appearance_settings`: theme_mode/dynamic_color）仅被旧的 Compose Activity 读取，CORE/Service/Tile/Widget 均不读取 | `docs/core-vs-ui.md:63`；`src/main/kotlin/com/water/widget/ThemeSettings.kt`；`SettingsApiImpl.kt:46-59` | Flutter 侧 `shared_preferences`（`theme.mode/dynamic/seed`），不改旧键 |
+| 主题持久化 | 旧版 Kotlin `ThemeSettings`（`appearance_settings`: theme_mode/dynamic_color）仅被旧的 Compose Activity 读取，CORE/Service/Tile/Widget 均不读取 | `docs/core-vs-ui.md:63`；legacy 的 `ThemeSettings.kt`；`SettingsApiImpl.kt:46-59` | Flutter 侧 `shared_preferences`（`theme.mode/dynamic/seed`），不改旧键 |
 | 主题设置同步 | 无原生运行时消费者 → 只在 Flutter 保存；旧 `appearance_settings` 键保持不动，覆盖安装不丢数据 | `docs/bridge-inventory.md:137`；本会话确认 | `ThemeStore`（shared_preferences） |
 
 ## 4. 原生周边（会话 8）：小部件 / 磁贴 / 通知 / 图标 / 启动页

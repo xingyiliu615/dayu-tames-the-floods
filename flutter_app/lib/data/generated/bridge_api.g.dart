@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-  List<Object?>? replyList,
-  String channelName, {
-  required bool isNullValid,
+    List<Object?>? replyList,
+    String channelName, {
+    required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -46,9 +46,8 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed.every(
-          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
-        );
+        a.indexed
+            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -97,16 +96,27 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-enum TokenValidityEnum { unchecked, checking, valid, expired, failed }
 
-enum WaterStartResultEnum { started, alreadyRunning, failed }
+enum TokenValidityEnum {
+  unchecked,
+  checking,
+  valid,
+  expired,
+  failed;
+}
+
+enum WaterStartResultEnum {
+  started,
+  alreadyRunning,
+  failed;
+}
 
 enum TaskStartResultEnum {
   started,
   alreadyRunning,
   riskNotConfirmed,
   noAccounts,
-  failed,
+  failed;
 }
 
 enum TaskLanePhaseEnum {
@@ -117,35 +127,69 @@ enum TaskLanePhaseEnum {
   runningMission,
   waiting,
   completed,
-  failed,
+  failed;
 }
 
-enum TaskRunResultEnum { none, completed, partial, cancelled, failed }
+enum TaskRunResultEnum {
+  none,
+  completed,
+  partial,
+  cancelled,
+  failed;
+}
 
-enum AlipayResultKindEnum { success, processing, cancelled, failed }
+enum AlipayResultKindEnum {
+  success,
+  processing,
+  cancelled,
+  failed;
+}
 
-enum RechargeStatusEnum { paid, failed, cancelled, pending, unavailable }
+enum RechargeStatusEnum {
+  paid,
+  failed,
+  cancelled,
+  pending,
+  unavailable;
+}
 
-enum AppThemeModeEnum { system, light, dark }
+enum AppThemeModeEnum {
+  system,
+  light,
+  dark;
+}
 
-enum AutoUpdateCheckEnum { off, onOpen, daily, weekly }
+enum AutoUpdateCheckEnum {
+  off,
+  onOpen,
+  daily,
+  weekly;
+}
 
-enum LoginPlatformEnum { app, alipay }
+enum LoginPlatformEnum {
+  app,
+  alipay;
+}
 
 class Captcha {
-  Captcha({required this.bytes, required this.captchaKey});
+  Captcha({
+    required this.bytes,
+    required this.captchaKey,
+  });
 
   Uint8List bytes;
 
   String captchaKey;
 
   List<Object?> _toList() {
-    return <Object?>[bytes, captchaKey];
+    return <Object?>[
+      bytes,
+      captchaKey,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static Captcha decode(Object result) {
     result as List<Object?>;
@@ -164,8 +208,7 @@ class Captcha {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(bytes, other.bytes) &&
-        _deepEquals(captchaKey, other.captchaKey);
+    return _deepEquals(bytes, other.bytes) && _deepEquals(captchaKey, other.captchaKey);
   }
 
   @override
@@ -179,21 +222,26 @@ class Captcha {
 }
 
 class LoginResult {
-  LoginResult({required this.message});
+  LoginResult({
+    required this.message,
+  });
 
   String message;
 
   List<Object?> _toList() {
-    return <Object?>[message];
+    return <Object?>[
+      message,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static LoginResult decode(Object result) {
     result as List<Object?>;
-    return LoginResult(message: result[0]! as String);
+    return LoginResult(
+      message: result[0]! as String,
+    );
   }
 
   @override
@@ -238,12 +286,17 @@ class TokenInspection {
   List<String> notices;
 
   List<Object?> _toList() {
-    return <Object?>[valid, platform, maskedPhone, error, notices];
+    return <Object?>[
+      valid,
+      platform,
+      maskedPhone,
+      error,
+      notices,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static TokenInspection decode(Object result) {
     result as List<Object?>;
@@ -265,11 +318,7 @@ class TokenInspection {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(valid, other.valid) &&
-        _deepEquals(platform, other.platform) &&
-        _deepEquals(maskedPhone, other.maskedPhone) &&
-        _deepEquals(error, other.error) &&
-        _deepEquals(notices, other.notices);
+    return _deepEquals(valid, other.valid) && _deepEquals(platform, other.platform) && _deepEquals(maskedPhone, other.maskedPhone) && _deepEquals(error, other.error) && _deepEquals(notices, other.notices);
   }
 
   @override
@@ -296,12 +345,15 @@ class DeviceInfo {
   bool isControlCenterDevice;
 
   List<Object?> _toList() {
-    return <Object?>[id, name, isControlCenterDevice];
+    return <Object?>[
+      id,
+      name,
+      isControlCenterDevice,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static DeviceInfo decode(Object result) {
     result as List<Object?>;
@@ -321,9 +373,7 @@ class DeviceInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) &&
-        _deepEquals(name, other.name) &&
-        _deepEquals(isControlCenterDevice, other.isControlCenterDevice);
+    return _deepEquals(id, other.id) && _deepEquals(name, other.name) && _deepEquals(isControlCenterDevice, other.isControlCenterDevice);
   }
 
   @override
@@ -378,8 +428,7 @@ class UsageSummary {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static UsageSummary decode(Object result) {
     result as List<Object?>;
@@ -404,14 +453,7 @@ class UsageSummary {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(todayCostText, other.todayCostText) &&
-        _deepEquals(monthCostText, other.monthCostText) &&
-        _deepEquals(yearCostText, other.yearCostText) &&
-        _deepEquals(todayWaterText, other.todayWaterText) &&
-        _deepEquals(monthWaterText, other.monthWaterText) &&
-        _deepEquals(yearWaterText, other.yearWaterText) &&
-        _deepEquals(syncNote, other.syncNote) &&
-        _deepEquals(showWaterEstimate, other.showWaterEstimate);
+    return _deepEquals(todayCostText, other.todayCostText) && _deepEquals(monthCostText, other.monthCostText) && _deepEquals(yearCostText, other.yearCostText) && _deepEquals(todayWaterText, other.todayWaterText) && _deepEquals(monthWaterText, other.monthWaterText) && _deepEquals(yearWaterText, other.yearWaterText) && _deepEquals(syncNote, other.syncNote) && _deepEquals(showWaterEstimate, other.showWaterEstimate);
   }
 
   @override
@@ -482,8 +524,7 @@ class DashboardSummary {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static DashboardSummary decode(Object result) {
     result as List<Object?>;
@@ -512,18 +553,7 @@ class DashboardSummary {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(accountTitle, other.accountTitle) &&
-        _deepEquals(accountSubtitle, other.accountSubtitle) &&
-        _deepEquals(scoreTitle, other.scoreTitle) &&
-        _deepEquals(scoreSubtitle, other.scoreSubtitle) &&
-        _deepEquals(hasAccount, other.hasAccount) &&
-        _deepEquals(hasAppToken, other.hasAppToken) &&
-        _deepEquals(hasDevices, other.hasDevices) &&
-        _deepEquals(accountCount, other.accountCount) &&
-        _deepEquals(devices, other.devices) &&
-        _deepEquals(usage, other.usage) &&
-        _deepEquals(appLoginStatusText, other.appLoginStatusText) &&
-        _deepEquals(alipayLoginStatusText, other.alipayLoginStatusText);
+    return _deepEquals(accountTitle, other.accountTitle) && _deepEquals(accountSubtitle, other.accountSubtitle) && _deepEquals(scoreTitle, other.scoreTitle) && _deepEquals(scoreSubtitle, other.scoreSubtitle) && _deepEquals(hasAccount, other.hasAccount) && _deepEquals(hasAppToken, other.hasAppToken) && _deepEquals(hasDevices, other.hasDevices) && _deepEquals(accountCount, other.accountCount) && _deepEquals(devices, other.devices) && _deepEquals(usage, other.usage) && _deepEquals(appLoginStatusText, other.appLoginStatusText) && _deepEquals(alipayLoginStatusText, other.alipayLoginStatusText);
   }
 
   @override
@@ -579,8 +609,7 @@ class AccountSummary {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AccountSummary decode(Object result) {
     result as List<Object?>;
@@ -605,14 +634,7 @@ class AccountSummary {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(accountId, other.accountId) &&
-        _deepEquals(maskedPhone, other.maskedPhone) &&
-        _deepEquals(title, other.title) &&
-        _deepEquals(isCurrent, other.isCurrent) &&
-        _deepEquals(appLoginStatus, other.appLoginStatus) &&
-        _deepEquals(alipayLoginStatus, other.alipayLoginStatus) &&
-        _deepEquals(deviceSummary, other.deviceSummary) &&
-        _deepEquals(hasAppToken, other.hasAppToken);
+    return _deepEquals(accountId, other.accountId) && _deepEquals(maskedPhone, other.maskedPhone) && _deepEquals(title, other.title) && _deepEquals(isCurrent, other.isCurrent) && _deepEquals(appLoginStatus, other.appLoginStatus) && _deepEquals(alipayLoginStatus, other.alipayLoginStatus) && _deepEquals(deviceSummary, other.deviceSummary) && _deepEquals(hasAppToken, other.hasAppToken);
   }
 
   @override
@@ -639,12 +661,15 @@ class AccountLoginStatus {
   TokenValidityEnum alipayStatus;
 
   List<Object?> _toList() {
-    return <Object?>[accountId, appStatus, alipayStatus];
+    return <Object?>[
+      accountId,
+      appStatus,
+      alipayStatus,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AccountLoginStatus decode(Object result) {
     result as List<Object?>;
@@ -664,9 +689,7 @@ class AccountLoginStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(accountId, other.accountId) &&
-        _deepEquals(appStatus, other.appStatus) &&
-        _deepEquals(alipayStatus, other.alipayStatus);
+    return _deepEquals(accountId, other.accountId) && _deepEquals(appStatus, other.appStatus) && _deepEquals(alipayStatus, other.alipayStatus);
   }
 
   @override
@@ -680,19 +703,24 @@ class AccountLoginStatus {
 }
 
 class DeviceStartResult {
-  DeviceStartResult({required this.result, required this.message});
+  DeviceStartResult({
+    required this.result,
+    required this.message,
+  });
 
   WaterStartResultEnum result;
 
   String message;
 
   List<Object?> _toList() {
-    return <Object?>[result, message];
+    return <Object?>[
+      result,
+      message,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static DeviceStartResult decode(Object result) {
     result as List<Object?>;
@@ -711,8 +739,7 @@ class DeviceStartResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(result, other.result) &&
-        _deepEquals(message, other.message);
+    return _deepEquals(result, other.result) && _deepEquals(message, other.message);
   }
 
   @override
@@ -739,12 +766,15 @@ class DeviceControlState {
   bool starting;
 
   List<Object?> _toList() {
-    return <Object?>[active, deviceId, starting];
+    return <Object?>[
+      active,
+      deviceId,
+      starting,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static DeviceControlState decode(Object result) {
     result as List<Object?>;
@@ -764,9 +794,7 @@ class DeviceControlState {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(active, other.active) &&
-        _deepEquals(deviceId, other.deviceId) &&
-        _deepEquals(starting, other.starting);
+    return _deepEquals(active, other.active) && _deepEquals(deviceId, other.deviceId) && _deepEquals(starting, other.starting);
   }
 
   @override
@@ -797,12 +825,16 @@ class DeviceInspection {
   String error;
 
   List<Object?> _toList() {
-    return <Object?>[deviceId, valid, duplicate, error];
+    return <Object?>[
+      deviceId,
+      valid,
+      duplicate,
+      error,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static DeviceInspection decode(Object result) {
     result as List<Object?>;
@@ -823,10 +855,7 @@ class DeviceInspection {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(deviceId, other.deviceId) &&
-        _deepEquals(valid, other.valid) &&
-        _deepEquals(duplicate, other.duplicate) &&
-        _deepEquals(error, other.error);
+    return _deepEquals(deviceId, other.deviceId) && _deepEquals(valid, other.valid) && _deepEquals(duplicate, other.duplicate) && _deepEquals(error, other.error);
   }
 
   @override
@@ -857,12 +886,16 @@ class ScanResult {
   bool permissionDenied;
 
   List<Object?> _toList() {
-    return <Object?>[deviceId, error, cancelled, permissionDenied];
+    return <Object?>[
+      deviceId,
+      error,
+      cancelled,
+      permissionDenied,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ScanResult decode(Object result) {
     result as List<Object?>;
@@ -883,10 +916,7 @@ class ScanResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(deviceId, other.deviceId) &&
-        _deepEquals(error, other.error) &&
-        _deepEquals(cancelled, other.cancelled) &&
-        _deepEquals(permissionDenied, other.permissionDenied);
+    return _deepEquals(deviceId, other.deviceId) && _deepEquals(error, other.error) && _deepEquals(cancelled, other.cancelled) && _deepEquals(permissionDenied, other.permissionDenied);
   }
 
   @override
@@ -916,12 +946,16 @@ class WalletInfo {
   String balanceText;
 
   List<Object?> _toList() {
-    return <Object?>[endpointId, name, ownerId, balanceText];
+    return <Object?>[
+      endpointId,
+      name,
+      ownerId,
+      balanceText,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WalletInfo decode(Object result) {
     result as List<Object?>;
@@ -942,10 +976,7 @@ class WalletInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(endpointId, other.endpointId) &&
-        _deepEquals(name, other.name) &&
-        _deepEquals(ownerId, other.ownerId) &&
-        _deepEquals(balanceText, other.balanceText);
+    return _deepEquals(endpointId, other.endpointId) && _deepEquals(name, other.name) && _deepEquals(ownerId, other.ownerId) && _deepEquals(balanceText, other.balanceText);
   }
 
   @override
@@ -992,8 +1023,7 @@ class RechargeProductInfo {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static RechargeProductInfo decode(Object result) {
     result as List<Object?>;
@@ -1016,12 +1046,7 @@ class RechargeProductInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) &&
-        _deepEquals(name, other.name) &&
-        _deepEquals(priceText, other.priceText) &&
-        _deepEquals(originalPriceText, other.originalPriceText) &&
-        _deepEquals(description, other.description) &&
-        _deepEquals(hasDiscount, other.hasDiscount);
+    return _deepEquals(id, other.id) && _deepEquals(name, other.name) && _deepEquals(priceText, other.priceText) && _deepEquals(originalPriceText, other.originalPriceText) && _deepEquals(description, other.description) && _deepEquals(hasDiscount, other.hasDiscount);
   }
 
   @override
@@ -1049,12 +1074,15 @@ class AlipayResultData {
   String orderId;
 
   List<Object?> _toList() {
-    return <Object?>[kind, message, orderId];
+    return <Object?>[
+      kind,
+      message,
+      orderId,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AlipayResultData decode(Object result) {
     result as List<Object?>;
@@ -1074,9 +1102,7 @@ class AlipayResultData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(kind, other.kind) &&
-        _deepEquals(message, other.message) &&
-        _deepEquals(orderId, other.orderId);
+    return _deepEquals(kind, other.kind) && _deepEquals(message, other.message) && _deepEquals(orderId, other.orderId);
   }
 
   @override
@@ -1091,19 +1117,24 @@ class AlipayResultData {
 
 /// 订单核对结果：status 沿用核心 3/4/9 与其它（待确认）。
 class RechargeCheckResult {
-  RechargeCheckResult({required this.status, required this.message});
+  RechargeCheckResult({
+    required this.status,
+    required this.message,
+  });
 
   RechargeStatusEnum status;
 
   String message;
 
   List<Object?> _toList() {
-    return <Object?>[status, message];
+    return <Object?>[
+      status,
+      message,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static RechargeCheckResult decode(Object result) {
     result as List<Object?>;
@@ -1122,8 +1153,7 @@ class RechargeCheckResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(status, other.status) &&
-        _deepEquals(message, other.message);
+    return _deepEquals(status, other.status) && _deepEquals(message, other.message);
   }
 
   @override
@@ -1137,19 +1167,24 @@ class RechargeCheckResult {
 }
 
 class ExchangeResult {
-  ExchangeResult({required this.message, required this.completed});
+  ExchangeResult({
+    required this.message,
+    required this.completed,
+  });
 
   String message;
 
   bool completed;
 
   List<Object?> _toList() {
-    return <Object?>[message, completed];
+    return <Object?>[
+      message,
+      completed,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ExchangeResult decode(Object result) {
     result as List<Object?>;
@@ -1168,8 +1203,7 @@ class ExchangeResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(message, other.message) &&
-        _deepEquals(completed, other.completed);
+    return _deepEquals(message, other.message) && _deepEquals(completed, other.completed);
   }
 
   @override
@@ -1197,12 +1231,15 @@ class ExchangeOption {
   int maxQuantity;
 
   List<Object?> _toList() {
-    return <Object?>[unitScore, moneyText, maxQuantity];
+    return <Object?>[
+      unitScore,
+      moneyText,
+      maxQuantity,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ExchangeOption decode(Object result) {
     result as List<Object?>;
@@ -1222,9 +1259,7 @@ class ExchangeOption {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(unitScore, other.unitScore) &&
-        _deepEquals(moneyText, other.moneyText) &&
-        _deepEquals(maxQuantity, other.maxQuantity);
+    return _deepEquals(unitScore, other.unitScore) && _deepEquals(moneyText, other.moneyText) && _deepEquals(maxQuantity, other.maxQuantity);
   }
 
   @override
@@ -1238,19 +1273,24 @@ class ExchangeOption {
 }
 
 class ExchangeOptions {
-  ExchangeOptions({required this.availableScore, required this.options});
+  ExchangeOptions({
+    required this.availableScore,
+    required this.options,
+  });
 
   int availableScore;
 
   List<ExchangeOption> options;
 
   List<Object?> _toList() {
-    return <Object?>[availableScore, options];
+    return <Object?>[
+      availableScore,
+      options,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ExchangeOptions decode(Object result) {
     result as List<Object?>;
@@ -1269,8 +1309,7 @@ class ExchangeOptions {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(availableScore, other.availableScore) &&
-        _deepEquals(options, other.options);
+    return _deepEquals(availableScore, other.availableScore) && _deepEquals(options, other.options);
   }
 
   @override
@@ -1301,12 +1340,16 @@ class ExchangeQuote {
   String error;
 
   List<Object?> _toList() {
-    return <Object?>[valid, totalScore, moneyText, error];
+    return <Object?>[
+      valid,
+      totalScore,
+      moneyText,
+      error,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ExchangeQuote decode(Object result) {
     result as List<Object?>;
@@ -1327,10 +1370,7 @@ class ExchangeQuote {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(valid, other.valid) &&
-        _deepEquals(totalScore, other.totalScore) &&
-        _deepEquals(moneyText, other.moneyText) &&
-        _deepEquals(error, other.error);
+    return _deepEquals(valid, other.valid) && _deepEquals(totalScore, other.totalScore) && _deepEquals(moneyText, other.moneyText) && _deepEquals(error, other.error);
   }
 
   @override
@@ -1360,12 +1400,16 @@ class ScoreLogEntry {
   bool isIncome;
 
   List<Object?> _toList() {
-    return <Object?>[timeText, scoreText, title, isIncome];
+    return <Object?>[
+      timeText,
+      scoreText,
+      title,
+      isIncome,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ScoreLogEntry decode(Object result) {
     result as List<Object?>;
@@ -1386,10 +1430,7 @@ class ScoreLogEntry {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(timeText, other.timeText) &&
-        _deepEquals(scoreText, other.scoreText) &&
-        _deepEquals(title, other.title) &&
-        _deepEquals(isIncome, other.isIncome);
+    return _deepEquals(timeText, other.timeText) && _deepEquals(scoreText, other.scoreText) && _deepEquals(title, other.title) && _deepEquals(isIncome, other.isIncome);
   }
 
   @override
@@ -1457,8 +1498,7 @@ class ScoreAccountOverview {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ScoreAccountOverview decode(Object result) {
     result as List<Object?>;
@@ -1486,17 +1526,7 @@ class ScoreAccountOverview {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(accountId, other.accountId) &&
-        _deepEquals(accountName, other.accountName) &&
-        _deepEquals(validScore, other.validScore) &&
-        _deepEquals(totalScore, other.totalScore) &&
-        _deepEquals(validMoneyText, other.validMoneyText) &&
-        _deepEquals(totalMoneyText, other.totalMoneyText) &&
-        _deepEquals(ready, other.ready) &&
-        _deepEquals(message, other.message) &&
-        _deepEquals(logs, other.logs) &&
-        _deepEquals(isCurrent, other.isCurrent) &&
-        _deepEquals(hasAppToken, other.hasAppToken);
+    return _deepEquals(accountId, other.accountId) && _deepEquals(accountName, other.accountName) && _deepEquals(validScore, other.validScore) && _deepEquals(totalScore, other.totalScore) && _deepEquals(validMoneyText, other.validMoneyText) && _deepEquals(totalMoneyText, other.totalMoneyText) && _deepEquals(ready, other.ready) && _deepEquals(message, other.message) && _deepEquals(logs, other.logs) && _deepEquals(isCurrent, other.isCurrent) && _deepEquals(hasAppToken, other.hasAppToken);
   }
 
   @override
@@ -1551,8 +1581,7 @@ class TaskLaneSnapshot {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static TaskLaneSnapshot decode(Object result) {
     result as List<Object?>;
@@ -1577,14 +1606,7 @@ class TaskLaneSnapshot {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(laneId, other.laneId) &&
-        _deepEquals(laneCount, other.laneCount) &&
-        _deepEquals(accountIndex, other.accountIndex) &&
-        _deepEquals(accountCount, other.accountCount) &&
-        _deepEquals(accountLabel, other.accountLabel) &&
-        _deepEquals(currentTask, other.currentTask) &&
-        _deepEquals(phase, other.phase) &&
-        _deepEquals(gained, other.gained);
+    return _deepEquals(laneId, other.laneId) && _deepEquals(laneCount, other.laneCount) && _deepEquals(accountIndex, other.accountIndex) && _deepEquals(accountCount, other.accountCount) && _deepEquals(accountLabel, other.accountLabel) && _deepEquals(currentTask, other.currentTask) && _deepEquals(phase, other.phase) && _deepEquals(gained, other.gained);
   }
 
   @override
@@ -1622,12 +1644,18 @@ class TaskRunRecord {
   int gained;
 
   List<Object?> _toList() {
-    return <Object?>[accountLabel, time, text, failure, verified, gained];
+    return <Object?>[
+      accountLabel,
+      time,
+      text,
+      failure,
+      verified,
+      gained,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static TaskRunRecord decode(Object result) {
     result as List<Object?>;
@@ -1650,12 +1678,7 @@ class TaskRunRecord {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(accountLabel, other.accountLabel) &&
-        _deepEquals(time, other.time) &&
-        _deepEquals(text, other.text) &&
-        _deepEquals(failure, other.failure) &&
-        _deepEquals(verified, other.verified) &&
-        _deepEquals(gained, other.gained);
+    return _deepEquals(accountLabel, other.accountLabel) && _deepEquals(time, other.time) && _deepEquals(text, other.text) && _deepEquals(failure, other.failure) && _deepEquals(verified, other.verified) && _deepEquals(gained, other.gained);
   }
 
   @override
@@ -1691,12 +1714,18 @@ class TaskRunSnapshot {
   List<TaskRunRecord> records;
 
   List<Object?> _toList() {
-    return <Object?>[running, totalGained, logs, lanes, result, records];
+    return <Object?>[
+      running,
+      totalGained,
+      logs,
+      lanes,
+      result,
+      records,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static TaskRunSnapshot decode(Object result) {
     result as List<Object?>;
@@ -1719,12 +1748,7 @@ class TaskRunSnapshot {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(running, other.running) &&
-        _deepEquals(totalGained, other.totalGained) &&
-        _deepEquals(logs, other.logs) &&
-        _deepEquals(lanes, other.lanes) &&
-        _deepEquals(result, other.result) &&
-        _deepEquals(records, other.records);
+    return _deepEquals(running, other.running) && _deepEquals(totalGained, other.totalGained) && _deepEquals(logs, other.logs) && _deepEquals(lanes, other.lanes) && _deepEquals(result, other.result) && _deepEquals(records, other.records);
   }
 
   @override
@@ -1768,8 +1792,7 @@ class TaskOverview {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static TaskOverview decode(Object result) {
     result as List<Object?>;
@@ -1791,11 +1814,7 @@ class TaskOverview {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(totalAccounts, other.totalAccounts) &&
-        _deepEquals(runnableAccounts, other.runnableAccounts) &&
-        _deepEquals(dualPlatformAccounts, other.dualPlatformAccounts) &&
-        _deepEquals(canRun, other.canRun) &&
-        _deepEquals(summary, other.summary);
+    return _deepEquals(totalAccounts, other.totalAccounts) && _deepEquals(runnableAccounts, other.runnableAccounts) && _deepEquals(dualPlatformAccounts, other.dualPlatformAccounts) && _deepEquals(canRun, other.canRun) && _deepEquals(summary, other.summary);
   }
 
   @override
@@ -1809,19 +1828,24 @@ class TaskOverview {
 }
 
 class TaskStartResult {
-  TaskStartResult({required this.result, required this.message});
+  TaskStartResult({
+    required this.result,
+    required this.message,
+  });
 
   TaskStartResultEnum result;
 
   String message;
 
   List<Object?> _toList() {
-    return <Object?>[result, message];
+    return <Object?>[
+      result,
+      message,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static TaskStartResult decode(Object result) {
     result as List<Object?>;
@@ -1840,8 +1864,7 @@ class TaskStartResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(result, other.result) &&
-        _deepEquals(message, other.message);
+    return _deepEquals(result, other.result) && _deepEquals(message, other.message);
   }
 
   @override
@@ -1855,19 +1878,24 @@ class TaskStartResult {
 }
 
 class PaymentPart {
-  PaymentPart({required this.label, required this.value});
+  PaymentPart({
+    required this.label,
+    required this.value,
+  });
 
   String label;
 
   String value;
 
   List<Object?> _toList() {
-    return <Object?>[label, value];
+    return <Object?>[
+      label,
+      value,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static PaymentPart decode(Object result) {
     result as List<Object?>;
@@ -1943,8 +1971,7 @@ class BillRecord {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static BillRecord decode(Object result) {
     result as List<Object?>;
@@ -1969,14 +1996,7 @@ class BillRecord {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) &&
-        _deepEquals(timeText, other.timeText) &&
-        _deepEquals(title, other.title) &&
-        _deepEquals(paymentText, other.paymentText) &&
-        _deepEquals(paymentLoaded, other.paymentLoaded) &&
-        _deepEquals(error, other.error) &&
-        _deepEquals(waterText, other.waterText) &&
-        _deepEquals(parts, other.parts);
+    return _deepEquals(id, other.id) && _deepEquals(timeText, other.timeText) && _deepEquals(title, other.title) && _deepEquals(paymentText, other.paymentText) && _deepEquals(paymentLoaded, other.paymentLoaded) && _deepEquals(error, other.error) && _deepEquals(waterText, other.waterText) && _deepEquals(parts, other.parts);
   }
 
   @override
@@ -2003,12 +2023,15 @@ class BillPage {
   String message;
 
   List<Object?> _toList() {
-    return <Object?>[records, hasMore, message];
+    return <Object?>[
+      records,
+      hasMore,
+      message,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static BillPage decode(Object result) {
     result as List<Object?>;
@@ -2028,9 +2051,7 @@ class BillPage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(records, other.records) &&
-        _deepEquals(hasMore, other.hasMore) &&
-        _deepEquals(message, other.message);
+    return _deepEquals(records, other.records) && _deepEquals(hasMore, other.hasMore) && _deepEquals(message, other.message);
   }
 
   @override
@@ -2057,12 +2078,15 @@ class WaterUsageSettingsData {
   String volumeMl;
 
   List<Object?> _toList() {
-    return <Object?>[visible, amountYuan, volumeMl];
+    return <Object?>[
+      visible,
+      amountYuan,
+      volumeMl,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WaterUsageSettingsData decode(Object result) {
     result as List<Object?>;
@@ -2082,9 +2106,7 @@ class WaterUsageSettingsData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(visible, other.visible) &&
-        _deepEquals(amountYuan, other.amountYuan) &&
-        _deepEquals(volumeMl, other.volumeMl);
+    return _deepEquals(visible, other.visible) && _deepEquals(amountYuan, other.amountYuan) && _deepEquals(volumeMl, other.volumeMl);
   }
 
   @override
@@ -2111,12 +2133,15 @@ class AppearanceSettings {
   bool isDark;
 
   List<Object?> _toList() {
-    return <Object?>[mode, dynamicColor, isDark];
+    return <Object?>[
+      mode,
+      dynamicColor,
+      isDark,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AppearanceSettings decode(Object result) {
     result as List<Object?>;
@@ -2136,9 +2161,7 @@ class AppearanceSettings {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mode, other.mode) &&
-        _deepEquals(dynamicColor, other.dynamicColor) &&
-        _deepEquals(isDark, other.isDark);
+    return _deepEquals(mode, other.mode) && _deepEquals(dynamicColor, other.dynamicColor) && _deepEquals(isDark, other.isDark);
   }
 
   @override
@@ -2181,8 +2204,7 @@ class AutoTaskSettingsData {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AutoTaskSettingsData decode(Object result) {
     result as List<Object?>;
@@ -2204,14 +2226,7 @@ class AutoTaskSettingsData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(enabled, other.enabled) &&
-        _deepEquals(hour, other.hour) &&
-        _deepEquals(minute, other.minute) &&
-        _deepEquals(canScheduleExactAlarms, other.canScheduleExactAlarms) &&
-        _deepEquals(
-          ignoringBatteryOptimizations,
-          other.ignoringBatteryOptimizations,
-        );
+    return _deepEquals(enabled, other.enabled) && _deepEquals(hour, other.hour) && _deepEquals(minute, other.minute) && _deepEquals(canScheduleExactAlarms, other.canScheduleExactAlarms) && _deepEquals(ignoringBatteryOptimizations, other.ignoringBatteryOptimizations);
   }
 
   @override
@@ -2244,12 +2259,17 @@ class UpdateCheckResult {
   String url;
 
   List<Object?> _toList() {
-    return <Object?>[status, message, availableVersion, notes, url];
+    return <Object?>[
+      status,
+      message,
+      availableVersion,
+      notes,
+      url,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static UpdateCheckResult decode(Object result) {
     result as List<Object?>;
@@ -2271,11 +2291,7 @@ class UpdateCheckResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(status, other.status) &&
-        _deepEquals(message, other.message) &&
-        _deepEquals(availableVersion, other.availableVersion) &&
-        _deepEquals(notes, other.notes) &&
-        _deepEquals(url, other.url);
+    return _deepEquals(status, other.status) && _deepEquals(message, other.message) && _deepEquals(availableVersion, other.availableVersion) && _deepEquals(notes, other.notes) && _deepEquals(url, other.url);
   }
 
   @override
@@ -2290,19 +2306,24 @@ class UpdateCheckResult {
 
 /// 自动检查结果：`checked=false` 表示策略未到期（不发起网络请求）。
 class AutoCheckResult {
-  AutoCheckResult({required this.checked, this.result});
+  AutoCheckResult({
+    required this.checked,
+    this.result,
+  });
 
   bool checked;
 
   UpdateCheckResult? result;
 
   List<Object?> _toList() {
-    return <Object?>[checked, result];
+    return <Object?>[
+      checked,
+      result,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AutoCheckResult decode(Object result) {
     result as List<Object?>;
@@ -2321,8 +2342,7 @@ class AutoCheckResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(checked, other.checked) &&
-        _deepEquals(result, other.result);
+    return _deepEquals(checked, other.checked) && _deepEquals(result, other.result);
   }
 
   @override
@@ -2335,6 +2355,7 @@ class AutoCheckResult {
   }
 }
 
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -2342,139 +2363,139 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is TokenValidityEnum) {
+    }    else if (value is TokenValidityEnum) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is WaterStartResultEnum) {
+    }    else if (value is WaterStartResultEnum) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is TaskStartResultEnum) {
+    }    else if (value is TaskStartResultEnum) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is TaskLanePhaseEnum) {
+    }    else if (value is TaskLanePhaseEnum) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    } else if (value is TaskRunResultEnum) {
+    }    else if (value is TaskRunResultEnum) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    } else if (value is AlipayResultKindEnum) {
+    }    else if (value is AlipayResultKindEnum) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    } else if (value is RechargeStatusEnum) {
+    }    else if (value is RechargeStatusEnum) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    } else if (value is AppThemeModeEnum) {
+    }    else if (value is AppThemeModeEnum) {
       buffer.putUint8(136);
       writeValue(buffer, value.index);
-    } else if (value is AutoUpdateCheckEnum) {
+    }    else if (value is AutoUpdateCheckEnum) {
       buffer.putUint8(137);
       writeValue(buffer, value.index);
-    } else if (value is LoginPlatformEnum) {
+    }    else if (value is LoginPlatformEnum) {
       buffer.putUint8(138);
       writeValue(buffer, value.index);
-    } else if (value is Captcha) {
+    }    else if (value is Captcha) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    } else if (value is LoginResult) {
+    }    else if (value is LoginResult) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    } else if (value is TokenInspection) {
+    }    else if (value is TokenInspection) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is DeviceInfo) {
+    }    else if (value is DeviceInfo) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    } else if (value is UsageSummary) {
+    }    else if (value is UsageSummary) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    } else if (value is DashboardSummary) {
+    }    else if (value is DashboardSummary) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    } else if (value is AccountSummary) {
+    }    else if (value is AccountSummary) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    } else if (value is AccountLoginStatus) {
+    }    else if (value is AccountLoginStatus) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    } else if (value is DeviceStartResult) {
+    }    else if (value is DeviceStartResult) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    } else if (value is DeviceControlState) {
+    }    else if (value is DeviceControlState) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    } else if (value is DeviceInspection) {
+    }    else if (value is DeviceInspection) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    } else if (value is ScanResult) {
+    }    else if (value is ScanResult) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    } else if (value is WalletInfo) {
+    }    else if (value is WalletInfo) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    } else if (value is RechargeProductInfo) {
+    }    else if (value is RechargeProductInfo) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    } else if (value is AlipayResultData) {
+    }    else if (value is AlipayResultData) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    } else if (value is RechargeCheckResult) {
+    }    else if (value is RechargeCheckResult) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    } else if (value is ExchangeResult) {
+    }    else if (value is ExchangeResult) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    } else if (value is ExchangeOption) {
+    }    else if (value is ExchangeOption) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    } else if (value is ExchangeOptions) {
+    }    else if (value is ExchangeOptions) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    } else if (value is ExchangeQuote) {
+    }    else if (value is ExchangeQuote) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    } else if (value is ScoreLogEntry) {
+    }    else if (value is ScoreLogEntry) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    } else if (value is ScoreAccountOverview) {
+    }    else if (value is ScoreAccountOverview) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    } else if (value is TaskLaneSnapshot) {
+    }    else if (value is TaskLaneSnapshot) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    } else if (value is TaskRunRecord) {
+    }    else if (value is TaskRunRecord) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    } else if (value is TaskRunSnapshot) {
+    }    else if (value is TaskRunSnapshot) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    } else if (value is TaskOverview) {
+    }    else if (value is TaskOverview) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    } else if (value is TaskStartResult) {
+    }    else if (value is TaskStartResult) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    } else if (value is PaymentPart) {
+    }    else if (value is PaymentPart) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    } else if (value is BillRecord) {
+    }    else if (value is BillRecord) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    } else if (value is BillPage) {
+    }    else if (value is BillPage) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    } else if (value is WaterUsageSettingsData) {
+    }    else if (value is WaterUsageSettingsData) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    } else if (value is AppearanceSettings) {
+    }    else if (value is AppearanceSettings) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    } else if (value is AutoTaskSettingsData) {
+    }    else if (value is AutoTaskSettingsData) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    } else if (value is UpdateCheckResult) {
+    }    else if (value is UpdateCheckResult) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    } else if (value is AutoCheckResult) {
+    }    else if (value is AutoCheckResult) {
       buffer.putUint8(173);
       writeValue(buffer, value.encode());
     } else {
@@ -2591,112 +2612,93 @@ class _PigeonCodec extends StandardMessageCodec {
   }
 }
 
-const StandardMethodCodec pigeonMethodCodec = StandardMethodCodec(
-  _PigeonCodec(),
-);
+const StandardMethodCodec pigeonMethodCodec = StandardMethodCodec(_PigeonCodec());
 
 class LoginApi {
   /// Constructor for [LoginApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  LoginApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
-    : pigeonVar_binaryMessenger = binaryMessenger,
-      pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-          ? '.$messageChannelSuffix'
-          : '';
+  LoginApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<Captcha> loadCaptcha(String phone) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.LoginApi.loadCaptcha$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.LoginApi.loadCaptcha$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[phone],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[phone]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as Captcha;
   }
 
-  Future<void> sendSms(
-    String phone,
-    String graphCode,
-    String captchaKey,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.LoginApi.sendSms$pigeonVar_messageChannelSuffix';
+  Future<void> sendSms(String phone, String graphCode, String captchaKey) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.LoginApi.sendSms$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[phone, graphCode, captchaKey],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[phone, graphCode, captchaKey]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
-  Future<LoginResult> login(
-    String phone,
-    String smsCode,
-    LoginPlatformEnum platform,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.LoginApi.login$pigeonVar_messageChannelSuffix';
+  Future<LoginResult> login(String phone, String smsCode, LoginPlatformEnum platform) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.LoginApi.login$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[phone, smsCode, platform],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[phone, smsCode, platform]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as LoginResult;
   }
 
-  Future<TokenInspection> inspectToken(
-    String token,
-    String expectedPhone,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.LoginApi.inspectToken$pigeonVar_messageChannelSuffix';
+  Future<TokenInspection> inspectToken(String token, String expectedPhone) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.LoginApi.inspectToken$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[token, expectedPhone],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[token, expectedPhone]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as TokenInspection;
   }
 }
@@ -2706,21 +2708,20 @@ class AccountApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   AccountApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<List<AccountSummary>> listAccounts() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.AccountApi.listAccounts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.AccountApi.listAccounts$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -2729,16 +2730,16 @@ class AccountApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<AccountSummary>();
   }
 
   Future<DashboardSummary> dashboardSummary() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.AccountApi.dashboardSummary$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.AccountApi.dashboardSummary$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -2747,87 +2748,80 @@ class AccountApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as DashboardSummary;
   }
 
   Future<void> setCurrentAccount(String accountId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.AccountApi.setCurrentAccount$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.AccountApi.setCurrentAccount$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[accountId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accountId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> checkLoginStatus(String accountId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.AccountApi.checkLoginStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.AccountApi.checkLoginStatus$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[accountId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accountId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> deleteAccount(String accountId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.AccountApi.deleteAccount$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.AccountApi.deleteAccount$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[accountId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accountId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> copyTokenToClipboard(String accountId, bool app) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.AccountApi.copyTokenToClipboard$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.AccountApi.copyTokenToClipboard$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[accountId, app],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accountId, app]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -2836,21 +2830,20 @@ class DeviceApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   DeviceApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<List<DeviceInfo>> syncFavoriteDevices() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.DeviceApi.syncFavoriteDevices$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.syncFavoriteDevices$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -2859,148 +2852,135 @@ class DeviceApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<DeviceInfo>();
   }
 
   /// 只读检查：经核心 DeviceIdParser.normalize 解析，并判断是否已在本地设备列表。
   Future<DeviceInspection> inspectDevice(String rawDeviceId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.DeviceApi.inspectDevice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.inspectDevice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[rawDeviceId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[rawDeviceId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as DeviceInspection;
   }
 
   Future<void> addDevice(String rawDeviceId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.DeviceApi.addDevice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.addDevice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[rawDeviceId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[rawDeviceId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> editDeviceAlias(String deviceId, String alias) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.DeviceApi.editDeviceAlias$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.editDeviceAlias$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[deviceId, alias],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[deviceId, alias]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<String> removeDevice(String deviceId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.DeviceApi.removeDevice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.removeDevice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[deviceId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[deviceId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as String;
   }
 
   Future<void> selectControlCenterDevice(String deviceId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.DeviceApi.selectControlCenterDevice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.selectControlCenterDevice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[deviceId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[deviceId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<DeviceStartResult> startDevice(String deviceId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.DeviceApi.startDevice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.startDevice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[deviceId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[deviceId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as DeviceStartResult;
   }
 
   Future<String> stopDevice(String deviceId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.DeviceApi.stopDevice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.stopDevice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[deviceId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[deviceId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as String;
   }
 }
@@ -3009,20 +2989,21 @@ class ScanApi {
   /// Constructor for [ScanApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  ScanApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
-    : pigeonVar_binaryMessenger = binaryMessenger,
-      pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-          ? '.$messageChannelSuffix'
-          : '';
+  ScanApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<ScanResult> scanDevice() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.ScanApi.scanDevice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.ScanApi.scanDevice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3031,17 +3012,17 @@ class ScanApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as ScanResult;
   }
 
   /// 相机权限被永久拒绝时，打开本应用的系统设置页。
   Future<void> openAppSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.ScanApi.openAppSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.ScanApi.openAppSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3050,10 +3031,11 @@ class ScanApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -3062,21 +3044,20 @@ class WalletApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   WalletApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<List<WalletInfo>> loadWallets() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.WalletApi.loadWallets$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.WalletApi.loadWallets$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3085,38 +3066,34 @@ class WalletApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<WalletInfo>();
   }
 
-  Future<List<RechargeProductInfo>> loadRechargeProducts(
-    String endpointId,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.WalletApi.loadRechargeProducts$pigeonVar_messageChannelSuffix';
+  Future<List<RechargeProductInfo>> loadRechargeProducts(String endpointId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.WalletApi.loadRechargeProducts$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[endpointId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[endpointId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<RechargeProductInfo>();
   }
 
   Future<int> loadAvailableScore() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.WalletApi.loadAvailableScore$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.WalletApi.loadAvailableScore$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3125,17 +3102,17 @@ class WalletApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as int;
   }
 
   /// 当前账号可用的兑换档位与最大份数（规则复用核心 ScoreExchangeParser）。
   Future<ExchangeOptions> loadExchangeOptions() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.WalletApi.loadExchangeOptions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.WalletApi.loadExchangeOptions$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3144,99 +3121,84 @@ class WalletApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as ExchangeOptions;
   }
 
   /// 份数报价：规则复用核心，金额格式化在 Kotlin。
-  Future<ExchangeQuote> exchangeQuote(
-    int unitScore,
-    int quantity,
-    int availableScore,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.WalletApi.exchangeQuote$pigeonVar_messageChannelSuffix';
+  Future<ExchangeQuote> exchangeQuote(int unitScore, int quantity, int availableScore) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.WalletApi.exchangeQuote$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[unitScore, quantity, availableScore],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[unitScore, quantity, availableScore]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as ExchangeQuote;
   }
 
   Future<ExchangeResult> exchangeScore(String endpointId, int score) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.WalletApi.exchangeScore$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.WalletApi.exchangeScore$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[endpointId, score],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[endpointId, score]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as ExchangeResult;
   }
 
-  Future<AlipayResultData> startRecharge(
-    String endpointId,
-    String ownerId,
-    String productId,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.WalletApi.startRecharge$pigeonVar_messageChannelSuffix';
+  Future<AlipayResultData> startRecharge(String endpointId, String ownerId, String productId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.WalletApi.startRecharge$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[endpointId, ownerId, productId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[endpointId, ownerId, productId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as AlipayResultData;
   }
 
   Future<RechargeCheckResult> checkRecharge(String orderId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.WalletApi.checkRecharge$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.WalletApi.checkRecharge$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[orderId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[orderId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as RechargeCheckResult;
   }
 }
@@ -3245,21 +3207,22 @@ class ScoreApi {
   /// Constructor for [ScoreApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  ScoreApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
-    : pigeonVar_binaryMessenger = binaryMessenger,
-      pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-          ? '.$messageChannelSuffix'
-          : '';
+  ScoreApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   /// 全部已登录账号的积分概览（复用核心 ScoreUiStateFactory，账号名脱敏）。
   Future<List<ScoreAccountOverview>> loadScoreOverview() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.ScoreApi.loadScoreOverview$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.ScoreApi.loadScoreOverview$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3268,12 +3231,12 @@ class ScoreApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
-    return (pigeonVar_replyValue! as List<Object?>)
-        .cast<ScoreAccountOverview>();
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<ScoreAccountOverview>();
   }
 }
 
@@ -3281,20 +3244,21 @@ class TaskApi {
   /// Constructor for [TaskApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  TaskApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
-    : pigeonVar_binaryMessenger = binaryMessenger,
-      pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-          ? '.$messageChannelSuffix'
-          : '';
+  TaskApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<bool> isRiskConfirmed() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.TaskApi.isRiskConfirmed$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.TaskApi.isRiskConfirmed$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3303,16 +3267,16 @@ class TaskApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> confirmRisk() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.TaskApi.confirmRisk$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.TaskApi.confirmRisk$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3321,15 +3285,15 @@ class TaskApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<TaskStartResult> startTasks() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.TaskApi.startTasks$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.TaskApi.startTasks$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3338,16 +3302,16 @@ class TaskApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as TaskStartResult;
   }
 
   Future<TaskRunSnapshot> currentTaskRun() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.TaskApi.currentTaskRun$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.TaskApi.currentTaskRun$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3356,16 +3320,16 @@ class TaskApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as TaskRunSnapshot;
   }
 
   Future<TaskOverview> taskOverview() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.TaskApi.taskOverview$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.TaskApi.taskOverview$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3374,10 +3338,11 @@ class TaskApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as TaskOverview;
   }
 }
@@ -3386,20 +3351,21 @@ class StatsApi {
   /// Constructor for [StatsApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  StatsApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
-    : pigeonVar_binaryMessenger = binaryMessenger,
-      pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-          ? '.$messageChannelSuffix'
-          : '';
+  StatsApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<String> refreshRecentWaterBills() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.StatsApi.refreshRecentWaterBills$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.StatsApi.refreshRecentWaterBills$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3408,50 +3374,47 @@ class StatsApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as String;
   }
 
   Future<BillPage> loadBills(String accountId, int page) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.StatsApi.loadBills$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.StatsApi.loadBills$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[accountId, page],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accountId, page]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as BillPage;
   }
 
   Future<BillRecord> loadBillPayment(String accountId, String billId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.StatsApi.loadBillPayment$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.StatsApi.loadBillPayment$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[accountId, billId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accountId, billId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as BillRecord;
   }
 }
@@ -3461,21 +3424,20 @@ class SettingsApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   SettingsApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<WaterUsageSettingsData> readWaterUsageSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.readWaterUsageSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.readWaterUsageSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3484,39 +3446,33 @@ class SettingsApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as WaterUsageSettingsData;
   }
 
-  Future<void> saveWaterUsageSettings(
-    String amountYuan,
-    String volumeMl,
-    bool visible,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.saveWaterUsageSettings$pigeonVar_messageChannelSuffix';
+  Future<void> saveWaterUsageSettings(String amountYuan, String volumeMl, bool visible) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.saveWaterUsageSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[amountYuan, volumeMl, visible],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[amountYuan, volumeMl, visible]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<AppearanceSettings> readAppearanceSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.readAppearanceSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.readAppearanceSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3525,54 +3481,50 @@ class SettingsApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as AppearanceSettings;
   }
 
   Future<void> setThemeMode(AppThemeModeEnum mode) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.setThemeMode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.setThemeMode$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[mode],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mode]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> setDynamicColor(bool enabled) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.setDynamicColor$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.setDynamicColor$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[enabled],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[enabled]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<AutoTaskSettingsData> readAutoTaskSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.readAutoTaskSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.readAutoTaskSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3581,55 +3533,51 @@ class SettingsApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as AutoTaskSettingsData;
   }
 
   Future<void> setAutoTaskEnabled(bool enabled) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.setAutoTaskEnabled$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.setAutoTaskEnabled$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[enabled],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[enabled]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> setAutoTaskTime(int hour, int minute) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.setAutoTaskTime$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.setAutoTaskTime$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[hour, minute],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[hour, minute]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// 打开系统的「闹钟与提醒」授权页（精确闹钟）。
   Future<void> openExactAlarmSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.openExactAlarmSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.openExactAlarmSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3638,16 +3586,16 @@ class SettingsApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// 打开系统的电池优化设置（忽略电池优化）。
   Future<void> openBatteryOptimizationSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.SettingsApi.openBatteryOptimizationSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.openBatteryOptimizationSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3656,10 +3604,11 @@ class SettingsApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -3668,21 +3617,20 @@ class UpdateApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   UpdateApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<UpdateCheckResult> checkUpdate() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.UpdateApi.checkUpdate$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.UpdateApi.checkUpdate$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3691,17 +3639,17 @@ class UpdateApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as UpdateCheckResult;
   }
 
   /// 按 `app_updates.policy` 判断是否到期；到期才检查（逻辑在 Kotlin，沿用 AppUpdateViewModel）。
   Future<AutoCheckResult> checkUpdateIfDue() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.UpdateApi.checkUpdateIfDue$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.UpdateApi.checkUpdateIfDue$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3710,16 +3658,16 @@ class UpdateApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as AutoCheckResult;
   }
 
   Future<AutoUpdateCheckEnum> readUpdatePolicy() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.UpdateApi.readUpdatePolicy$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.UpdateApi.readUpdatePolicy$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3728,36 +3676,34 @@ class UpdateApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as AutoUpdateCheckEnum;
   }
 
   Future<void> setUpdatePolicy(AutoUpdateCheckEnum policy) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.UpdateApi.setUpdatePolicy$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.UpdateApi.setUpdatePolicy$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[policy],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[policy]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// 当前安装包版本名（BuildConfig.VERSION_NAME）。
   Future<String> appVersion() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.UpdateApi.appVersion$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.UpdateApi.appVersion$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -3766,31 +3712,30 @@ class UpdateApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as String;
   }
 
   /// 用系统浏览器打开 http(s) 链接（登录/更新/关于页的对外链接）。
   Future<void> openExternalUrl(String url) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.water_widget.UpdateApi.openExternalUrl$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.UpdateApi.openExternalUrl$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[url],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[url]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -3800,72 +3745,65 @@ class UpdateApi {
 /// not be called multiple times for the same `instanceName`. To deliver
 /// events to multiple listeners, call this method once and listen to the
 /// returned broadcast stream multiple times instead.
-Stream<DeviceControlState> watchDeviceState({String instanceName = ''}) {
+Stream<DeviceControlState> watchDeviceState( {String instanceName = ''}) {
   if (instanceName.isNotEmpty) {
     instanceName = '.$instanceName';
   }
-  final EventChannel watchDeviceStateChannel = EventChannel(
-    'dev.flutter.pigeon.water_widget.BridgeEventStream.watchDeviceState$instanceName',
-    pigeonMethodCodec,
-  );
+  final EventChannel watchDeviceStateChannel =
+      EventChannel('dev.flutter.pigeon.dayu_zhishui.BridgeEventStream.watchDeviceState$instanceName', pigeonMethodCodec);
   return watchDeviceStateChannel.receiveBroadcastStream().map((dynamic event) {
     return event as DeviceControlState;
   });
 }
-
+    
 /// Returns a broadcast [Stream] of events from the `watchTaskRun` event channel.
 ///
 /// Each call to this method creates a new [EventChannel], so it should
 /// not be called multiple times for the same `instanceName`. To deliver
 /// events to multiple listeners, call this method once and listen to the
 /// returned broadcast stream multiple times instead.
-Stream<TaskRunSnapshot> watchTaskRun({String instanceName = ''}) {
+Stream<TaskRunSnapshot> watchTaskRun( {String instanceName = ''}) {
   if (instanceName.isNotEmpty) {
     instanceName = '.$instanceName';
   }
-  final EventChannel watchTaskRunChannel = EventChannel(
-    'dev.flutter.pigeon.water_widget.BridgeEventStream.watchTaskRun$instanceName',
-    pigeonMethodCodec,
-  );
+  final EventChannel watchTaskRunChannel =
+      EventChannel('dev.flutter.pigeon.dayu_zhishui.BridgeEventStream.watchTaskRun$instanceName', pigeonMethodCodec);
   return watchTaskRunChannel.receiveBroadcastStream().map((dynamic event) {
     return event as TaskRunSnapshot;
   });
 }
-
+    
 /// Returns a broadcast [Stream] of events from the `watchLoginStatus` event channel.
 ///
 /// Each call to this method creates a new [EventChannel], so it should
 /// not be called multiple times for the same `instanceName`. To deliver
 /// events to multiple listeners, call this method once and listen to the
 /// returned broadcast stream multiple times instead.
-Stream<List> watchLoginStatus({String instanceName = ''}) {
+Stream<List> watchLoginStatus( {String instanceName = ''}) {
   if (instanceName.isNotEmpty) {
     instanceName = '.$instanceName';
   }
-  final EventChannel watchLoginStatusChannel = EventChannel(
-    'dev.flutter.pigeon.water_widget.BridgeEventStream.watchLoginStatus$instanceName',
-    pigeonMethodCodec,
-  );
+  final EventChannel watchLoginStatusChannel =
+      EventChannel('dev.flutter.pigeon.dayu_zhishui.BridgeEventStream.watchLoginStatus$instanceName', pigeonMethodCodec);
   return watchLoginStatusChannel.receiveBroadcastStream().map((dynamic event) {
     return event as List;
   });
 }
-
+    
 /// Returns a broadcast [Stream] of events from the `watchUpdateStatus` event channel.
 ///
 /// Each call to this method creates a new [EventChannel], so it should
 /// not be called multiple times for the same `instanceName`. To deliver
 /// events to multiple listeners, call this method once and listen to the
 /// returned broadcast stream multiple times instead.
-Stream<UpdateCheckResult> watchUpdateStatus({String instanceName = ''}) {
+Stream<UpdateCheckResult> watchUpdateStatus( {String instanceName = ''}) {
   if (instanceName.isNotEmpty) {
     instanceName = '.$instanceName';
   }
-  final EventChannel watchUpdateStatusChannel = EventChannel(
-    'dev.flutter.pigeon.water_widget.BridgeEventStream.watchUpdateStatus$instanceName',
-    pigeonMethodCodec,
-  );
+  final EventChannel watchUpdateStatusChannel =
+      EventChannel('dev.flutter.pigeon.dayu_zhishui.BridgeEventStream.watchUpdateStatus$instanceName', pigeonMethodCodec);
   return watchUpdateStatusChannel.receiveBroadcastStream().map((dynamic event) {
     return event as UpdateCheckResult;
   });
 }
+    

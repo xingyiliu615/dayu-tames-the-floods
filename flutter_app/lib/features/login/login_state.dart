@@ -7,7 +7,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/l10n/strings_login.dart';
+import 'package:dayu_zhishui/l10n/strings_login.dart';
 
 @immutable
 class LoginState {

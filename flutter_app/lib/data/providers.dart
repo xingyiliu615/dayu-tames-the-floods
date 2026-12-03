@@ -1,20 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/data/fake/fake_account_store.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/repositories/account_repository.dart';
-import 'package:water_widget/data/repositories/device_repository.dart';
-import 'package:water_widget/data/repositories/device_state_repository.dart';
-import 'package:water_widget/data/repositories/login_repository.dart';
-import 'package:water_widget/data/repositories/login_status_repository.dart';
-import 'package:water_widget/data/repositories/scan_repository.dart';
-import 'package:water_widget/data/repositories/score_repository.dart';
-import 'package:water_widget/data/repositories/settings_repository.dart';
-import 'package:water_widget/data/repositories/stats_repository.dart';
-import 'package:water_widget/data/repositories/task_repository.dart';
-import 'package:water_widget/data/repositories/task_run_repository.dart';
-import 'package:water_widget/data/repositories/update_repository.dart';
-import 'package:water_widget/data/repositories/wallet_repository.dart';
+import 'package:dayu_zhishui/data/fake/fake_account_store.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/repositories/account_repository.dart';
+import 'package:dayu_zhishui/data/repositories/device_repository.dart';
+import 'package:dayu_zhishui/data/repositories/device_state_repository.dart';
+import 'package:dayu_zhishui/data/repositories/login_repository.dart';
+import 'package:dayu_zhishui/data/repositories/login_status_repository.dart';
+import 'package:dayu_zhishui/data/repositories/scan_repository.dart';
+import 'package:dayu_zhishui/data/repositories/score_repository.dart';
+import 'package:dayu_zhishui/data/repositories/settings_repository.dart';
+import 'package:dayu_zhishui/data/repositories/stats_repository.dart';
+import 'package:dayu_zhishui/data/repositories/task_repository.dart';
+import 'package:dayu_zhishui/data/repositories/task_run_repository.dart';
+import 'package:dayu_zhishui/data/repositories/update_repository.dart';
+import 'package:dayu_zhishui/data/repositories/wallet_repository.dart';
 
 /// 是否启用内存假数据：`--dart-define=USE_FAKE_DATA=true` 时开启。
 const bool useFakeData = bool.fromEnvironment('USE_FAKE_DATA');

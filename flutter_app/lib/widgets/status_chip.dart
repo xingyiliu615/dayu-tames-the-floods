@@ -3,7 +3,7 @@
 // F4.5：去掉自绘胶囊容器；形状、高度、内边距用 `Chip` 默认值。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_color_scheme.dart';
+import 'package:dayu_zhishui/theme/app_color_scheme.dart';
 
 enum StatusTone { neutral, primary, success, warning, error }
 

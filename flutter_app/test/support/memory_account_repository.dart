@@ -1,9 +1,9 @@
 // 测试用有状态账号仓库：模拟原生 AccountStore 的当前账号/删除回退行为。
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/repositories/account_repository.dart';
-import 'package:water_widget/data/result.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/repositories/account_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
 
 const AppError networkError = AppError(
   AppErrorCode.network,

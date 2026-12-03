@@ -4,7 +4,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:water_widget/app/app_exit.dart';
+import 'package:dayu_zhishui/app/app_exit.dart';
 
 final appExitProvider = Provider<AppExit>((ref) => const ChannelAppExit());
 

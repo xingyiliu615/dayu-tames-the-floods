@@ -2,9 +2,9 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/features/debug/gallery/gallery_widgets.dart';
-import 'package:water_widget/l10n/strings_gallery.dart';
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/features/debug/gallery/gallery_widgets.dart';
+import 'package:dayu_zhishui/l10n/strings_gallery.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class NavigationSection extends StatefulWidget {
   const NavigationSection({super.key});

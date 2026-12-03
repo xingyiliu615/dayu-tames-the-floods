@@ -3,14 +3,14 @@
 // 与旧版 AutoTaskSettings.kt 对齐：开关直接写 AutoTasks 并重新调度；时间用系统时间选择器；
 // 未授予精确闹钟权限时显示「待授权」和授权按钮；从系统设置返回后重新读取状态。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_widget/app/app_top_bar.dart';
+import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/features/me/auto_task_controller.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/features/me/auto_task_controller.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class AutoTaskPage extends ConsumerStatefulWidget {
   const AutoTaskPage({super.key});

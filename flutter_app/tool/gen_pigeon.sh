@@ -9,8 +9,8 @@ cd "$ROOT"
 
 PIGEON_IN="pigeons/bridge_api.dart"
 DART_OUT="lib/data/generated/bridge_api.g.dart"
-KOTLIN_OUT="android/app/src/main/kotlin/com/water/widget/bridge/pigeon/BridgeApi.g.kt"
-KOTLIN_PACKAGE="com.water.widget.bridge.pigeon"
+KOTLIN_OUT="android/app/src/main/kotlin/com/dayu/zhishui/bridge/pigeon/BridgeApi.g.kt"
+KOTLIN_PACKAGE="com.dayu.zhishui.bridge.pigeon"
 
 flutter pub get
 

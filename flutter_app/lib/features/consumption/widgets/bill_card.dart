@@ -1,11 +1,11 @@
 // 单笔接水消费：金额/水量（原生格式化）+ 可展开支付明细。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/features/consumption/consumption_state.dart';
-import 'package:water_widget/l10n/strings_consumption.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/features/consumption/consumption_state.dart';
+import 'package:dayu_zhishui/l10n/strings_consumption.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class BillCard extends StatefulWidget {
   const BillCard({

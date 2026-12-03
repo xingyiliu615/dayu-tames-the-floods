@@ -31,7 +31,7 @@ val miniSignSalt = secretsProps.getProperty("MINI_SIGN_SALT", "")
 val apiCid = secretsProps.getProperty("API_CID", "")
 
 android {
-    namespace = "com.water.widget"
+    namespace = "com.dayu.zhishui"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -42,11 +42,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.water.widget"
+        applicationId = "com.dayu.zhishui"
         minSdk = 33
         targetSdk = 35
-        versionCode = 23
-        versionName = "5.5.0"
+        versionCode = 1
+        versionName = "1.0.0"
 
         // 敏感配置注入 BuildConfig（与原工程字段一致）。
         buildConfigField("String", "API_GATEWAY", "\"${apiGateway}\"")
@@ -113,6 +113,11 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+// APK 产物名随品牌：dayu-zhishui-debug.apk / dayu-zhishui-release.apk。
+base {
+    archivesName.set("dayu-zhishui")
 }
 
 flutter {

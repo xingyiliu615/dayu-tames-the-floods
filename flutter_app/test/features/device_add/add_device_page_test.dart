@@ -2,18 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/device_repository.dart';
-import 'package:water_widget/data/repositories/scan_repository.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/device_add/add_device_page.dart';
-import 'package:water_widget/features/device_add/add_device_state.dart';
-import 'package:water_widget/l10n/strings_device_add.dart';
-import 'package:water_widget/theme/app_theme.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/device_repository.dart';
+import 'package:dayu_zhishui/data/repositories/scan_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/device_add/add_device_page.dart';
+import 'package:dayu_zhishui/features/device_add/add_device_state.dart';
+import 'package:dayu_zhishui/l10n/strings_device_add.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
 
 void main() {
   testWidgets('扫码结果自动填入原生解析后的设备编号', (tester) async {

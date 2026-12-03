@@ -1,8 +1,8 @@
 // debug/测试用内存账号状态：让 Fake 登录、切换、删除在界面上真实生效。
 //
 // 只保存脱敏手机号与不透明 accountId，不涉及 token；正式构建始终走原生 AccountStore。
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 
 class FakeAccountStore {
   FakeAccountStore([List<AccountSummary>? initial])

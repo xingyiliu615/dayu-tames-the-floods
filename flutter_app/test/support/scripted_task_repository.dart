@@ -1,8 +1,8 @@
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/repositories/task_repository.dart';
-import 'package:water_widget/data/result.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/repositories/task_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
 
 /// 任务 repository 的可控测试替身：按需返回账号统计、运行快照、启动/确认结果。
 class ScriptedTaskRepository implements TaskRepository {

@@ -1,8 +1,8 @@
 // 额度详情·积分段视图状态。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 
 enum ScoreStatus { loading, error, empty, data }
 

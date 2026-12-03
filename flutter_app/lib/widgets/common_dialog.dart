@@ -1,7 +1,7 @@
 ﻿// 统一确认对话框：M3 AlertDialog + 连续圆角 + 危险操作错误色。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
 
 class CommonDialog extends StatelessWidget {
   const CommonDialog({

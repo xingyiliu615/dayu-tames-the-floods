@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/data/account_revision.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/login_repository.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/login/login_controller.dart';
-import 'package:water_widget/features/login/login_state.dart';
-import 'package:water_widget/l10n/strings_login.dart';
+import 'package:dayu_zhishui/data/account_revision.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/login_repository.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/login/login_controller.dart';
+import 'package:dayu_zhishui/features/login/login_state.dart';
+import 'package:dayu_zhishui/l10n/strings_login.dart';
 
 const LoginArgs _args = '';
 

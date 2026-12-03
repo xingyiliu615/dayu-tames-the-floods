@@ -1,8 +1,8 @@
-import 'package:water_widget/data/fake/fake_account_store.dart';
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/result.dart';
+import 'package:dayu_zhishui/data/fake/fake_account_store.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/result.dart';
 
 /// 账户域 repository。
 abstract class AccountRepository {

@@ -5,31 +5,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:water_widget/app/app.dart';
-import 'package:water_widget/app/app_exit.dart';
-import 'package:water_widget/app/channel_app_exit.dart';
-import 'package:water_widget/app/native_entry_source.dart';
-import 'package:water_widget/data/fake/fake_scenario.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/repositories/account_repository.dart';
-import 'package:water_widget/data/repositories/device_repository.dart';
-import 'package:water_widget/data/repositories/device_state_repository.dart';
-import 'package:water_widget/data/repositories/login_repository.dart';
-import 'package:water_widget/data/repositories/login_status_repository.dart';
-import 'package:water_widget/data/repositories/scan_repository.dart';
-import 'package:water_widget/data/repositories/score_repository.dart';
-import 'package:water_widget/data/repositories/settings_repository.dart';
-import 'package:water_widget/data/repositories/stats_repository.dart';
-import 'package:water_widget/data/repositories/task_repository.dart';
-import 'package:water_widget/data/repositories/task_run_repository.dart';
-import 'package:water_widget/data/repositories/update_repository.dart';
-import 'package:water_widget/data/repositories/wallet_repository.dart';
-import 'package:water_widget/features/legal/consent_store.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_legal.dart';
-import 'package:water_widget/l10n/strings_login.dart';
-import 'package:water_widget/theme/theme.dart';
+import 'package:dayu_zhishui/app/app.dart';
+import 'package:dayu_zhishui/app/app_exit.dart';
+import 'package:dayu_zhishui/app/channel_app_exit.dart';
+import 'package:dayu_zhishui/app/native_entry_source.dart';
+import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/account_repository.dart';
+import 'package:dayu_zhishui/data/repositories/device_repository.dart';
+import 'package:dayu_zhishui/data/repositories/device_state_repository.dart';
+import 'package:dayu_zhishui/data/repositories/login_repository.dart';
+import 'package:dayu_zhishui/data/repositories/login_status_repository.dart';
+import 'package:dayu_zhishui/data/repositories/scan_repository.dart';
+import 'package:dayu_zhishui/data/repositories/score_repository.dart';
+import 'package:dayu_zhishui/data/repositories/settings_repository.dart';
+import 'package:dayu_zhishui/data/repositories/stats_repository.dart';
+import 'package:dayu_zhishui/data/repositories/task_repository.dart';
+import 'package:dayu_zhishui/data/repositories/task_run_repository.dart';
+import 'package:dayu_zhishui/data/repositories/update_repository.dart';
+import 'package:dayu_zhishui/data/repositories/wallet_repository.dart';
+import 'package:dayu_zhishui/features/legal/consent_store.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_legal.dart';
+import 'package:dayu_zhishui/l10n/strings_login.dart';
+import 'package:dayu_zhishui/theme/theme.dart';
 
 import '../../support/fake_native_entry_source.dart';
 import '../../support/network_spy.dart';
@@ -209,7 +209,8 @@ void main() {
     expect(find.text(LegalStrings.noticeTitle), findsNothing);
     expect(find.text(LegalStrings.welcomeTitle), findsNothing);
     expect(find.text(AppStrings.homeTitle), findsOneWidget);
-    // 直接进入应用：启动检查更新（自动检查策略）合法发生。
+    // 直接进入应用：启动流程允许联网；R1 起更新检查暂停（kAppUpdateCheckEnabled = false），
+    // 这里的调用来自账号/首页等启动请求。
     expect(spy.calls, isNotEmpty);
   });
 

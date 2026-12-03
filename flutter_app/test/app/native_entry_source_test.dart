@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/app/native_entry.dart';
-import 'package:water_widget/app/native_entry_source.dart';
+import 'package:dayu_zhishui/app/native_entry.dart';
+import 'package:dayu_zhishui/app/native_entry_source.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

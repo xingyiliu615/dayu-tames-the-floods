@@ -1,7 +1,7 @@
 // 添加设备页视图状态与操作结果。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/app_error.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
 
 enum AddDeviceSaveStatus { saved, duplicate, invalid, error }
 

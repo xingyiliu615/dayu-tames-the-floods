@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:water_widget/theme/theme_settings.dart';
+import 'package:dayu_zhishui/theme/theme_settings.dart';
 
 /// 在 `main()` 中通过 override 注入，避免 Widget 层重复异步读取。
 final sharedPreferencesProvider = Provider<SharedPreferences>(

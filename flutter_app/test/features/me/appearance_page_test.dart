@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:water_widget/features/me/appearance_page.dart';
-import 'package:water_widget/l10n/strings_me.dart';
-import 'package:water_widget/theme/theme.dart';
+import 'package:dayu_zhishui/features/me/appearance_page.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
+import 'package:dayu_zhishui/theme/theme.dart';
 
 Future<void> _tapMode(WidgetTester tester, String label) async {
   final handle = tester.ensureSemantics();

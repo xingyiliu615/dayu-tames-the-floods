@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:water_widget/theme/theme_settings.dart';
+import 'package:dayu_zhishui/theme/theme_settings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

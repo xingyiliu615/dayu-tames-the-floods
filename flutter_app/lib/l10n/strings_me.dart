@@ -151,6 +151,10 @@ abstract final class MeStrings {
 
   static String updateVersionLabel(String version) => '当前版本 v$version';
 
+  /// 关于页版本行：版本号 + 上游出处（R1 改名后固定写法）。
+  static String aboutVersionLine(String version) =>
+      '$version · 基于 life-798（MIT）修改';
+
   static String updateStatusAvailable(String version) => '发现新版本 v$version';
 
   static String updateAvailableTitleOf(String version) => '发现新版本 v$version';
@@ -158,7 +162,7 @@ abstract final class MeStrings {
   // ============================ 关于 ============================
   static const String aboutTitle = '关于';
   static const String aboutVersion = '版本';
-  static const String aboutProject = '开源地址';
+  static const String aboutProject = '上游项目';
   static const String aboutProjectValue = 'github.com/nocookies111/life-798';
   static const String aboutProjectUrl =
       'https://github.com/nocookies111/life-798';

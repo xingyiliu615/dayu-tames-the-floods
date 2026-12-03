@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/app/shared_axis_page_transitions.dart';
-import 'package:water_widget/theme/app_theme.dart';
+import 'package:dayu_zhishui/app/shared_axis_page_transitions.dart';
+import 'package:dayu_zhishui/theme/app_theme.dart';
 
 void main() {
   test('二级页转场使用官方 SharedAxis，时长不超过 300ms', () {

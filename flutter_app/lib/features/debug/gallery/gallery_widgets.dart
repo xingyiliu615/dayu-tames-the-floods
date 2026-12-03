@@ -2,7 +2,7 @@
 // 只做布局，不定义任何视觉 token；颜色/字号全部来自当前 Theme。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 /// 一个组件分组：标题、来源、若干演示项。
 class GallerySection extends StatelessWidget {

@@ -1,14 +1,14 @@
 // 额度详情·积分段：多账号积分概览、明细分页展示与积分兑换入口。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/features/quota/score_state.dart';
-import 'package:water_widget/features/quota/wallet_state.dart';
-import 'package:water_widget/features/quota/widgets/quota_skeleton.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_quota.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/features/quota/score_state.dart';
+import 'package:dayu_zhishui/features/quota/wallet_state.dart';
+import 'package:dayu_zhishui/features/quota/widgets/quota_skeleton.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_quota.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 const int _initialLogCount = 8;
 const int _logPageSize = 12;

@@ -1,9 +1,9 @@
 // 统计指标卡：标签 + 等宽金额 + 可选单位/次要数值，可点击。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/amount_text.dart';
-import 'package:water_widget/widgets/common_card.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/amount_text.dart';
+import 'package:dayu_zhishui/widgets/common_card.dart';
 
 class MetricCard extends StatelessWidget {
   const MetricCard({

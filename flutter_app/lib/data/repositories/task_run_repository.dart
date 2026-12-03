@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 
 /// 任务运行进度与结果事件流（Kotlin 前台服务是唯一执行者）。
 ///

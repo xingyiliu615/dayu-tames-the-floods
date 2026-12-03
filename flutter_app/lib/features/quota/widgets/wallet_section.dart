@@ -1,14 +1,14 @@
 // 额度详情·钱包段：钱包选择、充值档位、支付宝充值状态与待核对订单。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/features/quota/wallet_state.dart';
-import 'package:water_widget/features/quota/widgets/quota_skeleton.dart';
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/l10n/strings_quota.dart';
-import 'package:water_widget/theme/app_color_scheme.dart';
-import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/widgets/widgets.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/features/quota/wallet_state.dart';
+import 'package:dayu_zhishui/features/quota/widgets/quota_skeleton.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/l10n/strings_quota.dart';
+import 'package:dayu_zhishui/theme/app_color_scheme.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
+import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class WalletSection extends StatelessWidget {
   const WalletSection({

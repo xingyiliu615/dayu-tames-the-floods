@@ -5,8 +5,8 @@
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/l10n/strings.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class LoadingSkeleton extends StatelessWidget {
   const LoadingSkeleton({

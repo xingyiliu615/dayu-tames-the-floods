@@ -7,11 +7,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/providers.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/me/me_state.dart';
-import 'package:water_widget/l10n/strings_me.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/me/me_state.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
 
 final autoTaskControllerProvider =
     NotifierProvider<AutoTaskController, AutoTaskState>(AutoTaskController.new);

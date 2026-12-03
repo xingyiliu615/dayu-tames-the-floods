@@ -1,8 +1,8 @@
 # bridge 覆盖清单（会话 2 产物）
 
 > 逐行对应 `docs/bridge-inventory.md` 的 B-001~B-032。状态只有「已实现」与「不需要」（附理由），无「未实现」。
-> 通道方法列给出 Dart 调用入口（Pigeon 生成的 `XxxApi` 客户端）；Kotlin 适配类在 `com.water.widget.bridge` 包。
-> 事件流类在 `com.water.widget.bridge.pigeon`（由 Pigeon 从单一 `@EventChannelApi` 类 `BridgeEventStream` 生成）。
+> 通道方法列给出 Dart 调用入口（Pigeon 生成的 `XxxApi` 客户端）；Kotlin 适配类在 `com.dayu.zhishui.bridge` 包。
+> 事件流类在 `com.dayu.zhishui.bridge.pigeon`（由 Pigeon 从单一 `@EventChannelApi` 类 `BridgeEventStream` 生成）。
 
 ## 1. 覆盖总表
 
@@ -72,7 +72,7 @@
 
 | 编号 | 通道方法 | Kotlin 适配类 | 状态 | 说明 / 理由 |
 |---|---|---|---|---|
-| B-045 | `com.water.widget/native_entry`：Dart `takeInitialEntry`；原生 `open` | `MainActivity` + `NativeRoutes` + `lib/app/native_entry_source.dart` | 已实现 | 通知/磁贴/小部件点击的 Intent 目标由已删除的 Compose `ConfigActivity` 改为 `MainActivity`，只带 `EXTRA_ROUTE`（当前仅 `home`）与恢复标记；冷启动由 Flutter 主动取走、热启动由 `onNewIntent` 推送。页面映射、未知路由兜底首页、回根页与「出水失败」提示都在 Dart（文案逐字沿用 `ConfigActivity.kt:136`）。 |
+| B-045 | `com.dayu.zhishui/native_entry`：Dart `takeInitialEntry`；原生 `open` | `MainActivity` + `NativeRoutes` + `lib/app/native_entry_source.dart` | 已实现 | 通知/磁贴/小部件点击的 Intent 目标由已删除的 Compose `ConfigActivity` 改为 `MainActivity`，只带 `EXTRA_ROUTE`（当前仅 `home`）与恢复标记；冷启动由 Flutter 主动取走、热启动由 `onNewIntent` 推送。页面映射、未知路由兜底首页、回根页与「出水失败」提示都在 Dart（文案逐字沿用 `ConfigActivity.kt:136`）。 |
 | B-046 | （无 Dart 方法）`WidgetRefresh.request(context)` | `WidgetRefresh`（bridge 新增） | 已实现 | 设备新增/删除/设为默认成功后发送标准 `APPWIDGET_UPDATE` 广播，恢复原 `ConfigActivity.updateWidgets()` 的刷新时机；小部件触发条件、文案与数据来源不变（D49）。 |
 
 ## 1.5 会话 9 新增/补齐的原生能力

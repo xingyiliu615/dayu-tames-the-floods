@@ -2,13 +2,13 @@
 // 内容按来源分组：官方 SDK / animations / material_3_expressive。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/features/debug/gallery/actions_section.dart';
-import 'package:water_widget/features/debug/gallery/containers_section.dart';
-import 'package:water_widget/features/debug/gallery/feedback_section.dart';
-import 'package:water_widget/features/debug/gallery/motion_section.dart';
-import 'package:water_widget/features/debug/gallery/navigation_section.dart';
-import 'package:water_widget/l10n/strings_gallery.dart';
-import 'package:water_widget/theme/app_tokens.dart';
+import 'package:dayu_zhishui/features/debug/gallery/actions_section.dart';
+import 'package:dayu_zhishui/features/debug/gallery/containers_section.dart';
+import 'package:dayu_zhishui/features/debug/gallery/feedback_section.dart';
+import 'package:dayu_zhishui/features/debug/gallery/motion_section.dart';
+import 'package:dayu_zhishui/features/debug/gallery/navigation_section.dart';
+import 'package:dayu_zhishui/l10n/strings_gallery.dart';
+import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class M3GalleryPage extends StatelessWidget {
   const M3GalleryPage({super.key});

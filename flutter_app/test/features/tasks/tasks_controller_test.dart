@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:water_widget/data/app_error.dart';
-import 'package:water_widget/data/fake/fake_data.dart';
-import 'package:water_widget/data/generated/bridge_api.g.dart';
-import 'package:water_widget/data/result.dart';
-import 'package:water_widget/features/tasks/tasks_controller.dart';
-import 'package:water_widget/features/tasks/tasks_state.dart';
-import 'package:water_widget/l10n/strings_tasks.dart';
+import 'package:dayu_zhishui/data/app_error.dart';
+import 'package:dayu_zhishui/data/fake/fake_data.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/tasks/tasks_controller.dart';
+import 'package:dayu_zhishui/features/tasks/tasks_state.dart';
+import 'package:dayu_zhishui/l10n/strings_tasks.dart';
 
 import '../../support/scripted_task_repository.dart';
 import '../../support/task_test_container.dart';
