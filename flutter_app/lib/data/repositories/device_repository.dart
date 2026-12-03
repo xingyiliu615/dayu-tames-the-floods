@@ -7,6 +7,9 @@ import 'package:water_widget/data/result.dart';
 abstract class DeviceRepository {
   Future<Result<List<DeviceInfo>>> syncFavoriteDevices();
 
+  /// 只读检查：原生 DeviceIdParser 解析 + 本地重复判断（Dart 不复制解析规则）。
+  Future<Result<DeviceInspection>> inspectDevice(String rawDeviceId);
+
   Future<Result<void>> addDevice(String rawDeviceId);
 
   Future<Result<void>> editDeviceAlias(String deviceId, String alias);
@@ -29,6 +32,10 @@ class PigeonDeviceRepository implements DeviceRepository {
   @override
   Future<Result<List<DeviceInfo>>> syncFavoriteDevices() =>
       guard(() => _api.syncFavoriteDevices());
+
+  @override
+  Future<Result<DeviceInspection>> inspectDevice(String rawDeviceId) =>
+      guard(() => _api.inspectDevice(rawDeviceId));
 
   @override
   Future<Result<void>> addDevice(String rawDeviceId) =>
@@ -69,6 +76,7 @@ class FakeDeviceRepository implements DeviceRepository {
     this.stopResult,
     this.onControlState,
     this.stateful = false,
+    this.inspection,
   }) : _devices = List<DeviceInfo>.of(devices ?? fakeDevices());
 
   final FakeScenario scenario;
@@ -77,6 +85,7 @@ class FakeDeviceRepository implements DeviceRepository {
   final String? stopResult;
   final void Function(DeviceControlState state)? onControlState;
   final bool stateful;
+  final DeviceInspection? inspection;
 
   final List<DeviceInfo> _devices;
 
@@ -85,12 +94,28 @@ class FakeDeviceRepository implements DeviceRepository {
 
   @override
   Future<Result<List<DeviceInfo>>> syncFavoriteDevices() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => devices,
-          empty: () => const <DeviceInfo>[],
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => devices,
+      empty: () => const <DeviceInfo>[],
+    ),
+  );
+
+  @override
+  Future<Result<DeviceInspection>> inspectDevice(String rawDeviceId) => guard(
+    () => resolveFake(
+      scenario,
+      data: () =>
+          inspection ??
+          fakeDeviceInspection(
+            valid: rawDeviceId.trim().isNotEmpty,
+            duplicate: _devices.any(
+              (device) => device.id == rawDeviceId.trim(),
+            ),
+          ),
+      empty: () => inspection ?? fakeDeviceInspection(),
+    ),
+  );
 
   @override
   Future<Result<void>> addDevice(String rawDeviceId) async {
@@ -133,8 +158,9 @@ class FakeDeviceRepository implements DeviceRepository {
     if (result case Err<String>()) return result;
     final value = (result as Ok<String>).value;
     if (!stateful) return Ok<String>(value);
-    final wasDefault = _devices
-        .any((device) => device.id == deviceId && device.isControlCenterDevice);
+    final wasDefault = _devices.any(
+      (device) => device.id == deviceId && device.isControlCenterDevice,
+    );
     _devices.removeWhere((device) => device.id == deviceId);
     if (wasDefault && _devices.isNotEmpty) _select(_devices.first.id);
     return Ok<String>(value);
@@ -195,8 +221,8 @@ class FakeDeviceRepository implements DeviceRepository {
   }
 
   static DeviceInfo _copy(DeviceInfo device) => DeviceInfo(
-        id: device.id,
-        name: device.name,
-        isControlCenterDevice: device.isControlCenterDevice,
-      );
+    id: device.id,
+    name: device.name,
+    isControlCenterDevice: device.isControlCenterDevice,
+  );
 }

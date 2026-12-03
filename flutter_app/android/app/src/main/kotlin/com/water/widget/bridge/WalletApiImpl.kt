@@ -12,8 +12,14 @@ import com.water.widget.TokenValidity
 import com.water.widget.WalletResponseParser
 import com.water.widget.bridge.pigeon.AlipayResultData
 import com.water.widget.bridge.pigeon.AlipayResultKindEnum
+import com.water.widget.bridge.pigeon.ExchangeOption
+import com.water.widget.bridge.pigeon.ExchangeOptions
+import com.water.widget.bridge.pigeon.ExchangeQuote
 import com.water.widget.bridge.pigeon.ExchangeResult
+import com.water.widget.bridge.pigeon.FlutterError
+import com.water.widget.bridge.pigeon.RechargeCheckResult
 import com.water.widget.bridge.pigeon.RechargeProductInfo
+import com.water.widget.bridge.pigeon.RechargeStatusEnum
 import com.water.widget.bridge.pigeon.WalletApi
 import com.water.widget.bridge.pigeon.WalletInfo
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +80,35 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
         score.toLong()
     }
 
+    override suspend fun loadExchangeOptions(): ExchangeOptions = withContext(Dispatchers.IO) {
+        // 档位来自核心 ScoreExchangeParser.amounts，最大份数按核心 totalScore 的同一规则计算。
+        val available = loadAvailableScore().toInt()
+        ExchangeOptions(
+            availableScore = available.toLong(),
+            options = ScoreExchangeParser.amounts.map { unit ->
+                ExchangeOption(
+                    unitScore = unit.toLong(),
+                    moneyText = "¥" + money(unit / 1000.0),
+                    maxQuantity = (available / unit).toLong()
+                )
+            }
+        )
+    }
+
+    override suspend fun exchangeQuote(unitScore: Long, quantity: Long, availableScore: Long): ExchangeQuote {
+        // 规则复用核心 ScoreExchangeParser.totalScore；金额格式化也在 Kotlin。
+        val total = try {
+            ScoreExchangeParser.totalScore(
+                unitScore.toInt(),
+                quantity.toInt(),
+                availableScore.toInt()
+            )
+        } catch (_: ArithmeticException) {
+            null
+        } ?: return ExchangeQuote(false, 0, "", "份数无效或积分不足，请重新选择")
+        return ExchangeQuote(true, total.toLong(), "¥" + money(total / 1000.0), "")
+    }
+
     override suspend fun exchangeScore(endpointId: String, score: Long): ExchangeResult =
         withContext(Dispatchers.IO) {
             val appToken = currentAppToken() ?: throw BridgeError.invalid("需要用水登录")
@@ -115,30 +150,37 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
 
     override suspend fun startRecharge(endpointId: String, ownerId: String, productId: String): AlipayResultData {
         // moved from WalletActivity.kt:338-465（startRecharge/requestAlipay/launchAlipay/checkRecharge）
-        val account = AccountStore.getCurrent(activity) ?: return AlipayResultData(AlipayResultKindEnum.FAILED, "需要用水登录")
+        val account = AccountStore.getCurrent(activity)
+            ?: return AlipayResultData(AlipayResultKindEnum.FAILED, "需要用水登录", "")
         val appToken = account.appToken.orEmpty()
-        if (appToken.isBlank()) return AlipayResultData(AlipayResultKindEnum.FAILED, "需要用水登录")
+        if (appToken.isBlank()) {
+            return AlipayResultData(AlipayResultKindEnum.FAILED, "需要用水登录", "")
+        }
         val wallet = loadWallets().firstOrNull { it.endpointId == endpointId && it.ownerId == ownerId }
-            ?: return AlipayResultData(AlipayResultKindEnum.FAILED, "钱包不可用")
+            ?: return AlipayResultData(AlipayResultKindEnum.FAILED, "钱包不可用", "")
 
         // 创建充值订单
         val orderResponse = awaitJson {
             IlifeApi.createRechargeOrderWithToken(appToken, endpointId, ownerId, productId, it)
         }.json
-        if (orderResponse == null) return AlipayResultData(AlipayResultKindEnum.FAILED, "创建充值订单失败：网络错误")
+        if (orderResponse == null) {
+            return AlipayResultData(AlipayResultKindEnum.FAILED, "创建充值订单失败：网络错误", "")
+        }
         val orderId = try {
             WalletResponseParser.parseOrderId(orderResponse)
         } catch (e: IllegalArgumentException) {
-            return AlipayResultData(AlipayResultKindEnum.FAILED, e.message ?: "创建充值订单失败")
+            return AlipayResultData(AlipayResultKindEnum.FAILED, e.message ?: "创建充值订单失败", "")
         }
 
         // 获取支付宝支付字符串
         val prepayResponse = awaitJson { IlifeApi.prepayAlipayWithToken(appToken, orderId, it) }.json
-        if (prepayResponse == null) return AlipayResultData(AlipayResultKindEnum.FAILED, "发起支付宝支付失败：网络错误")
+        if (prepayResponse == null) {
+            return AlipayResultData(AlipayResultKindEnum.FAILED, "发起支付宝支付失败：网络错误", orderId)
+        }
         val paymentString = try {
             WalletResponseParser.parsePaymentString(prepayResponse)
         } catch (e: IllegalArgumentException) {
-            return AlipayResultData(AlipayResultKindEnum.FAILED, e.message ?: "发起支付宝支付失败")
+            return AlipayResultData(AlipayResultKindEnum.FAILED, e.message ?: "发起支付宝支付失败", orderId)
         }
 
         // 调起支付宝（阻塞，需后台线程）
@@ -152,24 +194,43 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
 
         return when (result.kind) {
             AlipayResultKind.SUCCESS, AlipayResultKind.PROCESSING -> {
-                val (status, message) = doCheckRecharge(appToken, orderId)
+                val (status, message) = try {
+                    doCheckRecharge(appToken, orderId)
+                } catch (e: FlutterError) {
+                    // 支付已返回但核对失败（网络/解析）：保留订单号让界面可再次核对，
+                    // 与原 WalletActivity 保留 pendingRechargeOrderId 的行为一致。
+                    return AlipayResultData(
+                        AlipayResultKindEnum.PROCESSING,
+                        e.message ?: "查询充值订单失败，请稍后重试",
+                        orderId
+                    )
+                }
                 when (status) {
-                    3 -> AlipayResultData(AlipayResultKindEnum.SUCCESS, "充值订单已付款")
-                    4 -> AlipayResultData(AlipayResultKindEnum.FAILED, "充值订单付款失败")
-                    9 -> AlipayResultData(AlipayResultKindEnum.CANCELLED, "充值订单已取消")
-                    else -> AlipayResultData(AlipayResultKindEnum.PROCESSING, message)
+                    3 -> AlipayResultData(AlipayResultKindEnum.SUCCESS, "充值订单已付款", orderId)
+                    4 -> AlipayResultData(AlipayResultKindEnum.FAILED, "充值订单付款失败", orderId)
+                    9 -> AlipayResultData(AlipayResultKindEnum.CANCELLED, "充值订单已取消", orderId)
+                    else -> AlipayResultData(AlipayResultKindEnum.PROCESSING, message, orderId)
                 }
             }
-            AlipayResultKind.CANCELLED -> AlipayResultData(AlipayResultKindEnum.CANCELLED, result.message)
-            AlipayResultKind.FAILED -> AlipayResultData(AlipayResultKindEnum.FAILED, result.message)
+            AlipayResultKind.CANCELLED ->
+                AlipayResultData(AlipayResultKindEnum.CANCELLED, result.message, orderId)
+            AlipayResultKind.FAILED ->
+                AlipayResultData(AlipayResultKindEnum.FAILED, result.message, orderId)
         }
     }
 
-    override suspend fun checkRecharge(orderId: String): ExchangeResult = withContext(Dispatchers.IO) {
+    override suspend fun checkRecharge(orderId: String): RechargeCheckResult = withContext(Dispatchers.IO) {
         // moved from WalletActivity.kt:426-465（checkRecharge）
         val appToken = currentAppToken() ?: throw BridgeError.invalid("需要用水登录")
         val (status, message) = doCheckRecharge(appToken, orderId)
-        ExchangeResult(message, completed = status == 3)
+        RechargeCheckResult(status.toRechargeStatus(), message)
+    }
+
+    private fun Int.toRechargeStatus(): RechargeStatusEnum = when (this) {
+        3 -> RechargeStatusEnum.PAID
+        4 -> RechargeStatusEnum.FAILED
+        9 -> RechargeStatusEnum.CANCELLED
+        else -> RechargeStatusEnum.PENDING
     }
 
     private suspend fun doCheckRecharge(appToken: String, orderId: String): Pair<Int, String> {

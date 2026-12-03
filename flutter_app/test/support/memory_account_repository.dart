@@ -5,12 +5,15 @@ import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/data/repositories/account_repository.dart';
 import 'package:water_widget/data/result.dart';
 
-const AppError networkError =
-    AppError(AppErrorCode.network, '网络不可用', 'NETWORK');
+const AppError networkError = AppError(
+  AppErrorCode.network,
+  '网络不可用',
+  'NETWORK',
+);
 
 class MemoryAccountRepository implements AccountRepository {
   MemoryAccountRepository(List<AccountSummary> accounts)
-      : _accounts = [...accounts];
+    : _accounts = [...accounts];
 
   final List<AccountSummary> _accounts;
   bool failList = false;
@@ -50,8 +53,9 @@ class MemoryAccountRepository implements AccountRepository {
   @override
   Future<Result<void>> deleteAccount(String accountId) async {
     if (failDelete) return const Err<void>(networkError);
-    final removedCurrent =
-        _accounts.any((a) => a.accountId == accountId && a.isCurrent);
+    final removedCurrent = _accounts.any(
+      (a) => a.accountId == accountId && a.isCurrent,
+    );
     _accounts.removeWhere((a) => a.accountId == accountId);
     if (removedCurrent && _accounts.isNotEmpty) {
       _accounts[0] = _copy(_accounts[0], isCurrent: true);
@@ -71,7 +75,8 @@ class MemoryAccountRepository implements AccountRepository {
     return const Ok<void>(null);
   }
 
-  AccountSummary _copy(AccountSummary source, {bool? isCurrent}) => AccountSummary(
+  AccountSummary _copy(AccountSummary source, {bool? isCurrent}) =>
+      AccountSummary(
         accountId: source.accountId,
         maskedPhone: source.maskedPhone,
         title: source.title,
@@ -79,5 +84,6 @@ class MemoryAccountRepository implements AccountRepository {
         appLoginStatus: source.appLoginStatus,
         alipayLoginStatus: source.alipayLoginStatus,
         deviceSummary: source.deviceSummary,
+        hasAppToken: source.hasAppToken,
       );
 }

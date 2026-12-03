@@ -5,6 +5,7 @@ import com.water.widget.bridge.pigeon.AccountApi
 import com.water.widget.bridge.pigeon.DeviceApi
 import com.water.widget.bridge.pigeon.LoginApi
 import com.water.widget.bridge.pigeon.ScanApi
+import com.water.widget.bridge.pigeon.ScoreApi
 import com.water.widget.bridge.pigeon.SettingsApi
 import com.water.widget.bridge.pigeon.StatsApi
 import com.water.widget.bridge.pigeon.TaskApi
@@ -23,6 +24,7 @@ object BridgeRegistrar {
         DeviceApi.setUp(messenger, DeviceApiImpl(appContext))
         ScanApi.setUp(messenger, ScanApiImpl(activity))
         WalletApi.setUp(messenger, WalletApiImpl(activity))
+        ScoreApi.setUp(messenger, ScoreApiImpl(appContext))
         TaskApi.setUp(messenger, TaskApiImpl(appContext))
         StatsApi.setUp(messenger, StatsApiImpl(appContext))
         SettingsApi.setUp(messenger, SettingsApiImpl(appContext))

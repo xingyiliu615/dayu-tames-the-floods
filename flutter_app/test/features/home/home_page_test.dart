@@ -13,10 +13,16 @@ import 'package:water_widget/data/providers.dart';
 import 'package:water_widget/data/repositories/account_repository.dart';
 import 'package:water_widget/data/repositories/device_repository.dart';
 import 'package:water_widget/data/repositories/device_state_repository.dart';
+import 'package:water_widget/data/repositories/score_repository.dart';
+import 'package:water_widget/data/repositories/stats_repository.dart';
+import 'package:water_widget/data/repositories/wallet_repository.dart';
 import 'package:water_widget/data/result.dart';
 import 'package:water_widget/features/home/home_page.dart';
 import 'package:water_widget/features/home/widgets/home_quota_card.dart';
 import 'package:water_widget/l10n/strings.dart';
+import 'package:water_widget/l10n/strings_consumption.dart';
+import 'package:water_widget/l10n/strings_device_add.dart';
+import 'package:water_widget/l10n/strings_quota.dart';
 import 'package:water_widget/theme/app_theme.dart';
 import 'package:water_widget/widgets/widgets.dart';
 
@@ -124,13 +130,16 @@ void main() {
       await tester.pumpWidget(_app(devices: devices));
       await tester.pumpAndSettle();
 
-      final startButton =
-          find.widgetWithText(FilledButton, AppStrings.deviceStart).first;
+      final startButton = find
+          .widgetWithText(FilledButton, AppStrings.deviceStart)
+          .first;
       await tester.tap(startButton);
       await tester.pump();
 
-      final busyButton =
-          find.widgetWithText(FilledButton, AppStrings.deviceStarting);
+      final busyButton = find.widgetWithText(
+        FilledButton,
+        AppStrings.deviceStarting,
+      );
       expect(busyButton, findsOneWidget);
       expect(tester.widget<FilledButton>(busyButton).onPressed, isNull);
 
@@ -203,27 +212,27 @@ void main() {
   });
 
   group('首页入口路由', () {
-    testWidgets('额度卡、统计卡、添加设备分别进入占位页', (tester) async {
+    testWidgets('额度卡、统计卡、添加设备分别进入二级页', (tester) async {
       _setPhoneSize(tester);
       await tester.pumpWidget(_app());
       await tester.pumpAndSettle();
 
       await tester.tap(find.byType(HomeQuotaCard));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.quotaDetailTitle), findsWidgets);
-      expect(find.text(AppStrings.placeholderComingSoon), findsOneWidget);
+      expect(find.text(QuotaStrings.title), findsWidgets);
+      expect(find.text('家庭钱包'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(AppStrings.statsToday));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.consumptionTitle), findsWidgets);
+      expect(find.text(ConsumptionStrings.title), findsWidgets);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip(AppStrings.addDevice));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.addDeviceTitle), findsWidgets);
+      expect(find.text(DeviceAddStrings.title), findsWidgets);
     });
   });
 
@@ -261,6 +270,15 @@ Widget _app({
       deviceStateRepositoryProvider.overrideWithValue(
         state ?? FakeDeviceStateRepository(),
       ),
+      walletRepositoryProvider.overrideWithValue(
+        FakeWalletRepository(FakeScenario.data),
+      ),
+      scoreRepositoryProvider.overrideWithValue(
+        FakeScoreRepository(FakeScenario.data),
+      ),
+      statsRepositoryProvider.overrideWithValue(
+        FakeStatsRepository(FakeScenario.data),
+      ),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),
@@ -278,19 +296,19 @@ void _setPhoneSize(WidgetTester tester) {
 }
 
 DashboardSummary _loggedOutDashboard() => DashboardSummary(
-      accountTitle: '未登录',
-      accountSubtitle: '完成用水登录后即可使用设备',
-      scoreTitle: '--',
-      scoreSubtitle: '登录后查看积分与钱包',
-      hasAccount: false,
-      hasAppToken: false,
-      hasDevices: false,
-      accountCount: 0,
-      devices: const [],
-      usage: fakeUsageSummary(),
-      appLoginStatusText: '未完成',
-      alipayLoginStatusText: '未完成',
-    );
+  accountTitle: '未登录',
+  accountSubtitle: '完成用水登录后即可使用设备',
+  scoreTitle: '--',
+  scoreSubtitle: '登录后查看积分与钱包',
+  hasAccount: false,
+  hasAppToken: false,
+  hasDevices: false,
+  accountCount: 0,
+  devices: const [],
+  usage: fakeUsageSummary(),
+  appLoginStatusText: '未完成',
+  alipayLoginStatusText: '未完成',
+);
 
 class _HangingAccountRepository extends FakeAccountRepository {
   _HangingAccountRepository() : super(FakeScenario.data);

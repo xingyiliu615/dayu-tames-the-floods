@@ -44,21 +44,26 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // 沿用原 ConfigActivity.onResume 的自动检查时机；频率判断在 Kotlin。
-    if (state == AppLifecycleState.resumed) _autoCheckUpdate();
+    if (state == AppLifecycleState.resumed) {
+      _autoCheckUpdate();
+    }
   }
 
   /// 启动与回前台可能连续触发，短时间内只检查一次，避免重复弹窗。
   void _autoCheckUpdate() {
     final now = DateTime.now();
     final last = _lastAutoCheck;
-    if (last != null && now.difference(last) < const Duration(seconds: 5)) return;
+    if (last != null && now.difference(last) < const Duration(seconds: 5)) {
+      return;
+    }
     _lastAutoCheck = now;
     unawaited(_runAutoCheck());
   }
 
   Future<void> _runAutoCheck() async {
-    final result =
-        await ref.read(updateControllerProvider.notifier).checkIfDue();
+    final result = await ref
+        .read(updateControllerProvider.notifier)
+        .checkIfDue();
     if (!mounted || result == null || result.availableVersion.isEmpty) return;
     final open = await showCommonDialog(
       context,
@@ -68,8 +73,9 @@ class _AppShellState extends ConsumerState<AppShell>
       cancelText: MeStrings.updateLater,
     );
     if (open != true || !mounted) return;
-    final outcome =
-        await ref.read(updateControllerProvider.notifier).openUrl(result.url);
+    final outcome = await ref
+        .read(updateControllerProvider.notifier)
+        .openUrl(result.url);
     if (!mounted || !outcome.isError) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
@@ -106,10 +112,7 @@ class _AppShellState extends ConsumerState<AppShell>
       children: [
         // 隐藏的页面不跑动画（骨架屏等），避免后台 Ticker 持续调度与耗电。
         for (var index = 0; index < pages.length; index++)
-          TickerMode(
-            enabled: _tab.index == index,
-            child: pages[index],
-          ),
+          TickerMode(enabled: _tab.index == index, child: pages[index]),
       ],
     );
 

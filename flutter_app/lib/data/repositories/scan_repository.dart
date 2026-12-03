@@ -6,6 +6,9 @@ import 'package:water_widget/data/result.dart';
 /// 扫码域 repository。
 abstract class ScanRepository {
   Future<Result<ScanResult>> scanDevice();
+
+  /// 相机权限永久拒绝时打开本应用系统设置页。
+  Future<Result<void>> openAppSettings();
 }
 
 /// 通过 Pigeon 通道调用 Kotlin 原生核心。
@@ -16,6 +19,10 @@ class PigeonScanRepository implements ScanRepository {
 
   @override
   Future<Result<ScanResult>> scanDevice() => guard(() => _api.scanDevice());
+
+  @override
+  Future<Result<void>> openAppSettings() =>
+      guardUnit(() => _api.openAppSettings());
 }
 
 /// 内存假数据实现，用于契约测试与 debug。
@@ -27,10 +34,14 @@ class FakeScanRepository implements ScanRepository {
 
   @override
   Future<Result<ScanResult>> scanDevice() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => scanResult ?? fakeScanResult(),
-          empty: () => scanResult ?? fakeScanResult(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => scanResult ?? fakeScanResult(),
+      empty: () => scanResult ?? fakeScanResult(),
+    ),
+  );
+
+  @override
+  Future<Result<void>> openAppSettings() =>
+      guardUnit(() => resolveFakeUnit(scenario));
 }

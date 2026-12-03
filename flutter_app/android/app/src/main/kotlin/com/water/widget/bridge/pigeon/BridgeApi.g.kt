@@ -682,7 +682,9 @@ data class AccountSummary (
   val isCurrent: Boolean,
   val appLoginStatus: String,
   val alipayLoginStatus: String,
-  val deviceSummary: String
+  val deviceSummary: String,
+  /** 是否存在用水登录凭据（接水记录、钱包、充值需要）。 */
+  val hasAppToken: Boolean
 )
  {
   companion object {
@@ -694,7 +696,8 @@ data class AccountSummary (
       val appLoginStatus = pigeonVar_list[4] as String
       val alipayLoginStatus = pigeonVar_list[5] as String
       val deviceSummary = pigeonVar_list[6] as String
-      return AccountSummary(accountId, maskedPhone, title, isCurrent, appLoginStatus, alipayLoginStatus, deviceSummary)
+      val hasAppToken = pigeonVar_list[7] as Boolean
+      return AccountSummary(accountId, maskedPhone, title, isCurrent, appLoginStatus, alipayLoginStatus, deviceSummary, hasAppToken)
     }
   }
   fun toList(): List<Any?> {
@@ -706,6 +709,7 @@ data class AccountSummary (
       appLoginStatus,
       alipayLoginStatus,
       deviceSummary,
+      hasAppToken,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -716,7 +720,7 @@ data class AccountSummary (
       return true
     }
     val other = other as AccountSummary
-    return BridgeApiPigeonUtils.deepEquals(this.accountId, other.accountId) && BridgeApiPigeonUtils.deepEquals(this.maskedPhone, other.maskedPhone) && BridgeApiPigeonUtils.deepEquals(this.title, other.title) && BridgeApiPigeonUtils.deepEquals(this.isCurrent, other.isCurrent) && BridgeApiPigeonUtils.deepEquals(this.appLoginStatus, other.appLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.alipayLoginStatus, other.alipayLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.deviceSummary, other.deviceSummary)
+    return BridgeApiPigeonUtils.deepEquals(this.accountId, other.accountId) && BridgeApiPigeonUtils.deepEquals(this.maskedPhone, other.maskedPhone) && BridgeApiPigeonUtils.deepEquals(this.title, other.title) && BridgeApiPigeonUtils.deepEquals(this.isCurrent, other.isCurrent) && BridgeApiPigeonUtils.deepEquals(this.appLoginStatus, other.appLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.alipayLoginStatus, other.alipayLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.deviceSummary, other.deviceSummary) && BridgeApiPigeonUtils.deepEquals(this.hasAppToken, other.hasAppToken)
   }
 
   override fun hashCode(): Int {
@@ -728,10 +732,11 @@ data class AccountSummary (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.appLoginStatus)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.alipayLoginStatus)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.deviceSummary)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.hasAppToken)
     return result
   }
   override fun toString(): String {
-    return "AccountSummary(accountId=$accountId, maskedPhone=$maskedPhone, title=$title, isCurrent=$isCurrent, appLoginStatus=$appLoginStatus, alipayLoginStatus=$alipayLoginStatus, deviceSummary=$deviceSummary)"
+    return "AccountSummary(accountId=$accountId, maskedPhone=$maskedPhone, title=$title, isCurrent=$isCurrent, appLoginStatus=$appLoginStatus, alipayLoginStatus=$alipayLoginStatus, deviceSummary=$deviceSummary, hasAppToken=$hasAppToken)"
   }
 }
 
@@ -866,11 +871,66 @@ data class DeviceControlState (
   }
 }
 
+/**
+ * 只读的设备编号检查结果：解析与重复判断都在 Kotlin（DeviceIdParser + AccountStore）。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class DeviceInspection (
+  val deviceId: String,
+  val valid: Boolean,
+  val duplicate: Boolean,
+  val error: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DeviceInspection {
+      val deviceId = pigeonVar_list[0] as String
+      val valid = pigeonVar_list[1] as Boolean
+      val duplicate = pigeonVar_list[2] as Boolean
+      val error = pigeonVar_list[3] as String
+      return DeviceInspection(deviceId, valid, duplicate, error)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      deviceId,
+      valid,
+      duplicate,
+      error,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DeviceInspection
+    return BridgeApiPigeonUtils.deepEquals(this.deviceId, other.deviceId) && BridgeApiPigeonUtils.deepEquals(this.valid, other.valid) && BridgeApiPigeonUtils.deepEquals(this.duplicate, other.duplicate) && BridgeApiPigeonUtils.deepEquals(this.error, other.error)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.deviceId)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.valid)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.duplicate)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.error)
+    return result
+  }
+  override fun toString(): String {
+    return "DeviceInspection(deviceId=$deviceId, valid=$valid, duplicate=$duplicate, error=$error)"
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class ScanResult (
   val deviceId: String,
   val error: String,
-  val cancelled: Boolean
+  val cancelled: Boolean,
+  /** 相机权限被拒（含永久拒绝）；页面据此给出「去系统设置 / 重试 / 手动输入」引导。 */
+  val permissionDenied: Boolean
 )
  {
   companion object {
@@ -878,7 +938,8 @@ data class ScanResult (
       val deviceId = pigeonVar_list[0] as String
       val error = pigeonVar_list[1] as String
       val cancelled = pigeonVar_list[2] as Boolean
-      return ScanResult(deviceId, error, cancelled)
+      val permissionDenied = pigeonVar_list[3] as Boolean
+      return ScanResult(deviceId, error, cancelled, permissionDenied)
     }
   }
   fun toList(): List<Any?> {
@@ -886,6 +947,7 @@ data class ScanResult (
       deviceId,
       error,
       cancelled,
+      permissionDenied,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -896,7 +958,7 @@ data class ScanResult (
       return true
     }
     val other = other as ScanResult
-    return BridgeApiPigeonUtils.deepEquals(this.deviceId, other.deviceId) && BridgeApiPigeonUtils.deepEquals(this.error, other.error) && BridgeApiPigeonUtils.deepEquals(this.cancelled, other.cancelled)
+    return BridgeApiPigeonUtils.deepEquals(this.deviceId, other.deviceId) && BridgeApiPigeonUtils.deepEquals(this.error, other.error) && BridgeApiPigeonUtils.deepEquals(this.cancelled, other.cancelled) && BridgeApiPigeonUtils.deepEquals(this.permissionDenied, other.permissionDenied)
   }
 
   override fun hashCode(): Int {
@@ -904,10 +966,11 @@ data class ScanResult (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.deviceId)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.error)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.cancelled)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.permissionDenied)
     return result
   }
   override fun toString(): String {
-    return "ScanResult(deviceId=$deviceId, error=$error, cancelled=$cancelled)"
+    return "ScanResult(deviceId=$deviceId, error=$error, cancelled=$cancelled, permissionDenied=$permissionDenied)"
   }
 }
 
@@ -1020,20 +1083,24 @@ data class RechargeProductInfo (
 /** Generated class from Pigeon that represents data sent in messages. */
 data class AlipayResultData (
   val kind: AlipayResultKindEnum,
-  val message: String
+  val message: String,
+  /** 充值订单号；仅用于「查询本次充值结果」。未创建订单时为空串。 */
+  val orderId: String
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): AlipayResultData {
       val kind = pigeonVar_list[0] as AlipayResultKindEnum
       val message = pigeonVar_list[1] as String
-      return AlipayResultData(kind, message)
+      val orderId = pigeonVar_list[2] as String
+      return AlipayResultData(kind, message, orderId)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       kind,
       message,
+      orderId,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1044,17 +1111,63 @@ data class AlipayResultData (
       return true
     }
     val other = other as AlipayResultData
-    return BridgeApiPigeonUtils.deepEquals(this.kind, other.kind) && BridgeApiPigeonUtils.deepEquals(this.message, other.message)
+    return BridgeApiPigeonUtils.deepEquals(this.kind, other.kind) && BridgeApiPigeonUtils.deepEquals(this.message, other.message) && BridgeApiPigeonUtils.deepEquals(this.orderId, other.orderId)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.kind)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.message)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.orderId)
     return result
   }
   override fun toString(): String {
-    return "AlipayResultData(kind=$kind, message=$message)"
+    return "AlipayResultData(kind=$kind, message=$message, orderId=$orderId)"
+  }
+}
+
+/**
+ * 订单核对结果：status 沿用核心 3/4/9 与其它（待确认）。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class RechargeCheckResult (
+  val status: RechargeStatusEnum,
+  val message: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): RechargeCheckResult {
+      val status = pigeonVar_list[0] as RechargeStatusEnum
+      val message = pigeonVar_list[1] as String
+      return RechargeCheckResult(status, message)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      status,
+      message,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as RechargeCheckResult
+    return BridgeApiPigeonUtils.deepEquals(this.status, other.status) && BridgeApiPigeonUtils.deepEquals(this.message, other.message)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.status)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.message)
+    return result
+  }
+  override fun toString(): String {
+    return "RechargeCheckResult(status=$status, message=$message)"
   }
 }
 
@@ -1096,6 +1209,279 @@ data class ExchangeResult (
   }
   override fun toString(): String {
     return "ExchangeResult(message=$message, completed=$completed)"
+  }
+}
+
+/**
+ * 积分兑换档位：每份消耗积分、对应金额（核心格式化）、按当前可用积分算出的最大份数。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ExchangeOption (
+  val unitScore: Long,
+  val moneyText: String,
+  val maxQuantity: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ExchangeOption {
+      val unitScore = pigeonVar_list[0] as Long
+      val moneyText = pigeonVar_list[1] as String
+      val maxQuantity = pigeonVar_list[2] as Long
+      return ExchangeOption(unitScore, moneyText, maxQuantity)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      unitScore,
+      moneyText,
+      maxQuantity,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ExchangeOption
+    return BridgeApiPigeonUtils.deepEquals(this.unitScore, other.unitScore) && BridgeApiPigeonUtils.deepEquals(this.moneyText, other.moneyText) && BridgeApiPigeonUtils.deepEquals(this.maxQuantity, other.maxQuantity)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.unitScore)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.moneyText)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.maxQuantity)
+    return result
+  }
+  override fun toString(): String {
+    return "ExchangeOption(unitScore=$unitScore, moneyText=$moneyText, maxQuantity=$maxQuantity)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class ExchangeOptions (
+  val availableScore: Long,
+  val options: List<ExchangeOption>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ExchangeOptions {
+      val availableScore = pigeonVar_list[0] as Long
+      val options = pigeonVar_list[1] as List<ExchangeOption>
+      return ExchangeOptions(availableScore, options)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      availableScore,
+      options,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ExchangeOptions
+    return BridgeApiPigeonUtils.deepEquals(this.availableScore, other.availableScore) && BridgeApiPigeonUtils.deepEquals(this.options, other.options)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.availableScore)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.options)
+    return result
+  }
+  override fun toString(): String {
+    return "ExchangeOptions(availableScore=$availableScore, options=$options)"
+  }
+}
+
+/**
+ * 兑换份数报价：规则复用核心 ScoreExchangeParser.totalScore，金额格式化在 Kotlin。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ExchangeQuote (
+  val valid: Boolean,
+  val totalScore: Long,
+  val moneyText: String,
+  val error: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ExchangeQuote {
+      val valid = pigeonVar_list[0] as Boolean
+      val totalScore = pigeonVar_list[1] as Long
+      val moneyText = pigeonVar_list[2] as String
+      val error = pigeonVar_list[3] as String
+      return ExchangeQuote(valid, totalScore, moneyText, error)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      valid,
+      totalScore,
+      moneyText,
+      error,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ExchangeQuote
+    return BridgeApiPigeonUtils.deepEquals(this.valid, other.valid) && BridgeApiPigeonUtils.deepEquals(this.totalScore, other.totalScore) && BridgeApiPigeonUtils.deepEquals(this.moneyText, other.moneyText) && BridgeApiPigeonUtils.deepEquals(this.error, other.error)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.valid)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.totalScore)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.moneyText)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.error)
+    return result
+  }
+  override fun toString(): String {
+    return "ExchangeQuote(valid=$valid, totalScore=$totalScore, moneyText=$moneyText, error=$error)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class ScoreLogEntry (
+  val timeText: String,
+  val scoreText: String,
+  val title: String,
+  val isIncome: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ScoreLogEntry {
+      val timeText = pigeonVar_list[0] as String
+      val scoreText = pigeonVar_list[1] as String
+      val title = pigeonVar_list[2] as String
+      val isIncome = pigeonVar_list[3] as Boolean
+      return ScoreLogEntry(timeText, scoreText, title, isIncome)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      timeText,
+      scoreText,
+      title,
+      isIncome,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ScoreLogEntry
+    return BridgeApiPigeonUtils.deepEquals(this.timeText, other.timeText) && BridgeApiPigeonUtils.deepEquals(this.scoreText, other.scoreText) && BridgeApiPigeonUtils.deepEquals(this.title, other.title) && BridgeApiPigeonUtils.deepEquals(this.isIncome, other.isIncome)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.timeText)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.scoreText)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.title)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.isIncome)
+    return result
+  }
+  override fun toString(): String {
+    return "ScoreLogEntry(timeText=$timeText, scoreText=$scoreText, title=$title, isIncome=$isIncome)"
+  }
+}
+
+/**
+ * 单个账号的积分概览（复用核心 ScoreUiStateFactory，账号名脱敏）。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ScoreAccountOverview (
+  val accountId: String,
+  val accountName: String,
+  val validScore: Long,
+  val totalScore: Long,
+  val validMoneyText: String,
+  val totalMoneyText: String,
+  val ready: Boolean,
+  val message: String,
+  val logs: List<ScoreLogEntry>,
+  val isCurrent: Boolean,
+  val hasAppToken: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ScoreAccountOverview {
+      val accountId = pigeonVar_list[0] as String
+      val accountName = pigeonVar_list[1] as String
+      val validScore = pigeonVar_list[2] as Long
+      val totalScore = pigeonVar_list[3] as Long
+      val validMoneyText = pigeonVar_list[4] as String
+      val totalMoneyText = pigeonVar_list[5] as String
+      val ready = pigeonVar_list[6] as Boolean
+      val message = pigeonVar_list[7] as String
+      val logs = pigeonVar_list[8] as List<ScoreLogEntry>
+      val isCurrent = pigeonVar_list[9] as Boolean
+      val hasAppToken = pigeonVar_list[10] as Boolean
+      return ScoreAccountOverview(accountId, accountName, validScore, totalScore, validMoneyText, totalMoneyText, ready, message, logs, isCurrent, hasAppToken)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      accountId,
+      accountName,
+      validScore,
+      totalScore,
+      validMoneyText,
+      totalMoneyText,
+      ready,
+      message,
+      logs,
+      isCurrent,
+      hasAppToken,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ScoreAccountOverview
+    return BridgeApiPigeonUtils.deepEquals(this.accountId, other.accountId) && BridgeApiPigeonUtils.deepEquals(this.accountName, other.accountName) && BridgeApiPigeonUtils.deepEquals(this.validScore, other.validScore) && BridgeApiPigeonUtils.deepEquals(this.totalScore, other.totalScore) && BridgeApiPigeonUtils.deepEquals(this.validMoneyText, other.validMoneyText) && BridgeApiPigeonUtils.deepEquals(this.totalMoneyText, other.totalMoneyText) && BridgeApiPigeonUtils.deepEquals(this.ready, other.ready) && BridgeApiPigeonUtils.deepEquals(this.message, other.message) && BridgeApiPigeonUtils.deepEquals(this.logs, other.logs) && BridgeApiPigeonUtils.deepEquals(this.isCurrent, other.isCurrent) && BridgeApiPigeonUtils.deepEquals(this.hasAppToken, other.hasAppToken)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.accountId)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.accountName)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.validScore)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.totalScore)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.validMoneyText)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.totalMoneyText)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.ready)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.message)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.logs)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.isCurrent)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.hasAppToken)
+    return result
+  }
+  override fun toString(): String {
+    return "ScoreAccountOverview(accountId=$accountId, accountName=$accountName, validScore=$validScore, totalScore=$totalScore, validMoneyText=$validMoneyText, totalMoneyText=$totalMoneyText, ready=$ready, message=$message, logs=$logs, isCurrent=$isCurrent, hasAppToken=$hasAppToken)"
   }
 }
 
@@ -1382,13 +1768,58 @@ data class TaskStartResult (
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
+data class PaymentPart (
+  val label: String,
+  val value: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PaymentPart {
+      val label = pigeonVar_list[0] as String
+      val value = pigeonVar_list[1] as String
+      return PaymentPart(label, value)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      label,
+      value,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PaymentPart
+    return BridgeApiPigeonUtils.deepEquals(this.label, other.label) && BridgeApiPigeonUtils.deepEquals(this.value, other.value)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.label)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.value)
+    return result
+  }
+  override fun toString(): String {
+    return "PaymentPart(label=$label, value=$value)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
 data class BillRecord (
   val id: String,
   val timeText: String,
   val title: String,
   val paymentText: String,
   val paymentLoaded: Boolean,
-  val error: String
+  val error: String,
+  /** 估算水量（核心 WaterEstimate 格式化）；未加载或设置隐藏时为空串。 */
+  val waterText: String,
+  /** 支付明细拆分（核心 WaterBillPaymentUiState.parts）。 */
+  val parts: List<PaymentPart>
 )
  {
   companion object {
@@ -1399,7 +1830,9 @@ data class BillRecord (
       val paymentText = pigeonVar_list[3] as String
       val paymentLoaded = pigeonVar_list[4] as Boolean
       val error = pigeonVar_list[5] as String
-      return BillRecord(id, timeText, title, paymentText, paymentLoaded, error)
+      val waterText = pigeonVar_list[6] as String
+      val parts = pigeonVar_list[7] as List<PaymentPart>
+      return BillRecord(id, timeText, title, paymentText, paymentLoaded, error, waterText, parts)
     }
   }
   fun toList(): List<Any?> {
@@ -1410,6 +1843,8 @@ data class BillRecord (
       paymentText,
       paymentLoaded,
       error,
+      waterText,
+      parts,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1420,7 +1855,7 @@ data class BillRecord (
       return true
     }
     val other = other as BillRecord
-    return BridgeApiPigeonUtils.deepEquals(this.id, other.id) && BridgeApiPigeonUtils.deepEquals(this.timeText, other.timeText) && BridgeApiPigeonUtils.deepEquals(this.title, other.title) && BridgeApiPigeonUtils.deepEquals(this.paymentText, other.paymentText) && BridgeApiPigeonUtils.deepEquals(this.paymentLoaded, other.paymentLoaded) && BridgeApiPigeonUtils.deepEquals(this.error, other.error)
+    return BridgeApiPigeonUtils.deepEquals(this.id, other.id) && BridgeApiPigeonUtils.deepEquals(this.timeText, other.timeText) && BridgeApiPigeonUtils.deepEquals(this.title, other.title) && BridgeApiPigeonUtils.deepEquals(this.paymentText, other.paymentText) && BridgeApiPigeonUtils.deepEquals(this.paymentLoaded, other.paymentLoaded) && BridgeApiPigeonUtils.deepEquals(this.error, other.error) && BridgeApiPigeonUtils.deepEquals(this.waterText, other.waterText) && BridgeApiPigeonUtils.deepEquals(this.parts, other.parts)
   }
 
   override fun hashCode(): Int {
@@ -1431,10 +1866,12 @@ data class BillRecord (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.paymentText)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.paymentLoaded)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.error)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.waterText)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.parts)
     return result
   }
   override fun toString(): String {
-    return "BillRecord(id=$id, timeText=$timeText, title=$title, paymentText=$paymentText, paymentLoaded=$paymentLoaded, error=$error)"
+    return "BillRecord(id=$id, timeText=$timeText, title=$title, paymentText=$paymentText, paymentLoaded=$paymentLoaded, error=$error, waterText=$waterText, parts=$parts)"
   }
 }
 
@@ -1828,85 +2265,125 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScanResult.fromList(it)
+          DeviceInspection.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WalletInfo.fromList(it)
+          ScanResult.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          RechargeProductInfo.fromList(it)
+          WalletInfo.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AlipayResultData.fromList(it)
+          RechargeProductInfo.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExchangeResult.fromList(it)
+          AlipayResultData.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskLaneSnapshot.fromList(it)
+          RechargeCheckResult.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskRunRecord.fromList(it)
+          ExchangeResult.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskRunSnapshot.fromList(it)
+          ExchangeOption.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskOverview.fromList(it)
+          ExchangeOptions.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskStartResult.fromList(it)
+          ExchangeQuote.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillRecord.fromList(it)
+          ScoreLogEntry.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillPage.fromList(it)
+          ScoreAccountOverview.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WaterUsageSettingsData.fromList(it)
+          TaskLaneSnapshot.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppearanceSettings.fromList(it)
+          TaskRunRecord.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutoTaskSettingsData.fromList(it)
+          TaskRunSnapshot.fromList(it)
         }
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          UpdateCheckResult.fromList(it)
+          TaskOverview.fromList(it)
         }
       }
       165.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TaskStartResult.fromList(it)
+        }
+      }
+      166.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PaymentPart.fromList(it)
+        }
+      }
+      167.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          BillRecord.fromList(it)
+        }
+      }
+      168.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          BillPage.fromList(it)
+        }
+      }
+      169.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          WaterUsageSettingsData.fromList(it)
+        }
+      }
+      170.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AppearanceSettings.fromList(it)
+        }
+      }
+      171.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AutoTaskSettingsData.fromList(it)
+        }
+      }
+      172.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          UpdateCheckResult.fromList(it)
+        }
+      }
+      173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           AutoCheckResult.fromList(it)
         }
@@ -1996,72 +2473,104 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is ScanResult -> {
+      is DeviceInspection -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is WalletInfo -> {
+      is ScanResult -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is RechargeProductInfo -> {
+      is WalletInfo -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is AlipayResultData -> {
+      is RechargeProductInfo -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is ExchangeResult -> {
+      is AlipayResultData -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is TaskLaneSnapshot -> {
+      is RechargeCheckResult -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is TaskRunRecord -> {
+      is ExchangeResult -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is TaskRunSnapshot -> {
+      is ExchangeOption -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is TaskOverview -> {
+      is ExchangeOptions -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is TaskStartResult -> {
+      is ExchangeQuote -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is BillRecord -> {
+      is ScoreLogEntry -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is BillPage -> {
+      is ScoreAccountOverview -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is WaterUsageSettingsData -> {
+      is TaskLaneSnapshot -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is AppearanceSettings -> {
+      is TaskRunRecord -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is AutoTaskSettingsData -> {
+      is TaskRunSnapshot -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is UpdateCheckResult -> {
+      is TaskOverview -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is AutoCheckResult -> {
+      is TaskStartResult -> {
         stream.write(165)
+        writeValue(stream, value.toList())
+      }
+      is PaymentPart -> {
+        stream.write(166)
+        writeValue(stream, value.toList())
+      }
+      is BillRecord -> {
+        stream.write(167)
+        writeValue(stream, value.toList())
+      }
+      is BillPage -> {
+        stream.write(168)
+        writeValue(stream, value.toList())
+      }
+      is WaterUsageSettingsData -> {
+        stream.write(169)
+        writeValue(stream, value.toList())
+      }
+      is AppearanceSettings -> {
+        stream.write(170)
+        writeValue(stream, value.toList())
+      }
+      is AutoTaskSettingsData -> {
+        stream.write(171)
+        writeValue(stream, value.toList())
+      }
+      is UpdateCheckResult -> {
+        stream.write(172)
+        writeValue(stream, value.toList())
+      }
+      is AutoCheckResult -> {
+        stream.write(173)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -2312,6 +2821,8 @@ interface AccountApi {
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface DeviceApi {
   suspend fun syncFavoriteDevices(): List<DeviceInfo>
+  /** 只读检查：经核心 DeviceIdParser.normalize 解析，并判断是否已在本地设备列表。 */
+  suspend fun inspectDevice(rawDeviceId: String): DeviceInspection
   suspend fun addDevice(rawDeviceId: String)
   suspend fun editDeviceAlias(deviceId: String, alias: String)
   suspend fun removeDevice(deviceId: String): String
@@ -2335,6 +2846,25 @@ interface DeviceApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.syncFavoriteDevices())
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.DeviceApi.inspectDevice$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val rawDeviceIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.inspectDevice(rawDeviceIdArg))
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
               }
@@ -2469,6 +2999,8 @@ interface DeviceApi {
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface ScanApi {
   suspend fun scanDevice(): ScanResult
+  /** 相机权限被永久拒绝时，打开本应用的系统设置页。 */
+  suspend fun openAppSettings()
 
   companion object {
     /** The codec used by ScanApi. */
@@ -2496,6 +3028,24 @@ interface ScanApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.ScanApi.openAppSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.openAppSettings()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
     }
   }
 }
@@ -2504,9 +3054,13 @@ interface WalletApi {
   suspend fun loadWallets(): List<WalletInfo>
   suspend fun loadRechargeProducts(endpointId: String): List<RechargeProductInfo>
   suspend fun loadAvailableScore(): Long
+  /** 当前账号可用的兑换档位与最大份数（规则复用核心 ScoreExchangeParser）。 */
+  suspend fun loadExchangeOptions(): ExchangeOptions
+  /** 份数报价：规则复用核心，金额格式化在 Kotlin。 */
+  suspend fun exchangeQuote(unitScore: Long, quantity: Long, availableScore: Long): ExchangeQuote
   suspend fun exchangeScore(endpointId: String, score: Long): ExchangeResult
   suspend fun startRecharge(endpointId: String, ownerId: String, productId: String): AlipayResultData
-  suspend fun checkRecharge(orderId: String): ExchangeResult
+  suspend fun checkRecharge(orderId: String): RechargeCheckResult
 
   companion object {
     /** The codec used by WalletApi. */
@@ -2571,6 +3125,44 @@ interface WalletApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.WalletApi.loadExchangeOptions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.loadExchangeOptions())
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.WalletApi.exchangeQuote$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val unitScoreArg = args[0] as Long
+            val quantityArg = args[1] as Long
+            val availableScoreArg = args[2] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.exchangeQuote(unitScoreArg, quantityArg, availableScoreArg))
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.WalletApi.exchangeScore$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -2620,6 +3212,40 @@ interface WalletApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.checkRecharge(orderIdArg))
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface ScoreApi {
+  /** 全部已登录账号的积分概览（复用核心 ScoreUiStateFactory，账号名脱敏）。 */
+  suspend fun loadScoreOverview(): List<ScoreAccountOverview>
+
+  companion object {
+    /** The codec used by ScoreApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgeApiPigeonCodec()
+    }
+    /** Sets up an instance of `ScoreApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: ScoreApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.ScoreApi.loadScoreOverview$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.loadScoreOverview())
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
               }

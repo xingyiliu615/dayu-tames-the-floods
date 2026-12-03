@@ -8,6 +8,7 @@ import 'package:water_widget/data/repositories/device_state_repository.dart';
 import 'package:water_widget/data/repositories/login_repository.dart';
 import 'package:water_widget/data/repositories/login_status_repository.dart';
 import 'package:water_widget/data/repositories/scan_repository.dart';
+import 'package:water_widget/data/repositories/score_repository.dart';
 import 'package:water_widget/data/repositories/settings_repository.dart';
 import 'package:water_widget/data/repositories/stats_repository.dart';
 import 'package:water_widget/data/repositories/task_repository.dart';
@@ -21,8 +22,10 @@ const bool useFakeData = bool.fromEnvironment('USE_FAKE_DATA');
 /// Fake 数据场景：`--dart-define=FAKE_SCENARIO=empty|error|slow`（默认 data）。
 ///
 /// 仅用于开发期手动验证首页的四种状态；正式构建不设置。
-const String _fakeScenarioName =
-    String.fromEnvironment('FAKE_SCENARIO', defaultValue: 'data');
+const String _fakeScenarioName = String.fromEnvironment(
+  'FAKE_SCENARIO',
+  defaultValue: 'data',
+);
 
 final FakeScenario fakeScenario = switch (_fakeScenarioName) {
   'empty' => FakeScenario.empty,
@@ -55,13 +58,13 @@ final accountRepositoryProvider = Provider<AccountRepository>(
 );
 
 /// fake 模式下由设备 repository 与事件流共享，保证启停会推送状态事件。
-final fakeDeviceStateRepositoryProvider = Provider<FakeDeviceStateRepository>(
-  (ref) {
-    final repository = FakeDeviceStateRepository();
-    ref.onDispose(repository.dispose);
-    return repository;
-  },
-);
+final fakeDeviceStateRepositoryProvider = Provider<FakeDeviceStateRepository>((
+  ref,
+) {
+  final repository = FakeDeviceStateRepository();
+  ref.onDispose(repository.dispose);
+  return repository;
+});
 
 final deviceStateRepositoryProvider = Provider<DeviceStateRepository>(
   (ref) => useFakeData
@@ -85,8 +88,14 @@ final scanRepositoryProvider = Provider<ScanRepository>(
 );
 
 final walletRepositoryProvider = Provider<WalletRepository>(
+  (ref) => useFakeData
+      ? FakeWalletRepository(fakeScenario)
+      : PigeonWalletRepository(),
+);
+
+final scoreRepositoryProvider = Provider<ScoreRepository>(
   (ref) =>
-      useFakeData ? FakeWalletRepository(fakeScenario) : PigeonWalletRepository(),
+      useFakeData ? FakeScoreRepository(fakeScenario) : PigeonScoreRepository(),
 );
 
 final taskRepositoryProvider = Provider<TaskRepository>(

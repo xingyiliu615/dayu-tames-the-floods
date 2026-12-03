@@ -40,52 +40,54 @@ class _HomePageState extends ConsumerState<HomePage> {
       appBar: AppBar(title: const Text(AppStrings.homeTitle)),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSpacing.contentMaxWidth),
+          constraints: const BoxConstraints(
+            maxWidth: AppSpacing.contentMaxWidth,
+          ),
           child: RefreshIndicator(
             onRefresh: controller.refresh,
             child: switch (state.status) {
               HomeStatus.loading => const HomeSkeleton(),
               HomeStatus.error => _statusScroll(
-                  EmptyState(
-                    isError: true,
-                    icon: Icons.cloud_off,
-                    title: AppStrings.loadFailedTitle,
-                    message: _messageWith(
-                      state.error?.message,
-                      AppStrings.loadFailedMessage,
-                    ),
-                    action: FilledButton(
-                      onPressed: controller.load,
-                      child: const Text(AppStrings.retry),
-                    ),
+                EmptyState(
+                  isError: true,
+                  icon: Icons.cloud_off,
+                  title: AppStrings.loadFailedTitle,
+                  message: _messageWith(
+                    state.error?.message,
+                    AppStrings.loadFailedMessage,
+                  ),
+                  action: FilledButton(
+                    onPressed: controller.load,
+                    child: const Text(AppStrings.retry),
                   ),
                 ),
+              ),
               HomeStatus.empty => _statusScroll(
-                  EmptyState(
-                    icon: Icons.lock_outline,
-                    title: AppStrings.notLoggedInTitle,
-                    message: AppStrings.notLoggedInMessage,
-                    action: FilledButton(
-                      onPressed: widget.onOpenMe,
-                      child: const Text(AppStrings.goToMe),
-                    ),
+                EmptyState(
+                  icon: Icons.lock_outline,
+                  title: AppStrings.notLoggedInTitle,
+                  message: AppStrings.notLoggedInMessage,
+                  action: FilledButton(
+                    onPressed: widget.onOpenMe,
+                    child: const Text(AppStrings.goToMe),
                   ),
                 ),
+              ),
               HomeStatus.authExpired => _statusScroll(
-                  EmptyState(
-                    isError: true,
-                    icon: Icons.lock_reset_outlined,
-                    title: AppStrings.loginExpiredTitle,
-                    message: _messageWith(
-                      state.error?.message,
-                      '${AppStrings.loginExpiredMessage}\n${AppStrings.loginExpiredRefresh}',
-                    ),
-                    action: FilledButton(
-                      onPressed: widget.onOpenMe,
-                      child: const Text(AppStrings.goToMe),
-                    ),
+                EmptyState(
+                  isError: true,
+                  icon: Icons.lock_reset_outlined,
+                  title: AppStrings.loginExpiredTitle,
+                  message: _messageWith(
+                    state.error?.message,
+                    '${AppStrings.loginExpiredMessage}\n${AppStrings.loginExpiredRefresh}',
+                  ),
+                  action: FilledButton(
+                    onPressed: widget.onOpenMe,
+                    child: const Text(AppStrings.goToMe),
                   ),
                 ),
+              ),
               HomeStatus.data => _dataView(state, controller),
             },
           ),
@@ -121,7 +123,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           child: HomeQuotaCard(
             dashboard: dashboard,
             maskedAccount: state.maskedAccount,
-            onTap: () => AppRoutes.openQuotaDetail(context),
+            onTap: _openQuotaDetail,
           ),
         ),
         HomeMetricsSection(
@@ -130,7 +132,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
         HomeDeviceSection(
           state: state,
-          onAddDevice: () => AppRoutes.openAddDevice(context),
+          onAddDevice: _openAddDevice,
           onStart: _start,
           onStop: _stop,
           onSetDefault: _setDefault,
@@ -157,16 +159,34 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   // ============================ 设备操作 ============================
 
+  Future<void> _openQuotaDetail() async {
+    await AppRoutes.openQuotaDetail(context);
+    if (!mounted) return;
+    // 充值/兑换完成后返回首页，刷新额度与统计。
+    await ref.read(homeControllerProvider.notifier).refresh();
+  }
+
+  Future<void> _openAddDevice() async {
+    final outcome = await AppRoutes.openAddDevice(context);
+    if (!mounted || outcome == null) return;
+    // 添加成功后返回首页并刷新设备列表（原生 AccountStore 已写入）。
+    await ref.read(homeControllerProvider.notifier).refresh();
+    if (!mounted) return;
+    _showMessage(outcome.message);
+  }
+
   Future<void> _start(DeviceInfo device) async {
-    final result =
-        await ref.read(homeControllerProvider.notifier).startDevice(device.id);
+    final result = await ref
+        .read(homeControllerProvider.notifier)
+        .startDevice(device.id);
     if (!mounted) return;
     _showResult(result);
   }
 
   Future<void> _stop(DeviceInfo device) async {
-    final result =
-        await ref.read(homeControllerProvider.notifier).stopDevice(device.id);
+    final result = await ref
+        .read(homeControllerProvider.notifier)
+        .stopDevice(device.id);
     if (!mounted) return;
     _showResult(result);
   }
@@ -223,8 +243,9 @@ class _HomePageState extends ConsumerState<HomePage> {
       destructive: true,
     );
     if (confirmed != true) return;
-    final result =
-        await ref.read(homeControllerProvider.notifier).deleteDevice(device);
+    final result = await ref
+        .read(homeControllerProvider.notifier)
+        .deleteDevice(device);
     if (!mounted) return;
     _showResult(result);
   }
@@ -255,8 +276,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Future<void> _undo(ScaffoldMessengerState messenger) async {
-    final result =
-        await ref.read(homeControllerProvider.notifier).undoDelete();
+    final result = await ref.read(homeControllerProvider.notifier).undoDelete();
     if (result.message.isEmpty) return;
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(content: Text(result.message)));

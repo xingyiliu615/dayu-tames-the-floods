@@ -152,7 +152,8 @@ class AccountApiImpl(private val context: Context) : AccountApi {
             deviceSummary = account.rememberedDevices()
                 .takeIf { it.isNotEmpty() }
                 ?.let { "${it.size} 台设备" }
-                ?: "暂无设备"
+                ?: "暂无设备",
+            hasAppToken = account.hasAppToken()
         )
     }
 

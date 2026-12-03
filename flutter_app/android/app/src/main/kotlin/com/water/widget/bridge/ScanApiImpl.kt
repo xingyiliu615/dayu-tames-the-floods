@@ -1,8 +1,11 @@
 package com.water.widget.bridge
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -15,7 +18,9 @@ import io.github.g00fy2.quickie.ScanCustomCode
 import io.github.g00fy2.quickie.config.BarcodeFormat
 import io.github.g00fy2.quickie.config.ScannerConfig
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 /** B-014：扫码添加设备（Quickie 扫码在 Kotlin 侧完成，Dart 只拿归一化后的设备编号）。 */
@@ -28,28 +33,53 @@ class ScanApiImpl(private val activity: ComponentActivity) : ScanApi {
             is QRResult.QRSuccess -> {
                 val rawValue = result.content.rawValue.orEmpty()
                 val normalized = DeviceIdParser.normalize(rawValue)
-                if (normalized.isNotBlank()) ScanResult(deviceId = normalized, error = "", cancelled = false)
-                else ScanResult(deviceId = "", error = "二维码中未找到有效设备编号", cancelled = false)
+                if (normalized.isNotBlank()) {
+                    ScanResult(deviceId = normalized, error = "", cancelled = false, permissionDenied = false)
+                } else {
+                    ScanResult(
+                        deviceId = "",
+                        error = "二维码中未找到有效设备编号",
+                        cancelled = false,
+                        permissionDenied = false
+                    )
+                }
             }
             is QRResult.QRError -> ScanResult(
                 deviceId = "",
                 error = "扫码失败：${result.exception.localizedMessage ?: "请调整距离和屏幕亮度后重试"}",
-                cancelled = false
+                cancelled = false,
+                permissionDenied = false
             )
             QRResult.QRMissingPermission -> ScanResult(
                 deviceId = "",
                 error = "需要相机权限才能扫码，可改为手动输入设备编号",
-                cancelled = false
+                cancelled = false,
+                permissionDenied = true
             )
-            QRResult.QRUserCanceled -> ScanResult(deviceId = "", error = "", cancelled = true)
+            QRResult.QRUserCanceled -> ScanResult(
+                deviceId = "",
+                error = "",
+                cancelled = true,
+                permissionDenied = false
+            )
         }
         finish(scan)
     }
 
     private val permissionLauncher = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // moved from DeviceAddActivity.kt:146-152（相机权限）
-        if (granted) scannerLauncher.launch(scannerConfig())
-        else finish(ScanResult(deviceId = "", error = "需要相机权限才能扫码，可改为手动输入设备编号", cancelled = false))
+        if (granted) {
+            scannerLauncher.launch(scannerConfig())
+        } else {
+            finish(
+                ScanResult(
+                    deviceId = "",
+                    error = "需要相机权限才能扫码，可改为手动输入设备编号",
+                    cancelled = false,
+                    permissionDenied = true
+                )
+            )
+        }
     }
 
     override suspend fun scanDevice(): ScanResult = suspendCancellableCoroutine { cont ->
@@ -62,6 +92,14 @@ class ScanApiImpl(private val activity: ComponentActivity) : ScanApi {
                 permissionLauncher.launch(Manifest.permission.CAMERA)
             }
         }
+    }
+
+    override suspend fun openAppSettings() = withContext(Dispatchers.Main) {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", activity.packageName, null)
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        activity.startActivity(intent)
     }
 
     private fun finish(scan: ScanResult) {

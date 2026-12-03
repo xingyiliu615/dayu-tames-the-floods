@@ -47,21 +47,21 @@ class FakeStatsRepository implements StatsRepository {
 
   @override
   Future<Result<String>> refreshRecentWaterBills() => guard(
-        () => resolveFake(
-          scenario,
-          data: () => refreshResult ?? fakeRefreshResult(),
-          empty: () => refreshResult ?? fakeRefreshResult(),
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => refreshResult ?? fakeRefreshResult(),
+      empty: () => refreshResult ?? fakeRefreshResult(),
+    ),
+  );
 
   @override
   Future<Result<BillPage>> loadBills(String accountId, int page) => guard(
-        () => resolveFake(
-          scenario,
-          data: () => billPage ?? fakeBillPage(),
-          empty: fakeBillPageEmpty,
-        ),
-      );
+    () => resolveFake(
+      scenario,
+      data: () => billPage ?? (page == 0 ? fakeBillPage() : fakeBillPageLast()),
+      empty: fakeBillPageEmpty,
+    ),
+  );
 
   @override
   Future<Result<BillRecord>> loadBillPayment(String accountId, String billId) =>

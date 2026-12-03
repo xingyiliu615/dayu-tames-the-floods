@@ -13,19 +13,9 @@ import 'package:pigeon/pigeon.dart';
 
 // ============================ 枚举 ============================
 
-enum TokenValidityEnum {
-  unchecked,
-  checking,
-  valid,
-  expired,
-  failed,
-}
+enum TokenValidityEnum { unchecked, checking, valid, expired, failed }
 
-enum WaterStartResultEnum {
-  started,
-  alreadyRunning,
-  failed,
-}
+enum WaterStartResultEnum { started, alreadyRunning, failed }
 
 enum TaskStartResultEnum {
   started,
@@ -46,46 +36,17 @@ enum TaskLanePhaseEnum {
   failed,
 }
 
-enum TaskRunResultEnum {
-  none,
-  completed,
-  partial,
-  cancelled,
-  failed,
-}
+enum TaskRunResultEnum { none, completed, partial, cancelled, failed }
 
-enum AlipayResultKindEnum {
-  success,
-  processing,
-  cancelled,
-  failed,
-}
+enum AlipayResultKindEnum { success, processing, cancelled, failed }
 
-enum RechargeStatusEnum {
-  paid,
-  failed,
-  cancelled,
-  pending,
-  unavailable,
-}
+enum RechargeStatusEnum { paid, failed, cancelled, pending, unavailable }
 
-enum AppThemeModeEnum {
-  system,
-  light,
-  dark,
-}
+enum AppThemeModeEnum { system, light, dark }
 
-enum AutoUpdateCheckEnum {
-  off,
-  onOpen,
-  daily,
-  weekly,
-}
+enum AutoUpdateCheckEnum { off, onOpen, daily, weekly }
 
-enum LoginPlatformEnum {
-  app,
-  alipay,
-}
+enum LoginPlatformEnum { app, alipay }
 
 // ============================ 登录 ============================
 
@@ -148,6 +109,9 @@ class AccountSummary {
   String appLoginStatus;
   String alipayLoginStatus;
   String deviceSummary;
+
+  /// 是否存在用水登录凭据（接水记录、钱包、充值需要）。
+  bool hasAppToken;
 }
 
 class AccountLoginStatus {
@@ -169,12 +133,23 @@ class DeviceControlState {
   bool starting;
 }
 
+/// 只读的设备编号检查结果：解析与重复判断都在 Kotlin（DeviceIdParser + AccountStore）。
+class DeviceInspection {
+  String deviceId;
+  bool valid;
+  bool duplicate;
+  String error;
+}
+
 // ============================ 扫码 ============================
 
 class ScanResult {
   String deviceId;
   String error;
   bool cancelled;
+
+  /// 相机权限被拒（含永久拒绝）；页面据此给出「去系统设置 / 重试 / 手动输入」引导。
+  bool permissionDenied;
 }
 
 // ============================ 钱包 ============================
@@ -198,11 +173,64 @@ class RechargeProductInfo {
 class AlipayResultData {
   AlipayResultKindEnum kind;
   String message;
+
+  /// 充值订单号；仅用于「查询本次充值结果」。未创建订单时为空串。
+  String orderId;
+}
+
+/// 订单核对结果：status 沿用核心 3/4/9 与其它（待确认）。
+class RechargeCheckResult {
+  RechargeStatusEnum status;
+  String message;
 }
 
 class ExchangeResult {
   String message;
   bool completed;
+}
+
+/// 积分兑换档位：每份消耗积分、对应金额（核心格式化）、按当前可用积分算出的最大份数。
+class ExchangeOption {
+  int unitScore;
+  String moneyText;
+  int maxQuantity;
+}
+
+class ExchangeOptions {
+  int availableScore;
+  List<ExchangeOption> options;
+}
+
+/// 兑换份数报价：规则复用核心 ScoreExchangeParser.totalScore，金额格式化在 Kotlin。
+class ExchangeQuote {
+  bool valid;
+  int totalScore;
+  String moneyText;
+  String error;
+}
+
+// ============================ 积分概览 ============================
+
+class ScoreLogEntry {
+  String timeText;
+  String scoreText;
+  String title;
+  bool isIncome;
+}
+
+/// 单个账号的积分概览（复用核心 ScoreUiStateFactory，账号名脱敏）。
+class ScoreAccountOverview {
+  String accountId;
+  String accountName;
+  int validScore;
+  int totalScore;
+  String validMoneyText;
+  String totalMoneyText;
+  bool ready;
+  String message;
+  List<ScoreLogEntry> logs;
+  bool isCurrent;
+  bool hasAppToken;
 }
 
 // ============================ 任务 ============================
@@ -254,6 +282,11 @@ class TaskStartResult {
 
 // ============================ 统计 / 账单 ============================
 
+class PaymentPart {
+  String label;
+  String value;
+}
+
 class BillRecord {
   String id;
   String timeText;
@@ -261,6 +294,12 @@ class BillRecord {
   String paymentText;
   bool paymentLoaded;
   String error;
+
+  /// 估算水量（核心 WaterEstimate 格式化）；未加载或设置隐藏时为空串。
+  String waterText;
+
+  /// 支付明细拆分（核心 WaterBillPaymentUiState.parts）。
+  List<PaymentPart> parts;
 }
 
 class BillPage {
@@ -350,6 +389,10 @@ abstract class DeviceApi {
   @async
   List<DeviceInfo> syncFavoriteDevices();
 
+  /// 只读检查：经核心 DeviceIdParser.normalize 解析，并判断是否已在本地设备列表。
+  @async
+  DeviceInspection inspectDevice(String rawDeviceId);
+
   @async
   void addDevice(String rawDeviceId);
 
@@ -373,6 +416,10 @@ abstract class DeviceApi {
 abstract class ScanApi {
   @async
   ScanResult scanDevice();
+
+  /// 相机权限被永久拒绝时，打开本应用的系统设置页。
+  @async
+  void openAppSettings();
 }
 
 @HostApi()
@@ -386,14 +433,33 @@ abstract class WalletApi {
   @async
   int loadAvailableScore();
 
+  /// 当前账号可用的兑换档位与最大份数（规则复用核心 ScoreExchangeParser）。
+  @async
+  ExchangeOptions loadExchangeOptions();
+
+  /// 份数报价：规则复用核心，金额格式化在 Kotlin。
+  @async
+  ExchangeQuote exchangeQuote(int unitScore, int quantity, int availableScore);
+
   @async
   ExchangeResult exchangeScore(String endpointId, int score);
 
   @async
-  AlipayResultData startRecharge(String endpointId, String ownerId, String productId);
+  AlipayResultData startRecharge(
+    String endpointId,
+    String ownerId,
+    String productId,
+  );
 
   @async
-  ExchangeResult checkRecharge(String orderId);
+  RechargeCheckResult checkRecharge(String orderId);
+}
+
+@HostApi()
+abstract class ScoreApi {
+  /// 全部已登录账号的积分概览（复用核心 ScoreUiStateFactory，账号名脱敏）。
+  @async
+  List<ScoreAccountOverview> loadScoreOverview();
 }
 
 @HostApi()

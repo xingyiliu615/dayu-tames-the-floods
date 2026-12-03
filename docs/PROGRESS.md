@@ -8,7 +8,7 @@
 - [x] 会话4 应用外壳 + 首页
 - [x] 会话5 我的 + 账号 + 登录
 - [x] 会话6 任务页
-- [ ] 会话7 设备添加、额度详情（钱包/积分）、消费记录
+- [x] 会话7 设备添加、额度详情（钱包/积分）、消费记录
 - [ ] 会话8 原生周边（小部件/磁贴/通知/图标/启动页）
 - [ ] 会话9 清理、回归、发布构建
 
@@ -71,6 +71,12 @@
 - D36：风险提示完全沿用原 `TaskRiskDialog` + `TaskRiskConsent`：未确认时进入任务页即弹出；只能点「我已阅读并确认」；返回键/点外部不关闭；确认写入原生 `task_risk_consent`。Dart 在 `run()` 与通道 `RISK_CONSENT_REQUIRED` 两处防御，未确认绝不调用 `startTasks`。（2026-12-03）
 - D37：任务页按「首次激活 + 回前台」加载/拉取：事件流由 `TasksController` 常驻订阅，回前台调用 `refresh()` 拉取 `currentTaskRun` 兜底（不依赖后台事件是否送达）；账号切换经 `accountRevisionProvider` 重新拉统计；`IndexedStack` 隐藏页用 `TickerMode` 关闭骨架动画，避免后台 Ticker 常驻。（2026-12-03）
 - D38：debug/FAKE 新增 `FakeTaskRunRepository.simulateRun()`（运行中 → 频控等待 → 部分失败）与 `FakeTaskRepository(run:)`，仅在 `USE_FAKE_DATA=true` 时使用，便于无真实账号手动验收任务页；正式构建全部走原生。（2026-12-03）
+- D39：额度详情采用「钱包 / 积分」分段合并，不保留两个独立 Activity 页面。理由：WalletActivity 的余额/产品/充值/订单核对/兑换与 ScoreActivity 的积分概览/明细可以按域拆开，入口仍是首页额度卡；原 ScoreActivity 的「接水消费」按任务 3 独立成消费记录页（首页统计卡入口），不构成功能丢失。积分兑换放在积分段（兑换目标仍选钱包），充值仍在钱包段。
+- D40：会话 7 只扩展 bridge 适配层，不改 CORE：`DeviceApi.inspectDevice`（DeviceIdParser + 本地重复判断）、`ScanResult.permissionDenied` + `ScanApi.openAppSettings`、`AlipayResultData.orderId`、`RechargeCheckResult`、`WalletApi.loadExchangeOptions/exchangeQuote`、`ScoreApi.loadScoreOverview`、`BillRecord.waterText/parts`、`AccountSummary.hasAppToken`。Dart 只展示原生结果。
+- D41：待核对充值订单持久化到新键 `flutter.wallet.pending_recharge.<accountId>`（仅 Flutter，独立键，不改任何旧 Kotlin SharedPreferences 键）；用于支付返回但核对失败/进程回收后仍能「查询本次充值结果」。清空时机与原文一致：付款成功、失败、取消或查询为终态时清除。
+- D42：不引入 mobile_scanner / permission_handler：扫码继续复用 Quickie（B-014），相机权限被拒（含永久拒绝）由 `ScanResult.permissionDenied` 标记，页面给「去系统设置 / 重新尝试 / 改为手动输入」三选项；`openAppSettings` 用原生 Intent，不新增权限。
+- D43：充值金额仍只来自服务端产品（原 WalletActivity 没有自由金额输入），Dart 不做金额换算；兑换档位、最大份数、合计积分与金额由 Kotlin `ScoreExchangeParser` / `money()` 计算，Dart 只展示与提交最终积分。
+- D44：原代码没有「未安装支付宝」专属文案；支付宝 SDK 在未安装时会回退 H5 收银台。会话 7 不阻断该回退，失败时展示原生失败文案并补充「若未安装支付宝…已付款可查询订单」的操作提示；支付成功但核对失败时 bridge 返回 PROCESSING + 订单号，页面保留待核对按钮。
 
 ## 已知问题与风险
 - 本机模拟器为 x86_64（`ro.product.cpu.abilist` 含 arm64-v8a 转译）。会话 3 复验：`--target-platform android-arm64` 的 debug APK 可安装，但启动时 `FlutterLoader` 在 `lib/x86_64` 找不到 `libflutter.so` 而崩溃；画廊改用含 x86_64 的 fat debug APK（`flutter build apk --debug`）验证。真机（arm64）尚未验证。
@@ -94,6 +100,11 @@
 - 会话 6：运行记录的时间由 bridge 在应用进程内观察日志时记录；若任务由原生自动任务在应用未打开时启动，应用打开前的日志时间会记为打开时刻（核心日志本身不含时间）。进程被杀后运行状态与记录随进程清空（核心 `TaskRunRepository` 即进程级状态）。
 - 会话 6：风险提示与原逻辑一致为「不可关闭」，未确认时停留在任务页无法切走（需先确认）；这是刻意保留的原行为，如需可关闭需产品确认。
 - 会话 6：通道 `RISK_CONSENT_REQUIRED` / `RATE_LIMITED` 为预留错误码，当前核心不抛出；实际频控表现为核心的等待/跳过日志与「任务间隔 30 秒；受限后等 60 秒重试一次」说明，Dart 已按原文案展示并对两种错误码做了防御处理。
+- 会话 7：真机真实账号的扫码、钱包余额、真实支付宝充值/订单核对、积分兑换与消费记录翻页未执行（无账号、无相机、且不得由代理发起真实支付）；模拟器用 `USE_FAKE_DATA=true` 验证了完整页面与状态机，真实通道验证了启动与未登录空态。
+- 会话 7：待核对订单只在原生返回 PROCESSING（支付返回但核对失败/未确认）后写入本地；若用户在支付宝前台期间进程被系统杀死，原生尚未返回订单号，Dart 无法恢复该笔待核对订单（原 `WalletActivity` 用 `onSaveInstanceState` 保存，Flutter 无等价恢复机制）。此场景需用户到官方记录核对，页面不会自动重试支付。
+- 会话 7：原代码没有「未安装支付宝」专属文案；当前按 D44 展示原生失败文案 + 安装/订单核对提示，不阻断支付宝 SDK 的 H5 回退。
+- 会话 7：消费记录每页（最多 20 条）会自动请求每笔支付明细以显示金额与水量，请求数与旧 `ScoreActivity` 的可见行加载同量级；账号/记录很多时首屏请求偏多，若后续需要可改为懒加载。
+- 会话 7：额度详情合并后，钱包段「需要用水登录」只给出文字指引，没有原 `WalletActivity` 的「前往账户管理」直达按钮（需返回后从「我的」进入）；导航入口数量未变，避免为单一提示新增全局 Tab 控制。
 
 ## 新增依赖/权限/组件清单（含理由）
 - 依赖（均 CORE 所需，无 Compose/miuix/Quickie）：`androidx.core:core-ktx:1.17.0`、`org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2`、`com.android.tools:desugar_jdk_libs:2.1.5`；测试 `junit:junit:4.13.2`、`org.json:json:20250517`。Flutter 侧 `material_ui:1.12.0`（模板默认，替代已弃用的 `flutter/material`）。
@@ -102,6 +113,8 @@
 - 依赖（会话 3 新增，Flutter）：`dynamic_color:^2.1.0`（Android 12+ 动态取色）、`shared_preferences:^2.5.6`（主题设置持久化，独立键）。两者均为 pub.dev 稳定版，无新增权限。
 - 会话 5 未新增依赖/权限/导出组件。bridge 仅新增通道方法（非依赖）：`UpdateApi.checkUpdateIfDue / appVersion / openExternalUrl`（`docs/bridge-coverage.md` B-033~B-035）。
 - 会话 6 未新增依赖/权限/导出组件。bridge 仅扩展通道契约（非依赖）：`TaskApi.taskOverview()`（B-036）与 `TaskRunSnapshot.records` / `TaskRunRecord`（B-037），并新增 `TaskRunTimeline` 适配类（只观察核心状态，不改任务执行）。
+- 会话 7 未新增依赖/权限/导出组件。bridge 仅扩展通道契约（非依赖）：`DeviceApi.inspectDevice`、`ScanApi.openAppSettings` + `ScanResult.permissionDenied`、`WalletApi.loadExchangeOptions/exchangeQuote`、`RechargeCheckResult` + `AlipayResultData.orderId`、`ScoreApi.loadScoreOverview`、账单水量/明细字段、`AccountSummary.hasAppToken`（B-038~B-044）。
+- 会话 7 新增 Flutter 本地键：`flutter.wallet.pending_recharge.<accountId>`（待核对充值订单，仅新键；旧 Kotlin 键与存储文件均未改）。
 - 权限：与原工程一致（9 项 + camera uses-feature），未新增权限。
 - 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。
 
@@ -161,6 +174,13 @@
 - 改了哪些文件：新增 `flutter_app/lib/features/tasks/{tasks_controller,tasks_state}.dart`、`lib/features/tasks/widgets/{task_status_card,task_record_card,task_risk_dialog,tasks_skeleton}.dart`、`lib/l10n/strings_tasks.dart`、`lib/data/repositories/task_run_repository.dart`、`lib/data/fake/fake_task_data.dart`、`flutter_app/android/.../bridge/TaskRunTimeline.kt`、Kotlin `TaskRunTimelineTest.kt`、`test/features/tasks/**`、`test/support/scripted_task_repository.dart`；修改 `flutter_app/pigeons/bridge_api.dart` 与 Pigeon 生成文件、`android/.../bridge/{TaskApiImpl,BridgeRegistrar}.kt`、`lib/data/{providers,repositories/task_repository,fake/fake_data}.dart`、`lib/features/tasks/tasks_page.dart`（替换占位）、`lib/app/app_shell.dart`、`lib/l10n/strings.dart` 及既有测试；更新 `docs/PROGRESS.md`、`docs/bridge-coverage.md`。
 - 下一会话需知：会话 7 做「添加设备、额度详情（钱包/积分）、消费记录」。任务页已提供 `TasksController.refresh()` 与 `TaskApi.taskOverview()`，钱包/积分数据继续走 `WalletApi` / `DashboardSummary`，不要在 Dart 复制兑换或任务规则。`TaskRunTimeline` 的时间记录与「自动任务在应用未打开时启动」的时间偏差见已知问题；通知栏进度与页面一致性需真机复验（清单 32）。
 
+### 会话7（二级页：添加设备 / 额度详情 / 消费记录）
+- 做了什么：按 `docs/UI_SPEC.md` 二级页与任务要求实现三页。添加设备页：原生 Quickie 扫码 + 手动输入，扫码结果经 `ScanApi`/`DeviceIdParser` 归一化；`DeviceApi.inspectDevice` 在 Kotlin 做解析预览与重复判断，保存仍走原 `addDevice`；相机权限被拒/永久拒绝时给「去系统设置 / 重新尝试 / 改为手动输入」引导；无效二维码、重复设备、同步/保存失败均有明确文案；成功后把结果带回首页并刷新设备列表。额度详情页：分段「钱包 / 积分」；钱包段含钱包选择、余额、服务端充值产品、确认对话框、原生支付宝、返回后自动核对、待核对订单查询与本地恢复；积分段含多账号积分概览、可用/累计积分与金额、最近记录分页展开、积分兑换（档位/最大份数/合计金额由 Kotlin 计算）；原 ScoreActivity 的接水消费按任务 3 独立到消费记录页。消费记录页：按账号（仅用水登录账号）查看、首页/加载更多分页、`hasMore` 与页码状态、空态/错误重试、逐笔金额与核心估算水量、可展开支付明细（parts）。bridge 增量见 D40/B-038~B-044，未改 CORE、未新增依赖/权限/导出组件。
+- 验证：原工程基线 `./gradlew testDebugUnitTest assembleDebug` BUILD SUCCESSFUL；`flutter analyze` 0 issue；`flutter test` **247 通过**（新增添加设备 view-model 10 项 + widget 6 项、钱包 view-model 15 项 + widget 5 项、消费记录 view-model 12 项 + widget 6 项，以及 200% 字体不溢出、契约测试扩展）；`flutter_app/android ./gradlew testDebugUnitTest` BUILD SUCCESSFUL；`flutter build apk --debug --target-platform android-arm64` 成功；`gen_pigeon.sh` 连续运行生成文件 hash 不变；`check_core_unchanged.sh` 通过（34 个 CORE 文件逐字节一致）；`git check-ignore -v secrets.properties` 有输出且 `git log --all -- secrets.properties` 为空。
+- 手工验证（模拟器）：`USE_FAKE_DATA=true` fat debug 验证首页 → 额度详情（钱包余额/产品/确认框/充值成功卡/积分概览/兑换按钮）、消费记录（账号卡/金额与水量/加载更多）、添加设备（扫码自动填入 dev-3、保存后返回首页并出现 dev-3 且为默认设备）、深色主题与窄屏布局；真实通道 fat debug 验证启动无崩溃、未登录空态与原生通道注册。真实账号/相机/真实支付未执行（见已知问题与清单 36–40）。
+- 改了哪些文件：新增 `flutter_app/lib/features/device_add/**`、`lib/features/quota/**`、`lib/features/consumption/**`、`lib/l10n/strings_{device_add,quota,consumption}.dart`、`lib/data/repositories/score_repository.dart`、`lib/data/pending_recharge_store.dart`、Kotlin `bridge/ScoreApiImpl.kt`、`test/features/{device_add,quota,consumption}/**`；修改 `flutter_app/pigeons/bridge_api.dart` 与 Pigeon 生成文件、`android/.../bridge/{DeviceApiImpl,ScanApiImpl,WalletApiImpl,StatsApiImpl,AccountApiImpl,BridgeRegistrar}.kt`、`lib/data/{providers,repositories/{device,scan,wallet,stats},fake/{fake_data,fake_account_store}}.dart`、`lib/app/{app_routes,app_shell}.dart`、`lib/features/home/home_page.dart`、`lib/widgets/common_dialog.dart`、`lib/l10n/strings.dart`、`test/data/repositories_contract_test.dart`、`test/features/home/home_page_test.dart`、`test/support/memory_account_repository.dart`；更新 `docs/PROGRESS.md`、`docs/bridge-coverage.md`。
+- 下一会话需知：会话 8 做原生周边（桌面小部件/磁贴/通知/图标/启动页），不要再改这三页的数据规则。新增 bridge：`DeviceApi.inspectDevice`、`ScanApi.openAppSettings`、`WalletApi.loadExchangeOptions/exchangeQuote`、`ScoreApi.loadScoreOverview`；`AlipayResultData.orderId` 与 `RechargeCheckResult` 已在 Dart repository 中封装。消费记录金额/水量由 `StatsApi.loadBillPayment` 返回，不要在 Dart 重新估算；积分/兑换规则继续只在 Kotlin。
+
 ## 你需要手动验证的清单（真机，逐条步骤与预期）
 
 > 前提：真机安装 debug APK 并登录真实账号。Playground 只在 debug 构建可见：首页 →「我的」→「调试入口」→「Bridge Playground」；release 构建使用同一外壳但没有调试入口。以下「Playground」指这里。
@@ -207,4 +227,10 @@
 33. **任务页频控与失败（会话 6，必须真机 + 真实账号）**：连续运行至出现频率限制 → 预期运行记录显示核心原文（如「请求过于频繁，60秒后重试一次」「再次尝试仍被拒绝，跳过…」），状态卡显示「任务间隔 30 秒；受限后等 60 秒重试一次，仍受限则跳过。」；出现失败时状态卡显示「部分任务未完成或到账未确认」且不显示虚假成功；若通道返回 RATE_LIMITED（预留）→ Snackbar 显示原文 +「这是官方接口的频率限制…不会提高请求频率」。
 34. **任务页后台恢复与账号切换（会话 6，真机）**：任务运行中切到「我的」再切回任务页 → 进度仍在；运行/结束后切换账号 → 任务页可运行账号数按新账号刷新（运行中的批次仍由原生继续）。
 35. **任务页外观与无障碍（会话 6，模拟器/真机）**：浅色/深色/纯黑/动态取色下任务页对比度足够、状态卡与记录卡不破版；系统字体 200% → 状态卡/记录行/按钮不截断；横屏/平板 ≥600dp → NavigationRail + 内容限宽 720 居中；TalkBack 下运行按钮、进度、状态 Chip（已核验 +N 分）、失败图标均有可读语义。
+
+36. **添加设备（会话 7，必须真机 + 相机/真实账号）**：首页「设备」右侧加号 → 添加设备页。点「扫码添加」首次应申请相机权限并拉起 Quickie 扫码；扫有效二维码 → 输入框自动填入原生归一化设备号，底部提示「已识别设备编号：…」；扫无效二维码 → 提示「二维码中未找到有效设备编号」。拒绝相机权限 → 底部弹窗含「去系统设置 / 重新尝试扫码 / 改为手动输入」；选「去系统设置」应打开本应用设置页。手动输入已存在设备号 → 保存后提示「该设备已在设备列表中，已设为控制中心默认设备」并返回首页；输入新设备号 → 提示「设备已保存」、返回首页且设备列表刷新并出现新设备；断网时设备列表读取失败显示原生错误 + 重试，仍可手动保存（保存失败给出明确文案）。
+37. **钱包与充值（会话 7，必须真机 + 真实账号；真实支付由你决定）**：首页额度卡 → 额度详情 → 钱包段：wallet 余额与产品来自服务端；选择最小金额产品 →「充值 ¥…」→ 确认框显示钱包/金额 →「确认并前往支付宝」应拉起支付宝；取消支付 → 页面提示「已取消支付」且不出现「查询本次充值结果」；支付成功 → 提示「充值订单已付款」并刷新余额；若返回「充值订单尚未确认付款…」或核对失败 → 保留「查询本次充值结果」按钮，点击后按服务端状态显示已付款/失败/取消/待确认，不自动重复扣款。未完成用水登录时显示「需要用水登录」说明且不请求钱包。**不要由代理自动发起真实支付。**
+38. **积分段与兑换（会话 7，必须真机 + 真实账号）**：额度详情 → 积分段：显示已获取可用积分合计与「N/M 个账号已获取」、每个账号可用/累计积分与最近记录；记录超过 8 条可「查看更多记录」，超过 20 条以服务端返回为准。选择兑换档位（100/1000 积分）→ 对话框输入份数：超过可用份数/非数字时确认按钮禁用并显示「请输入 1～N 之间的整数份数」；合法份数显示合计消耗积分与金额；确认后按原生结果提示兑换完成/待确认，并刷新钱包与积分。
+39. **消费记录翻页（会话 7，必须真机 + 真实账号）**：首页任一统计卡 → 消费记录。顶部账号卡可切换（只列出完成用水登录的账号）；列表仅显示接水消费，金额与估算水量由核心结果展示；滚动到底点「加载更多账单」→ 追加下一页，页码/「已加载 N 页」/「已加载全部」状态正确；无记录 → 空态与原生说明；断网 → 第一页错误可重试，加载更多失败保留已有记录并可重试；展开「查看支付明细」→ 显示本次总花费与各支付渠道/积分抵扣拆分，失败可重试。
+40. **三页外观与无障碍（会话 7，模拟器/真机）**：浅色/深色/纯黑/动态取色下三页均可读；系统字体 200% → 额度卡、钱包/产品卡、积分记录、消费记录、添加设备表单与对话框不截断不溢出；横屏/平板 ≥600dp → 内容限宽 720 居中；TalkBack 下钱包/产品选择（selected）、充值/查询按钮、积分记录、账单展开与账号切换均有可读语义；触控目标 ≥48dp。
 

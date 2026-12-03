@@ -4,8 +4,10 @@ import android.content.Context
 import com.water.widget.AccountStore
 import com.water.widget.IlifeApi
 import com.water.widget.TokenValidity
+import com.water.widget.WaterUsageSettings
 import com.water.widget.bridge.pigeon.BillPage
 import com.water.widget.bridge.pigeon.BillRecord
+import com.water.widget.bridge.pigeon.PaymentPart
 import com.water.widget.bridge.pigeon.StatsApi
 import com.water.widget.ui.UsageHistoryStore
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +62,18 @@ class StatsApiImpl(private val context: Context) : StatsApi {
                 else -> "已加载全部可查询账单 · 仅显示接水消费"
             }
             BillPage(
-                records = records.map { BillRecord(it.id, it.timeText, it.title, "", false, "") },
+                records = records.map {
+                    BillRecord(
+                        id = it.id,
+                        timeText = it.timeText,
+                        title = it.title,
+                        paymentText = "",
+                        paymentLoaded = false,
+                        error = "",
+                        waterText = "",
+                        parts = emptyList()
+                    )
+                },
                 hasMore = hasMore,
                 message = message
             )
@@ -78,7 +91,28 @@ class StatsApiImpl(private val context: Context) : StatsApi {
         try {
             require(err == null) { "支付明细获取失败，请重试" }
             val payment = WaterBillUiStateFactory.payment(json, billId)
-            BillRecord(id = billId, timeText = "", title = "", paymentText = payment.totalText, paymentLoaded = true, error = "")
+            // 水量沿用核心 WaterEstimate 的估算与格式化；消费解析复用 WaterConsumption。
+            val estimate = WaterUsageSettings.read(context)
+            val consumption = try {
+                WaterBillUiStateFactory.consumption(json, billId)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+            val waterText = if (estimate.visible && consumption != null) {
+                estimate.waterText(consumption.scoreEquivalent)
+            } else {
+                ""
+            }
+            BillRecord(
+                id = billId,
+                timeText = "",
+                title = "",
+                paymentText = payment.totalText,
+                paymentLoaded = true,
+                error = "",
+                waterText = waterText,
+                parts = payment.parts.map { PaymentPart(it.label, it.value) }
+            )
         } catch (e: IllegalArgumentException) {
             throw BridgeError.unknown(e.message.orEmpty())
         }

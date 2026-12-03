@@ -15,6 +15,7 @@ class CommonDialog extends StatelessWidget {
     this.onConfirm,
     this.destructive = false,
     this.showCancel = true,
+    this.confirmEnabled = true,
   });
 
   final String title;
@@ -25,12 +26,15 @@ class CommonDialog extends StatelessWidget {
   final VoidCallback? onConfirm;
   final bool destructive;
   final bool showCancel;
+  final bool confirmEnabled;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final confirmButton = FilledButton(
-      onPressed: onConfirm ?? () => Navigator.of(context).pop(true),
+      onPressed: confirmEnabled
+          ? (onConfirm ?? () => Navigator.of(context).pop(true))
+          : null,
       style: destructive
           ? FilledButton.styleFrom(
               backgroundColor: scheme.error,
@@ -49,14 +53,14 @@ class CommonDialog extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: AppSizes.dialogWidth),
         child: AlertDialog(
           title: Text(title),
-          content: content ??
+          content:
+              content ??
               (message == null
                   ? null
                   : Text(
                       message!,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     )),
           actions: [
             if (showCancel)
@@ -82,6 +86,7 @@ Future<bool?> showCommonDialog(
   String cancelText = AppStrings.cancel,
   bool destructive = false,
   bool showCancel = true,
+  bool confirmEnabled = true,
   bool barrierDismissible = true,
 }) {
   return showDialog<bool>(
@@ -95,6 +100,7 @@ Future<bool?> showCommonDialog(
       cancelText: cancelText,
       destructive: destructive,
       showCancel: showCancel,
+      confirmEnabled: confirmEnabled,
       onConfirm: () => Navigator.of(dialogContext).pop(true),
     ),
   );

@@ -6,7 +6,7 @@ import 'package:water_widget/data/generated/bridge_api.g.dart';
 
 class FakeAccountStore {
   FakeAccountStore([List<AccountSummary>? initial])
-      : _accounts = [...(initial ?? fakeAccounts())];
+    : _accounts = [...(initial ?? fakeAccounts())];
 
   final List<AccountSummary> _accounts;
   int _sequence = 0;
@@ -23,8 +23,9 @@ class FakeAccountStore {
   }
 
   void remove(String accountId) {
-    final removedCurrent =
-        _accounts.any((a) => a.accountId == accountId && a.isCurrent);
+    final removedCurrent = _accounts.any(
+      (a) => a.accountId == accountId && a.isCurrent,
+    );
     _accounts.removeWhere((a) => a.accountId == accountId);
     if (removedCurrent && _accounts.isNotEmpty) {
       _accounts[0] = _copy(_accounts[0], isCurrent: true);
@@ -35,20 +36,23 @@ class FakeAccountStore {
   void applyLogin(String phone, LoginPlatformEnum platform) {
     final masked = _mask(phone);
     final existing = _accounts.indexWhere((a) => a.maskedPhone == masked);
-    final appWorked =
-        platform == LoginPlatformEnum.app ? '有效' : '未检测';
-    final pointsWorked =
-        platform == LoginPlatformEnum.alipay ? '有效' : '未检测';
+    final appWorked = platform == LoginPlatformEnum.app ? '有效' : '未检测';
+    final pointsWorked = platform == LoginPlatformEnum.alipay ? '有效' : '未检测';
     if (existing >= 0) {
       for (var index = 0; index < _accounts.length; index++) {
         _accounts[index] = _copy(
           _accounts[index],
           isCurrent: index == existing,
-          appLoginStatus:
-              index == existing ? appWorked : _accounts[index].appLoginStatus,
+          appLoginStatus: index == existing
+              ? appWorked
+              : _accounts[index].appLoginStatus,
           alipayLoginStatus: index == existing
               ? pointsWorked
               : _accounts[index].alipayLoginStatus,
+          hasAppToken: index == existing
+              ? platform == LoginPlatformEnum.app ||
+                    _accounts[index].hasAppToken
+              : _accounts[index].hasAppToken,
         );
       }
       return;
@@ -65,6 +69,7 @@ class FakeAccountStore {
         appLoginStatus: appWorked,
         alipayLoginStatus: pointsWorked,
         deviceSummary: '暂无设备',
+        hasAppToken: platform == LoginPlatformEnum.app,
       ),
     );
   }
@@ -78,14 +83,15 @@ class FakeAccountStore {
     bool? isCurrent,
     String? appLoginStatus,
     String? alipayLoginStatus,
-  }) =>
-      AccountSummary(
-        accountId: source.accountId,
-        maskedPhone: source.maskedPhone,
-        title: source.title,
-        isCurrent: isCurrent ?? source.isCurrent,
-        appLoginStatus: appLoginStatus ?? source.appLoginStatus,
-        alipayLoginStatus: alipayLoginStatus ?? source.alipayLoginStatus,
-        deviceSummary: source.deviceSummary,
-      );
+    bool? hasAppToken,
+  }) => AccountSummary(
+    accountId: source.accountId,
+    maskedPhone: source.maskedPhone,
+    title: source.title,
+    isCurrent: isCurrent ?? source.isCurrent,
+    appLoginStatus: appLoginStatus ?? source.appLoginStatus,
+    alipayLoginStatus: alipayLoginStatus ?? source.alipayLoginStatus,
+    deviceSummary: source.deviceSummary,
+    hasAppToken: hasAppToken ?? source.hasAppToken,
+  );
 }

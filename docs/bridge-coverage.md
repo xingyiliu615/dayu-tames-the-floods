@@ -56,6 +56,18 @@
 | B-036 | `TaskApi.taskOverview()` | `TaskApiImpl` | 已实现 | 复用核心 `TaskUiStateFactory.from` 计算总账号数、可运行账号数、双通道账号数、`canRun` 与摘要；Dart 不自行判断登录状态，也不计算积分。 |
 | B-037 | `TaskRunSnapshot.records`（`TaskRunRecord`） | `TaskApiImpl` + `TaskRunTimeline` | 已实现 | 把核心 `TaskRunState.logs` 结构化为「脱敏账号 / 时间 / 结果 / 已核验积分」：账号分组复用 `TaskLogFormatter.groupByAccount`，失败判定复用 `isFailure`，已核验积分只从核心日志读取、不重新计算；时间由 bridge 记录日志首次出现的时刻，只在进程内保留（日志清空即清空），不落盘。 |
 
+## 1.3 会话 7 新增/扩展的二级页通道
+
+| 编号 | 通道方法 | Kotlin 适配类 | 状态 | 说明 / 理由 |
+|---|---|---|---|---|
+| B-038 | `DeviceApi.inspectDevice(rawDeviceId)` | `DeviceApiImpl` | 已实现 | 只读检查：`DeviceIdParser.normalize` + `AccountStore.rememberedDevices` 重复判断；返回归一化设备号/是否有效/是否重复/错误文案。Dart 不复制任何解析规则。 |
+| B-039 | `ScanApi.openAppSettings()` + `ScanResult.permissionDenied` | `ScanApiImpl` | 已实现 | 相机权限被拒（含永久拒绝）时页面给出「去系统设置 / 重试 / 手动输入」；设置页用原生 `ACTION_APPLICATION_DETAILS_SETTINGS` 打开，不新增权限。 |
+| B-040 | `WalletApi.loadExchangeOptions()` / `WalletApi.exchangeQuote(unitScore, quantity, availableScore)` | `WalletApiImpl` | 已实现 | 兑换档位复用 `ScoreExchangeParser.amounts`，最大份数按 `totalScore` 同一规则；报价复用核心规则、金额用 Kotlin `money()` 格式化。Dart 只展示与提交最终积分。 |
+| B-041 | `AlipayResultData.orderId` / `WalletApi.checkRecharge` → `RechargeCheckResult` | `WalletApiImpl` | 已实现 | 充值返回订单号供「查询本次充值结果」；支付返回但核对失败时返回 PROCESSING + 订单号（与原 `WalletActivity` 保留 pending 订单一致），Dart 持久化待核对订单；查询状态映射 3/4/9/其它。 |
+| B-042 | `ScoreApi.loadScoreOverview()` + `ScoreAccountOverview`/`ScoreLogEntry` | `ScoreApiImpl`（新增） | 已实现 | 逐账号复用 `ScoreUiStateFactory` + `IlifeApi`（与 `ScoreActivity` 同一链路）；账号名用别名或脱敏手机号，accountId 用 SHA-256，日志原样映射。 |
+| B-043 | `BillRecord.waterText` / `BillRecord.parts` | `StatsApiImpl` | 已实现 | 金额/水量/明细拆分由 Kotlin 计算：`WaterBillUiStateFactory.payment` + `WaterEstimate.waterText`；Dart 不重新估算。 |
+| B-044 | `AccountSummary.hasAppToken` | `AccountApiImpl` | 已实现 | 供钱包空态与消费记录账号筛选，避免 Dart 用状态文案猜测是否有用水凭据。 |
+
 ## 2. 事件流
 
 | 事件流 | 通道方法 | Kotlin 类 | 数据源 | 脱敏 |

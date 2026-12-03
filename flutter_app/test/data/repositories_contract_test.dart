@@ -8,6 +8,7 @@ import 'package:water_widget/data/repositories/account_repository.dart';
 import 'package:water_widget/data/repositories/device_repository.dart';
 import 'package:water_widget/data/repositories/login_repository.dart';
 import 'package:water_widget/data/repositories/scan_repository.dart';
+import 'package:water_widget/data/repositories/score_repository.dart';
 import 'package:water_widget/data/repositories/settings_repository.dart';
 import 'package:water_widget/data/repositories/stats_repository.dart';
 import 'package:water_widget/data/repositories/task_repository.dart';
@@ -65,28 +66,27 @@ void main() {
     final slow = FakeLoginRepository(FakeScenario.slow);
 
     List<_MethodCase> all(FakeLoginRepository repo) => <_MethodCase>[
-          (
-            name: 'loadCaptcha',
-            hasValue: true,
-            call: () => repo.loadCaptcha('138****8000'),
-          ),
-          (
-            name: 'sendSms',
-            hasValue: false,
-            call: () => repo.sendSms('138****8000', 'g', 'k'),
-          ),
-          (
-            name: 'login',
-            hasValue: true,
-            call: () =>
-                repo.login('138****8000', '123456', LoginPlatformEnum.app),
-          ),
-          (
-            name: 'inspectToken',
-            hasValue: true,
-            call: () => repo.inspectToken('t', '138****8000'),
-          ),
-        ];
+      (
+        name: 'loadCaptcha',
+        hasValue: true,
+        call: () => repo.loadCaptcha('138****8000'),
+      ),
+      (
+        name: 'sendSms',
+        hasValue: false,
+        call: () => repo.sendSms('138****8000', 'g', 'k'),
+      ),
+      (
+        name: 'login',
+        hasValue: true,
+        call: () => repo.login('138****8000', '123456', LoginPlatformEnum.app),
+      ),
+      (
+        name: 'inspectToken',
+        hasValue: true,
+        call: () => repo.inspectToken('t', '138****8000'),
+      ),
+    ];
 
     test('data 场景', () async => _checkData(all(data)));
     test('error 场景', () async => _checkError(all(error)));
@@ -111,33 +111,29 @@ void main() {
     final slow = FakeAccountRepository(FakeScenario.slow);
 
     List<_MethodCase> all(FakeAccountRepository repo) => <_MethodCase>[
-          (name: 'listAccounts', hasValue: true, call: repo.listAccounts),
-          (
-            name: 'dashboardSummary',
-            hasValue: true,
-            call: repo.dashboardSummary,
-          ),
-          (
-            name: 'setCurrentAccount',
-            hasValue: false,
-            call: () => repo.setCurrentAccount('acct-1'),
-          ),
-          (
-            name: 'checkLoginStatus',
-            hasValue: false,
-            call: () => repo.checkLoginStatus('acct-1'),
-          ),
-          (
-            name: 'deleteAccount',
-            hasValue: false,
-            call: () => repo.deleteAccount('acct-1'),
-          ),
-          (
-            name: 'copyTokenToClipboard',
-            hasValue: false,
-            call: () => repo.copyTokenToClipboard('acct-1', true),
-          ),
-        ];
+      (name: 'listAccounts', hasValue: true, call: repo.listAccounts),
+      (name: 'dashboardSummary', hasValue: true, call: repo.dashboardSummary),
+      (
+        name: 'setCurrentAccount',
+        hasValue: false,
+        call: () => repo.setCurrentAccount('acct-1'),
+      ),
+      (
+        name: 'checkLoginStatus',
+        hasValue: false,
+        call: () => repo.checkLoginStatus('acct-1'),
+      ),
+      (
+        name: 'deleteAccount',
+        hasValue: false,
+        call: () => repo.deleteAccount('acct-1'),
+      ),
+      (
+        name: 'copyTokenToClipboard',
+        hasValue: false,
+        call: () => repo.copyTokenToClipboard('acct-1', true),
+      ),
+    ];
 
     test('data 场景', () async => _checkData(all(data)));
     test('error 场景', () async => _checkError(all(error)));
@@ -165,42 +161,43 @@ void main() {
     final slow = FakeDeviceRepository(FakeScenario.slow);
 
     List<_MethodCase> all(FakeDeviceRepository repo) => <_MethodCase>[
-          (
-            name: 'syncFavoriteDevices',
-            hasValue: true,
-            call: repo.syncFavoriteDevices,
-          ),
-          (
-            name: 'addDevice',
-            hasValue: false,
-            call: () => repo.addDevice('raw-1'),
-          ),
-          (
-            name: 'editDeviceAlias',
-            hasValue: false,
-            call: () => repo.editDeviceAlias('dev-1', '别名'),
-          ),
-          (
-            name: 'removeDevice',
-            hasValue: true,
-            call: () => repo.removeDevice('dev-1'),
-          ),
-          (
-            name: 'selectControlCenterDevice',
-            hasValue: false,
-            call: () => repo.selectControlCenterDevice('dev-1'),
-          ),
-          (
-            name: 'startDevice',
-            hasValue: true,
-            call: () => repo.startDevice('dev-1'),
-          ),
-          (
-            name: 'stopDevice',
-            hasValue: true,
-            call: () => repo.stopDevice('dev-1'),
-          ),
-        ];
+      (
+        name: 'syncFavoriteDevices',
+        hasValue: true,
+        call: repo.syncFavoriteDevices,
+      ),
+      (
+        name: 'inspectDevice',
+        hasValue: true,
+        call: () => repo.inspectDevice('raw-1'),
+      ),
+      (name: 'addDevice', hasValue: false, call: () => repo.addDevice('raw-1')),
+      (
+        name: 'editDeviceAlias',
+        hasValue: false,
+        call: () => repo.editDeviceAlias('dev-1', '别名'),
+      ),
+      (
+        name: 'removeDevice',
+        hasValue: true,
+        call: () => repo.removeDevice('dev-1'),
+      ),
+      (
+        name: 'selectControlCenterDevice',
+        hasValue: false,
+        call: () => repo.selectControlCenterDevice('dev-1'),
+      ),
+      (
+        name: 'startDevice',
+        hasValue: true,
+        call: () => repo.startDevice('dev-1'),
+      ),
+      (
+        name: 'stopDevice',
+        hasValue: true,
+        call: () => repo.stopDevice('dev-1'),
+      ),
+    ];
 
     test('data 场景', () async => _checkData(all(data)));
     test('error 场景', () async => _checkError(all(error)));
@@ -228,8 +225,9 @@ void main() {
     final slow = FakeScanRepository(FakeScenario.slow);
 
     List<_MethodCase> all(FakeScanRepository repo) => <_MethodCase>[
-          (name: 'scanDevice', hasValue: true, call: repo.scanDevice),
-        ];
+      (name: 'scanDevice', hasValue: true, call: repo.scanDevice),
+      (name: 'openAppSettings', hasValue: false, call: repo.openAppSettings),
+    ];
 
     test('data 场景', () async => _checkData(all(data)));
     test('error 场景', () async => _checkError(all(error)));
@@ -249,33 +247,43 @@ void main() {
     final slow = FakeWalletRepository(FakeScenario.slow);
 
     List<_MethodCase> all(FakeWalletRepository repo) => <_MethodCase>[
-          (name: 'loadWallets', hasValue: true, call: repo.loadWallets),
-          (
-            name: 'loadRechargeProducts',
-            hasValue: true,
-            call: () => repo.loadRechargeProducts('ep-1'),
-          ),
-          (
-            name: 'loadAvailableScore',
-            hasValue: true,
-            call: repo.loadAvailableScore,
-          ),
-          (
-            name: 'exchangeScore',
-            hasValue: true,
-            call: () => repo.exchangeScore('ep-1', 100),
-          ),
-          (
-            name: 'startRecharge',
-            hasValue: true,
-            call: () => repo.startRecharge('ep-1', 'owner-1', 'prod-1'),
-          ),
-          (
-            name: 'checkRecharge',
-            hasValue: true,
-            call: () => repo.checkRecharge('order-1'),
-          ),
-        ];
+      (name: 'loadWallets', hasValue: true, call: repo.loadWallets),
+      (
+        name: 'loadRechargeProducts',
+        hasValue: true,
+        call: () => repo.loadRechargeProducts('ep-1'),
+      ),
+      (
+        name: 'loadAvailableScore',
+        hasValue: true,
+        call: repo.loadAvailableScore,
+      ),
+      (
+        name: 'loadExchangeOptions',
+        hasValue: true,
+        call: repo.loadExchangeOptions,
+      ),
+      (
+        name: 'exchangeQuote',
+        hasValue: true,
+        call: () => repo.exchangeQuote(100, 1, 1234),
+      ),
+      (
+        name: 'exchangeScore',
+        hasValue: true,
+        call: () => repo.exchangeScore('ep-1', 100),
+      ),
+      (
+        name: 'startRecharge',
+        hasValue: true,
+        call: () => repo.startRecharge('ep-1', 'owner-1', 'prod-1'),
+      ),
+      (
+        name: 'checkRecharge',
+        hasValue: true,
+        call: () => repo.checkRecharge('order-1'),
+      ),
+    ];
 
     test('data 场景', () async => _checkData(all(data)));
     test('error 场景', () async => _checkError(all(error)));
@@ -310,12 +318,12 @@ void main() {
     final slow = FakeTaskRepository(FakeScenario.slow);
 
     List<_MethodCase> all(FakeTaskRepository repo) => <_MethodCase>[
-          (name: 'isRiskConfirmed', hasValue: true, call: repo.isRiskConfirmed),
-          (name: 'confirmRisk', hasValue: false, call: repo.confirmRisk),
-          (name: 'startTasks', hasValue: true, call: repo.startTasks),
-          (name: 'currentTaskRun', hasValue: true, call: repo.currentTaskRun),
-          (name: 'taskOverview', hasValue: true, call: repo.taskOverview),
-        ];
+      (name: 'isRiskConfirmed', hasValue: true, call: repo.isRiskConfirmed),
+      (name: 'confirmRisk', hasValue: false, call: repo.confirmRisk),
+      (name: 'startTasks', hasValue: true, call: repo.startTasks),
+      (name: 'currentTaskRun', hasValue: true, call: repo.currentTaskRun),
+      (name: 'taskOverview', hasValue: true, call: repo.taskOverview),
+    ];
 
     test('data 场景', () async => _checkData(all(data)));
     test('error 场景', () async => _checkError(all(error)));
@@ -357,22 +365,22 @@ void main() {
     final slow = FakeStatsRepository(FakeScenario.slow);
 
     List<_MethodCase> all(FakeStatsRepository repo) => <_MethodCase>[
-          (
-            name: 'refreshRecentWaterBills',
-            hasValue: true,
-            call: repo.refreshRecentWaterBills,
-          ),
-          (
-            name: 'loadBills',
-            hasValue: true,
-            call: () => repo.loadBills('acct-1', 0),
-          ),
-          (
-            name: 'loadBillPayment',
-            hasValue: true,
-            call: () => repo.loadBillPayment('acct-1', 'bill-1'),
-          ),
-        ];
+      (
+        name: 'refreshRecentWaterBills',
+        hasValue: true,
+        call: repo.refreshRecentWaterBills,
+      ),
+      (
+        name: 'loadBills',
+        hasValue: true,
+        call: () => repo.loadBills('acct-1', 0),
+      ),
+      (
+        name: 'loadBillPayment',
+        hasValue: true,
+        call: () => repo.loadBillPayment('acct-1', 'bill-1'),
+      ),
+    ];
 
     test('data 场景', () async => _checkData(all(data)));
     test('error 场景', () async => _checkError(all(error)));
@@ -392,6 +400,42 @@ void main() {
     test('loadBillPayment data 字段符合预期', () async {
       final r = await data.loadBillPayment('acct-1', 'bill-1');
       expect(r.valueOrNull?.paymentText, '¥12.34');
+      expect(r.valueOrNull?.waterText, isNotEmpty);
+      expect(r.valueOrNull?.parts, isNotEmpty);
+    });
+  });
+
+  group('ScoreRepository', () {
+    final data = FakeScoreRepository(FakeScenario.data);
+    final empty = FakeScoreRepository(FakeScenario.empty);
+    final error = FakeScoreRepository(FakeScenario.error);
+    final slow = FakeScoreRepository(FakeScenario.slow);
+
+    List<_MethodCase> all(FakeScoreRepository repo) => <_MethodCase>[
+      (name: 'loadScoreOverview', hasValue: true, call: repo.loadScoreOverview),
+    ];
+
+    test('data 场景', () async => _checkData(all(data)));
+    test('error 场景', () async => _checkError(all(error)));
+    test('slow 场景', () async => _checkSlow(all(slow)));
+
+    test('overview empty 场景返回空集合', () async {
+      await _checkEmptyList(<_MethodCase>[
+        (
+          name: 'loadScoreOverview',
+          hasValue: true,
+          call: empty.loadScoreOverview,
+        ),
+      ]);
+    });
+
+    test('overview data 字段符合预期', () async {
+      final r = await data.loadScoreOverview();
+      final accounts = r.valueOrNull!;
+      expect(accounts, isNotEmpty);
+      expect(accounts.first.accountName, isNotEmpty);
+      expect(accounts.first.accountId, isNotEmpty);
+      expect(accounts.first.logs, isNotEmpty);
     });
   });
 
@@ -401,47 +445,47 @@ void main() {
     final slow = FakeSettingsRepository(FakeScenario.slow);
 
     List<_MethodCase> all(FakeSettingsRepository repo) => <_MethodCase>[
-          (
-            name: 'readWaterUsageSettings',
-            hasValue: true,
-            call: repo.readWaterUsageSettings,
-          ),
-          (
-            name: 'saveWaterUsageSettings',
-            hasValue: false,
-            call: () => repo.saveWaterUsageSettings('3.50', '1000', true),
-          ),
-          (
-            name: 'readAppearanceSettings',
-            hasValue: true,
-            call: repo.readAppearanceSettings,
-          ),
-          (
-            name: 'setThemeMode',
-            hasValue: false,
-            call: () => repo.setThemeMode(AppThemeModeEnum.system),
-          ),
-          (
-            name: 'setDynamicColor',
-            hasValue: false,
-            call: () => repo.setDynamicColor(true),
-          ),
-          (
-            name: 'readAutoTaskSettings',
-            hasValue: true,
-            call: repo.readAutoTaskSettings,
-          ),
-          (
-            name: 'setAutoTaskEnabled',
-            hasValue: false,
-            call: () => repo.setAutoTaskEnabled(true),
-          ),
-          (
-            name: 'setAutoTaskTime',
-            hasValue: false,
-            call: () => repo.setAutoTaskTime(8, 30),
-          ),
-        ];
+      (
+        name: 'readWaterUsageSettings',
+        hasValue: true,
+        call: repo.readWaterUsageSettings,
+      ),
+      (
+        name: 'saveWaterUsageSettings',
+        hasValue: false,
+        call: () => repo.saveWaterUsageSettings('3.50', '1000', true),
+      ),
+      (
+        name: 'readAppearanceSettings',
+        hasValue: true,
+        call: repo.readAppearanceSettings,
+      ),
+      (
+        name: 'setThemeMode',
+        hasValue: false,
+        call: () => repo.setThemeMode(AppThemeModeEnum.system),
+      ),
+      (
+        name: 'setDynamicColor',
+        hasValue: false,
+        call: () => repo.setDynamicColor(true),
+      ),
+      (
+        name: 'readAutoTaskSettings',
+        hasValue: true,
+        call: repo.readAutoTaskSettings,
+      ),
+      (
+        name: 'setAutoTaskEnabled',
+        hasValue: false,
+        call: () => repo.setAutoTaskEnabled(true),
+      ),
+      (
+        name: 'setAutoTaskTime',
+        hasValue: false,
+        call: () => repo.setAutoTaskTime(8, 30),
+      ),
+    ];
 
     test('data 场景', () async => _checkData(all(data)));
     test('error 场景', () async => _checkError(all(error)));
@@ -459,18 +503,14 @@ void main() {
     final slow = FakeUpdateRepository(FakeScenario.slow);
 
     List<_MethodCase> all(FakeUpdateRepository repo) => <_MethodCase>[
-          (name: 'checkUpdate', hasValue: true, call: repo.checkUpdate),
-          (
-            name: 'readUpdatePolicy',
-            hasValue: true,
-            call: repo.readUpdatePolicy,
-          ),
-          (
-            name: 'setUpdatePolicy',
-            hasValue: false,
-            call: () => repo.setUpdatePolicy(AutoUpdateCheckEnum.daily),
-          ),
-        ];
+      (name: 'checkUpdate', hasValue: true, call: repo.checkUpdate),
+      (name: 'readUpdatePolicy', hasValue: true, call: repo.readUpdatePolicy),
+      (
+        name: 'setUpdatePolicy',
+        hasValue: false,
+        call: () => repo.setUpdatePolicy(AutoUpdateCheckEnum.daily),
+      ),
+    ];
 
     test('data 场景', () async => _checkData(all(data)));
     test('error 场景', () async => _checkError(all(error)));

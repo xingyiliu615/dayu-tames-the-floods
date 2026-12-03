@@ -10,6 +10,7 @@ import com.water.widget.WaterControlState
 import com.water.widget.WaterService
 import com.water.widget.bridge.pigeon.DeviceApi
 import com.water.widget.bridge.pigeon.DeviceInfo
+import com.water.widget.bridge.pigeon.DeviceInspection
 import com.water.widget.bridge.pigeon.DeviceStartResult
 import com.water.widget.bridge.pigeon.WaterStartResultEnum
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,18 @@ class DeviceApiImpl(private val context: Context) : DeviceApi {
         account.rememberedDevices().map { id ->
             DeviceInfo(id = id, name = account.deviceDisplayName(id), isControlCenterDevice = id == account.selectedDeviceId())
         }
+
+    override suspend fun inspectDevice(rawDeviceId: String): DeviceInspection = withContext(Dispatchers.IO) {
+        // 解析与重复判断都沿用核心 DeviceIdParser / AccountStore，Dart 不复制规则。
+        val normalized = DeviceIdParser.normalize(rawDeviceId)
+        if (normalized.isBlank()) {
+            return@withContext DeviceInspection("", false, false, "请输入有效的设备编号")
+        }
+        val account = AccountStore.getCurrent(context)
+            ?: return@withContext DeviceInspection("", false, false, "请先登录账户后再添加设备")
+        val duplicate = account.rememberedDevices().contains(normalized)
+        DeviceInspection(normalized, true, duplicate, "")
+    }
 
     override suspend fun addDevice(rawDeviceId: String) = withContext(Dispatchers.IO) {
         // moved from DeviceAddActivity.kt:72-88（saveDevice）
