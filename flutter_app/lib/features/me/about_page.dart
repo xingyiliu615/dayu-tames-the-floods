@@ -1,9 +1,12 @@
-﻿// 关于：版本、开源地址（系统浏览器）、法律信息（使用须知/隐私说明/开源许可/撤回同意）
+// 关于：版本、开源地址（系统浏览器）、法律信息（使用须知/隐私说明/开源许可/撤回同意）
 // 与免责声明。
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/channel_app_exit.dart';
+import 'package:water_widget/features/debug/gallery/m3_gallery_page.dart';
+import 'package:water_widget/l10n/strings_gallery.dart';
 import 'package:water_widget/features/legal/consent_store.dart';
 import 'package:water_widget/features/legal/legal_document_page.dart';
 import 'package:water_widget/features/legal/legal_gate.dart';
@@ -182,6 +185,23 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                   ),
                 ),
               ),
+              // F4.5：debug 构建的组件画廊入口（放在页尾，避免改变上面法律分组的顺序）；
+              // release 下 kDebugMode 为常量，整项被裁剪。
+              if (kDebugMode) ...[
+                const SizedBox(height: AppSpacing.lg),
+                ListItemGroup(
+                  semanticLabel: GalleryStrings.entry,
+                  children: [
+                    ListItem(
+                      title: GalleryStrings.entry,
+                      subtitle: GalleryStrings.sourceM3E,
+                      leading: const Icon(Icons.widgets_outlined),
+                      showChevron: true,
+                      onTap: _openGallery,
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -203,6 +223,13 @@ class _AboutPageState extends ConsumerState<AboutPage> {
         .openUrl(MeStrings.aboutSupportUrl);
     if (!mounted || !outcome.isError) return;
     _showLinkError(outcome.message);
+  }
+
+  /// F4.5：debug 组件画廊。
+  void _openGallery() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const M3GalleryPage()),
+    );
   }
 
   void _showLinkError(String message) {
