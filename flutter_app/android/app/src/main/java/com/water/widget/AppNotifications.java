@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
+import androidx.core.content.ContextCompat;
+
 /**
  * 应用通知渠道与通知构建入口。
  */
@@ -69,6 +71,7 @@ public final class AppNotifications {
         ensureChannels(context);
         Notification.Builder builder = new Notification.Builder(context, CHANNEL_WATER_SESSION)
                 .setSmallIcon(R.drawable.ic_water_drop)
+                .setColor(ContextCompat.getColor(context, R.color.notification_accent))
                 .setContentTitle("接水提醒")
                 .setContentText(text)
                 .setContentIntent(openApp(context, false, 2201))
@@ -102,6 +105,7 @@ public final class AppNotifications {
         ensureChannels(context);
         return new Notification.Builder(context, CHANNEL_WATER_RESULT)
                 .setSmallIcon(R.drawable.ic_water_drop)
+                .setColor(ContextCompat.getColor(context, R.color.notification_accent))
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
@@ -113,12 +117,13 @@ public final class AppNotifications {
     }
 
     public static PendingIntent openApp(Context context, boolean recovery, int requestCode) {
-        Intent intent = new Intent(context, ConfigActivity.class)
+        Intent intent = new Intent(context, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        intent.putExtra(NativeRoutes.EXTRA_ROUTE, NativeRoutes.ROUTE_HOME);
         if (recovery) {
-            intent.putExtra(ConfigActivity.EXTRA_OPEN_WATER_RECOVERY, true);
+            intent.putExtra(NativeRoutes.EXTRA_OPEN_WATER_RECOVERY, true);
         }
         return PendingIntent.getActivity(
                 context,

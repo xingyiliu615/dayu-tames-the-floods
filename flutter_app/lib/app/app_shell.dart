@@ -5,6 +5,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:water_widget/app/native_entry.dart';
+import 'package:water_widget/app/native_entry_source.dart';
 import 'package:water_widget/features/home/home_page.dart';
 import 'package:water_widget/features/me/me_page.dart';
 import 'package:water_widget/features/me/update_controller.dart';
@@ -27,17 +29,24 @@ class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
   AppTab _tab = AppTab.home;
   DateTime? _lastAutoCheck;
+  NativeEntrySource? _nativeEntries;
+  StreamSubscription<NativeEntry>? _nativeEntrySub;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // 会话 8：通知 / 磁贴 / 小部件点击进入的路由参数（冷启动取一次，热启动走事件流）。
+    _nativeEntries = ref.read(nativeEntrySourceProvider);
+    _nativeEntrySub = _nativeEntries!.entries.listen(_applyNativeEntry);
+    unawaited(_consumeInitialEntry());
     _autoCheckUpdate();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_nativeEntrySub?.cancel());
     super.dispose();
   }
 
@@ -46,6 +55,38 @@ class _AppShellState extends ConsumerState<AppShell>
     // 沿用原 ConfigActivity.onResume 的自动检查时机；频率判断在 Kotlin。
     if (state == AppLifecycleState.resumed) {
       _autoCheckUpdate();
+      // 原生推送失败时参数会暂存在 MainActivity，回前台再取一次兜底。
+      unawaited(_consumeInitialEntry());
+    }
+  }
+
+  Future<void> _consumeInitialEntry() async {
+    final entry = await _nativeEntries?.takeInitialEntry();
+    if (!mounted || entry == null) return;
+    _applyNativeEntry(entry);
+  }
+
+  /// 落到对应页签；保持在壳内（对应旧 ConfigActivity 的 CLEAR_TOP），并按需提示出水恢复原因。
+  void _applyNativeEntry(NativeEntry entry) {
+    if (!mounted) return;
+    final tab = switch (entry.target) {
+      NativeEntryTarget.home => AppTab.home,
+      NativeEntryTarget.tasks => AppTab.tasks,
+      NativeEntryTarget.me => AppTab.me,
+    };
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.popUntil((route) => route.isFirst);
+    }
+    if (_tab != tab) {
+      setState(() => _tab = tab);
+    }
+    if (entry.waterRecovery) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(content: Text(AppStrings.waterRecoveryHint)),
+      );
     }
   }
 

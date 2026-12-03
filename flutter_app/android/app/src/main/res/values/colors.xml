@@ -1,7 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 会话 8：原生周边（小部件 / 通知 / 启动页）静态配色，与 Flutter 主题（种子色 #0097A7）对齐。
+     Android 12+ 的动态取色覆盖见 values-v31/colors.xml 与 values-night-v31/colors.xml。 -->
 <resources>
-    <color name="widget_bg">#FFFFFF</color>
+    <!-- 小部件（浅色）：surface / onSurface / onSurfaceVariant / primary / onPrimary -->
+    <color name="widget_bg">#F5FAFC</color>
     <color name="widget_title">#171C1E</color>
     <color name="widget_status_text">#3F484B</color>
+    <color name="widget_button_bg">#00677D</color>
+    <color name="widget_button_text">#FFFFFF</color>
+
+    <!-- 通知强调色（Notification.setColor） -->
+    <color name="notification_accent">#00677D</color>
+
+    <!-- 启动页（SplashScreen API） -->
+    <color name="splash_background">#F5FAFC</color>
+    <color name="splash_icon_background">#00677D</color>
+
+    <!-- 自适应图标背景 -->
+    <color name="ic_launcher_background">#00677D</color>
+
+    <!-- 应用主题背景 -->
     <color name="bg_main">#F5FAFC</color>
 </resources>

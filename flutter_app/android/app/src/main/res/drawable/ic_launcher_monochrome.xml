@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 会话 8：themed icon 单色层（Android 13+ 由系统按壁纸着色）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30.4 C54,30.4 37.9,49 37.9,61.4 C37.9,70.7 45.3,78.2 54,78.2 C62.7,78.2 70.1,70.7 70.1,61.4 C70.1,49 54,30.4 54,30.4 Z" />
+</vector>

@@ -37,8 +37,8 @@
 | B-027 | `UpdateApi.checkUpdate()` | `UpdateApiImpl` | 已实现 | `AppUpdateClient.latest`；仅「前往下载」跳浏览器，无进程内安装。 |
 | B-028 | `UpdateApi.readUpdatePolicy / setUpdatePolicy` | `UpdateApiImpl` | 已实现 | `app_updates` 的 `policy` 读写。 |
 | B-029 | `SettingsApi.readAppearanceSettings / setThemeMode / setDynamicColor` | `SettingsApiImpl` | 已实现 | `ThemeSettings` 读写；`recreate()` 由 Flutter 外壳处理。 |
-| B-030 | — | 不需要 | 桌面小部件 `WaterWidgetProvider` 直接调 `WaterService.start`，属原生组件，逻辑不变；Flutter 不参与。 |
-| B-031 | — | 不需要 | 快捷设置磁贴 `WaterTileService` 原生触发，逻辑不变；Flutter 不参与。 |
+| B-030 | — | 不需要 | 桌面小部件 `WaterWidgetProvider` 直接调 `WaterService.start`，属原生组件，逻辑不变；Flutter 不参与。会话 8：未配置时点击改为「带路由参数打开 MainActivity」（`NativeRoutes`），样式经资源对齐新主题。 |
+| B-031 | — | 不需要 | 快捷设置磁贴 `WaterTileService` 原生触发，逻辑不变；Flutter 不参与。会话 8：未配置时 `openConfig` 与通知点击同样改为打开 MainActivity + 路由参数。 |
 | B-032 | `SettingsApi.readAutoTaskSettings / setAutoTaskEnabled / setAutoTaskTime` | `SettingsApiImpl` | 已实现（自动任务部分） | 共享状态键名由核心持有；`auto_tasks` 经 SettingsApi 暴露；其余键名经各 API 暴露；Intent 为原生组件内部。 |
 
 ## 1.1 会话 5 新增通道方法
@@ -67,6 +67,13 @@
 | B-042 | `ScoreApi.loadScoreOverview()` + `ScoreAccountOverview`/`ScoreLogEntry` | `ScoreApiImpl`（新增） | 已实现 | 逐账号复用 `ScoreUiStateFactory` + `IlifeApi`（与 `ScoreActivity` 同一链路）；账号名用别名或脱敏手机号，accountId 用 SHA-256，日志原样映射。 |
 | B-043 | `BillRecord.waterText` / `BillRecord.parts` | `StatsApiImpl` | 已实现 | 金额/水量/明细拆分由 Kotlin 计算：`WaterBillUiStateFactory.payment` + `WaterEstimate.waterText`；Dart 不重新估算。 |
 | B-044 | `AccountSummary.hasAppToken` | `AccountApiImpl` | 已实现 | 供钱包空态与消费记录账号筛选，避免 Dart 用状态文案猜测是否有用水凭据。 |
+
+## 1.4 会话 8 新增的原生入口通道
+
+| 编号 | 通道方法 | Kotlin 适配类 | 状态 | 说明 / 理由 |
+|---|---|---|---|---|
+| B-045 | `com.water.widget/native_entry`：Dart `takeInitialEntry`；原生 `open` | `MainActivity` + `NativeRoutes` + `lib/app/native_entry_source.dart` | 已实现 | 通知/磁贴/小部件点击的 Intent 目标由已删除的 Compose `ConfigActivity` 改为 `MainActivity`，只带 `EXTRA_ROUTE`（当前仅 `home`）与恢复标记；冷启动由 Flutter 主动取走、热启动由 `onNewIntent` 推送。页面映射、未知路由兜底首页、回根页与「出水失败」提示都在 Dart（文案逐字沿用 `ConfigActivity.kt:136`）。 |
+| B-046 | （无 Dart 方法）`WidgetRefresh.request(context)` | `WidgetRefresh`（bridge 新增） | 已实现 | 设备新增/删除/设为默认成功后发送标准 `APPWIDGET_UPDATE` 广播，恢复原 `ConfigActivity.updateWidgets()` 的刷新时机；小部件触发条件、文案与数据来源不变（D49）。 |
 
 ## 2. 事件流
 

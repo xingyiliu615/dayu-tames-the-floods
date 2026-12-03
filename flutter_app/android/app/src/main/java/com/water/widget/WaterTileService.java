@@ -62,8 +62,9 @@ public class WaterTileService extends TileService {
     @SuppressLint("StartActivityAndCollapseDeprecated")
     @SuppressWarnings("deprecation")
     private void openConfig(boolean recovery) {
-        Intent cfg = new Intent(this, ConfigActivity.class);
-        if (recovery) cfg.putExtra(ConfigActivity.EXTRA_OPEN_WATER_RECOVERY, true);
+        Intent cfg = new Intent(this, MainActivity.class);
+        cfg.putExtra(NativeRoutes.EXTRA_ROUTE, NativeRoutes.ROUTE_HOME);
+        if (recovery) cfg.putExtra(NativeRoutes.EXTRA_OPEN_WATER_RECOVERY, true);
         cfg.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

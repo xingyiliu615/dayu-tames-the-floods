@@ -641,6 +641,7 @@ class TaskForegroundService : Service() {
         val content = TaskNotificationTextFormatter.format(state)
         val builder = Notification.Builder(this, AppNotifications.CHANNEL_TASK_PROGRESS)
             .setSmallIcon(com.water.widget.R.drawable.ic_water_drop)
+            .setColor(getColor(R.color.notification_accent))
             .setContentTitle(content.title)
             .setContentText(content.text)
             .setStyle(Notification.BigTextStyle().bigText(content.text))

@@ -60,7 +60,8 @@ public class WaterWidgetProvider extends AppWidgetProvider {
 
         if (!configured) {
             // 未配置：整个小部件点击打开主页
-            Intent cfg = new Intent(context, ConfigActivity.class);
+            Intent cfg = new Intent(context, MainActivity.class);
+            cfg.putExtra(NativeRoutes.EXTRA_ROUTE, NativeRoutes.ROUTE_HOME);
             PendingIntent pi = PendingIntent.getActivity(context, 100 + widgetId, cfg,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             views.setOnClickPendingIntent(android.R.id.background, pi);

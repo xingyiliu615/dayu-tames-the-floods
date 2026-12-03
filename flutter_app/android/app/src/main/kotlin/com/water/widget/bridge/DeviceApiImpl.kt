@@ -81,6 +81,7 @@ class DeviceApiImpl(private val context: Context) : DeviceApi {
         if (normalized.isBlank()) throw BridgeError.invalid("请输入有效的设备编号")
         account.selectDevice(normalized)
         AccountStore.updateCurrent(context, account)
+        WidgetRefresh.request(context)
     }
 
     override suspend fun editDeviceAlias(deviceId: String, alias: String) = withContext(Dispatchers.IO) {
@@ -100,6 +101,7 @@ class DeviceApiImpl(private val context: Context) : DeviceApi {
         }
         account.forgetDevice(deviceId)
         AccountStore.updateCurrent(context, account)
+        WidgetRefresh.request(context)
         val (_, err) = awaitText { IlifeApi.deviceFavorite(context, deviceId, true, it) }
         if (err != null) return@withContext "本地已移除，服务器收藏未同步"
         "设备已从本地移除"
@@ -112,6 +114,7 @@ class DeviceApiImpl(private val context: Context) : DeviceApi {
         if (account.selectedDeviceId() == deviceId) throw BridgeError.invalid("已是控制中心默认设备")
         account.selectDevice(deviceId)
         AccountStore.updateCurrent(context, account)
+        WidgetRefresh.request(context)
     }
 
     override suspend fun startDevice(deviceId: String): DeviceStartResult {

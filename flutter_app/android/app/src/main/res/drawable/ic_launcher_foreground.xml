@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 会话 8：自适应图标前景（108dp 画布，水滴落在 66dp 安全区内）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30.4 C54,30.4 37.9,49 37.9,61.4 C37.9,70.7 45.3,78.2 54,78.2 C62.7,78.2 70.1,70.7 70.1,61.4 C70.1,49 54,30.4 54,30.4 Z" />
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M46,61.4 C46,67 50,71.6 55.5,71.6 L55.5,76.4 C47.3,76.4 41.5,69.8 41.5,61.4 Z" />
+</vector>

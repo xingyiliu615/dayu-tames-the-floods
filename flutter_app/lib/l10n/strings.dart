@@ -22,6 +22,10 @@ abstract final class AppStrings {
   static const String openDebugTools = '调试入口（仅 debug）';
   static const String debugSection = '调试';
 
+  // ============================ 原生入口（通知/磁贴/小部件） ============================
+  /// 以「出水恢复」方式打开应用时的提示；逐字沿用 ConfigActivity.kt:136 的 Toast 文案。
+  static const String waterRecoveryHint = '控制中心出水失败，请检查用水登录信息、设备与签约状态';
+
   // ============================ 首页 ============================
   static const String homeTitle = '饮水控制中心';
 

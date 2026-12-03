@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/app_shell.dart';
+import 'package:water_widget/app/native_entry.dart';
+import 'package:water_widget/app/native_entry_source.dart';
 import 'package:water_widget/data/fake/fake_scenario.dart';
 import 'package:water_widget/data/providers.dart';
 import 'package:water_widget/data/repositories/account_repository.dart';
@@ -16,6 +20,8 @@ import 'package:water_widget/data/repositories/update_repository.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/l10n/strings_tasks.dart';
 import 'package:water_widget/theme/app_theme.dart';
+
+import '../support/fake_native_entry_source.dart';
 
 void main() {
   testWidgets('窄屏使用 NavigationBar 并切换三个页面', (tester) async {
@@ -75,11 +81,74 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text(AppStrings.homeTitle), findsOneWidget);
   });
+
+  testWidgets('冷启动路由参数直接落到目标页签', (tester) async {
+    _setSize(tester, const Size(400, 900));
+    final entries = FakeNativeEntrySource(
+      initial: const NativeEntry(target: NativeEntryTarget.tasks),
+    );
+    addTearDown(entries.dispose);
+    await tester.pumpWidget(_app(nativeEntries: entries));
+    await tester.pumpAndSettle();
+
+    expect(find.text(TasksStrings.statusTitle), findsOneWidget);
+    expect(find.text(AppStrings.homeTitle), findsNothing);
+  });
+
+  testWidgets('热启动路由参数回到外壳并提示出水恢复', (tester) async {
+    _setSize(tester, const Size(400, 900));
+    final entries = FakeNativeEntrySource();
+    addTearDown(entries.dispose);
+    await tester.pumpWidget(_app(nativeEntries: entries));
+    await tester.pumpAndSettle();
+
+    // 先压入一个二级页，模拟用户停留在额度详情/消费记录等页面。
+    final context = tester.element(find.byType(AppShell));
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('二级页')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('二级页'), findsOneWidget);
+
+    entries.emit(
+      const NativeEntry(target: NativeEntryTarget.home, waterRecovery: true),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('二级页'), findsNothing);
+    expect(find.text(AppStrings.homeTitle), findsOneWidget);
+    expect(find.text(AppStrings.waterRecoveryHint), findsOneWidget);
+  });
+
+  testWidgets('未知路由兜底首页', (tester) async {
+    _setSize(tester, const Size(400, 900));
+    final entries = FakeNativeEntrySource();
+    addTearDown(entries.dispose);
+    await tester.pumpWidget(_app(nativeEntries: entries));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.navMe));
+    await tester.pumpAndSettle();
+
+    final entry = NativeEntry.fromMap({'route': 'not-a-page'});
+    expect(entry, isNotNull);
+    entries.emit(entry!);
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.homeTitle), findsOneWidget);
+  });
 }
 
-Widget _app() {
+Widget _app({NativeEntrySource? nativeEntries}) {
   return ProviderScope(
     overrides: [
+      nativeEntrySourceProvider.overrideWithValue(
+        nativeEntries ?? FakeNativeEntrySource(),
+      ),
       accountRepositoryProvider
           .overrideWithValue(FakeAccountRepository(FakeScenario.data)),
       deviceRepositoryProvider.overrideWithValue(

@@ -53,3 +53,21 @@
 | 等宽数字 | `FontFeature.tabularFigures()` 用于金额、指标、统计 | `prism_ui/lib/text_style.dart:10-12`；`dashboard/style.dart:120-143` | `AmountText` / `MetricCard` |
 | 主题持久化 | 旧版 Kotlin `ThemeSettings`（`appearance_settings`: theme_mode/dynamic_color）仅被旧的 Compose Activity 读取，CORE/Service/Tile/Widget 均不读取 | `docs/core-vs-ui.md:63`；`src/main/kotlin/com/water/widget/ThemeSettings.kt`；`SettingsApiImpl.kt:46-59` | Flutter 侧 `shared_preferences`（`theme.mode/dynamic/seed`），不改旧键 |
 | 主题设置同步 | 无原生运行时消费者 → 只在 Flutter 保存；旧 `appearance_settings` 键保持不动，覆盖安装不丢数据 | `docs/bridge-inventory.md:137`；本会话确认 | `ThemeStore`（shared_preferences） |
+
+## 4. 原生周边（会话 8）：小部件 / 磁贴 / 通知 / 图标 / 启动页
+
+> 原则：只改样式与点击目标，不改触发条件、文案与数据来源（`docs/PROGRESS.md` D45–D49）。
+
+| 项目 | 取值 | 落点 |
+|---|---|---|
+| 小部件卡片 | 填充 surface，圆角 24dp（`AppCorner.xl`），无描边/阴影，内边距 16dp，内容在可用高度内垂直居中 | `res/drawable/widget_card_bg.xml`、`res/layout/widget_water.xml` |
+| 小部件按钮 | 胶囊（26dp，对齐 `AppShape.full`），填充 primary、文字 onPrimary，高 52dp（≥48dp 触控），15sp `sans-serif-medium` | `res/drawable/widget_button_bg.xml` |
+| 小部件文字 | 标题 15sp medium / onSurface；状态 12sp / onSurfaceVariant，居中；**文案与数据来源不变**（仍由 `WaterWidgetProvider.buildViews` 设置） | `res/layout/widget_water.xml` |
+| 静态配色（<12 兜底） | 浅色：surface `#F5FAFC`、onSurface `#171C1E`、onSurfaceVariant `#3F484B`、primary `#00677D`、onPrimary `#FFFFFF`；深色：`#171C1E` / `#DDE3E5` / `#BFC8CB` / `#4FD8F0` / `#00363F` | `res/values/colors.xml`、`res/values-night/colors.xml` |
+| 动态取色（12+） | 浅色：`system_neutral1_50/900/700` + `system_accent1_600/10`；深色：`system_neutral1_900/50/200` + `system_accent1_500/10` | `res/values-v31/colors.xml`、`res/values-night-v31/colors.xml` |
+| 通知 | smallIcon `ic_water_drop`（纯白 alpha 剪影）+ `setColor(@color/notification_accent)`；渠道 ID/名称/重要性/文案保持不变（改渠道名会影响用户已有设置，且属文案逻辑） | `AppNotifications.java`、`TaskForegroundService.kt` |
+| 磁贴 | 图标沿用 `ic_water_drop`（系统按主题着色）；`STATE_INACTIVE/ACTIVE` 与标签「启动设备」不变 | `WaterTileService.java`、manifest 的 tile `icon` |
+| 启动页 | Android 12+ SplashScreen API：`windowSplashScreenBackground=splash_background`、`windowSplashScreenAnimatedIcon=ic_launcher_foreground`、`windowSplashScreenIconBackgroundColor=splash_icon_background`；Flutter 首帧后切换 `NormalTheme` 仍由 embedding 负责（framework 无 `postSplashScreenTheme`） | `res/values-v31/styles.xml`、`values-night-v31/styles.xml`、`res/drawable/launch_background.xml` |
+| 应用图标 | Adaptive Icon（`mipmap-anydpi-v33`：背景色 + 白水滴前景 + `monochrome` themed 层），manifest `icon/roundIcon` 指向 `@mipmap/ic_launcher` | `res/mipmap-anydpi-v33/ic_launcher.xml`、`drawable/ic_launcher_foreground.xml`、`ic_launcher_monochrome.xml` |
+| 对比度核对 | 静态浅色文字/卡片 ≥7:1、深色 ≥11:1；动态 accent1_600 按钮 + accent1_10 文字 ≈6.5:1；状态文字 ≥4.5:1 | 本会话按 SDK 内置色值计算并在模拟器核对 |
+

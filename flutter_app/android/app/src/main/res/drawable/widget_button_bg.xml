@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 会话 8：小部件主按钮背景。胶囊形（AppShape.full）填充 primary，对齐 Flutter 的 FilledButton。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_button_bg" />
+    <corners android:radius="26dp" />
+</shape>

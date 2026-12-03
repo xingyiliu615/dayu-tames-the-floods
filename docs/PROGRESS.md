@@ -9,7 +9,7 @@
 - [x] 会话5 我的 + 账号 + 登录
 - [x] 会话6 任务页
 - [x] 会话7 设备添加、额度详情（钱包/积分）、消费记录
-- [ ] 会话8 原生周边（小部件/磁贴/通知/图标/启动页）
+- [x] 会话8 原生周边（小部件/磁贴/通知/图标/启动页）
 - [ ] 会话9 清理、回归、发布构建
 
 ## 已确认的环境与命令
@@ -77,18 +77,24 @@
 - D42：不引入 mobile_scanner / permission_handler：扫码继续复用 Quickie（B-014），相机权限被拒（含永久拒绝）由 `ScanResult.permissionDenied` 标记，页面给「去系统设置 / 重新尝试 / 改为手动输入」三选项；`openAppSettings` 用原生 Intent，不新增权限。
 - D43：充值金额仍只来自服务端产品（原 WalletActivity 没有自由金额输入），Dart 不做金额换算；兑换档位、最大份数、合计积分与金额由 Kotlin `ScoreExchangeParser` / `money()` 计算，Dart 只展示与提交最终积分。
 - D44：原代码没有「未安装支付宝」专属文案；支付宝 SDK 在未安装时会回退 H5 收银台。会话 7 不阻断该回退，失败时展示原生失败文案并补充「若未安装支付宝…已付款可查询订单」的操作提示；支付成功但核对失败时 bridge 返回 PROCESSING + 订单号，页面保留待核对按钮。
+- D45：通知/磁贴/小部件的点击改为「带路由参数打开 MainActivity」，删除会话 1 的 `ConfigActivity` 占位类。用户确认走「直接改 3 个 CORE 文件的 Intent 目标」（选项 B），因此 `check_core_unchanged.sh` 对这 3 个文件改为**归一化后逐字节一致**：只抹掉 `MainActivity`/`ConfigActivity` 类名、`NativeRoutes.EXTRA_OPEN_WATER_RECOVERY` 归属、`.putExtra(NativeRoutes.EXTRA_ROUTE, NativeRoutes.ROUTE_HOME)` 与通知颜色行，其余任何逻辑改动仍会失败；脚本另加「CORE 中不得再有 `ConfigActivity.class/EXTRA_`」检查。冷启动由 Flutter `takeInitialEntry` 取走、热启动由 `onNewIntent` 经 `MethodChannel("com.water.widget/native_entry")` 推送；页面映射、未知路由兜底首页、回根页与恢复提示都在 Dart，提示文案逐字沿用 `ConfigActivity.kt:136`。（2026-12-03）
+- D46：原生周边只在「样式 + 点击目标」层改动，文案与数据来源不变：小部件文本仍由 `WaterWidgetProvider.buildViews` 设置；通知渠道 ID/名称/重要性、`TaskNotificationTextFormatter` 输出、磁贴标签与状态机均未改。样式落点见 `docs/design-spec.md` §4。（2026-12-03）
+- D47：小部件配色用三层资源：`values`/`values-night` 静态种子色兜底，`values-v31`/`values-night-v31` 用系统 Material You 色调（`system_neutral1_*`/`system_accent1_*`）。minSdk 33 使 v31 始终生效，静态层仅作预览/回退。卡片圆角 24dp、按钮胶囊、标题 15sp medium、状态 12sp，内容垂直居中。（2026-12-03）
+- D48：通知统一 `smallIcon=ic_water_drop` + `setColor(@color/notification_accent)`；任务通知的颜色行加在 `TaskForegroundService.buildNotification`（第 4 个 CORE 文件，仅样式一行，已纳入 check 脚本白名单）。渠道文案与强度不变：改渠道名会改变用户已有渠道设置，且属「文案逻辑」。（2026-12-03）
+- D49：新增 bridge `WidgetRefresh`：设备新增/删除/设为默认成功后发送标准 `APPWIDGET_UPDATE` 广播，补回原 `ConfigActivity.updateWidgets()` 的刷新时机（原 onResume 与 L381-423）；小部件触发条件、文案与数据来源均未改。仅发广播、不调用包内私有 `buildViews`，因此无需改 CORE。（2026-12-03）
+- D50：应用图标改 Adaptive Icon（`mipmap-anydpi-v33`，含 Android 13+ `monochrome`），启动页用 Android 12+ SplashScreen API（`windowSplashScreenBackground/AnimatedIcon/IconBackgroundColor`）。framework 没有 `android:postSplashScreenTheme`（首次构建即报错），首帧后切 `NormalTheme` 仍由 Flutter embedding 的 meta-data 负责。（2026-12-03）
 
 ## 已知问题与风险
 - 本机模拟器为 x86_64（`ro.product.cpu.abilist` 含 arm64-v8a 转译）。会话 3 复验：`--target-platform android-arm64` 的 debug APK 可安装，但启动时 `FlutterLoader` 在 `lib/x86_64` 找不到 `libflutter.so` 而崩溃；画廊改用含 x86_64 的 fat debug APK（`flutter build apk --debug`）验证。真机（arm64）尚未验证。
 - Flutter 插件的 buildscript 会绕过工程镜像直连 `maven.google.com`；已在根 `android/build.gradle.kts` 注入镜像（D20），首次构建若仍慢需检查网络。
 - Flutter 模板 `gradle.properties` 自带 `android.newDsl=false` / `android.builtInKotlin=false`，会产生 AGP 弃用警告（模板默认，保留以兼容其 `android {}` DSL）。
-- 通知/磁贴/小部件点击仍指向 `ConfigActivity` 占位类（未在 manifest 声明），会话 8 需接回 Flutter 路由。
+- 会话 8 已删除 `ConfigActivity` 占位类，通知/磁贴/小部件点击统一改为 `MainActivity` + 路由参数（`NativeRoutes`），CORE/资源/APK dex 均无 `ConfigActivity` 残留（D45）。
 - 会话 2 为 bridge 重新引入支付宝 SDK 与 Quickie（原工程「仅 UI 需要」的依赖），Quickie bundled 含 ML Kit 模型使包体增大；release 混淆/包体在会话 9 复验。debug 构建已验证编译与运行。
 - 会话 2 把 `MainActivity` 从 `FlutterActivity` 改为 `FlutterFragmentActivity`（为 ActivityResult API）；行为等价，但需真机复验启动与 insets 无回归。
 - 原仓库存在未提交改动（含若干 Compose/测试文件），本次会话未触碰；`src/test/.../ui/DashboardUiStateFactoryTest.kt` 等 UI 测试未随迁移。
 - 首页设备项未显示冷/热图标（D22）：核心没有逐台设备的冷热属性，统一水滴图标，不使用猜测值。
 - 撤销删除只恢复本地记录（D23）：服务器收藏已取消且无恢复接口；Snackbar 文案已注明。
-- bridge 的 `selectControlCenterDevice`/`removeDevice` 未像原 `ConfigActivity` 那样调用 `updateWidgets()`，桌面小部件可能在下一次更新前显示旧的默认设备或已删除的设备；属会话 8 原生周边范围，未改 bridge。
+- 会话 8 已用 bridge `WidgetRefresh` 补回设备新增/删除/设为默认后的桌面小部件刷新（D49）；该路径需登录账号才能触发，尚未真机验证（模拟器仅验证了小部件渲染与点击）。
 - 预测性返回只做了配置与路由层验证（`enableOnBackInvokedCallback` + `PredictiveBackPageTransitionsBuilder`），手势动画需真机（Android 14+）确认。
 - 真机真实账号的「看到额度与统计、启动并停止一个设备」未由本次会话执行（无账号凭据）；模拟器上已用真实通道验证未登录态，Fake 构建验证了数据/空/错误/纯黑/浅色/200% 字体/宽屏。
 - 会话 5：真机真实账号的「添加账号、用水/积分重新登录、切换账号、删除账号」未执行（无账号凭据与短信接收条件）。模拟器上用真实通道验证了：未登录空态、真实 `SettingsApi` 读取/保存/校验（金额 0 被 Kotlin 拒绝）、真实自动检查更新（GitHub API 返回「已是最新正式版」）、真实版本号与关于页；用 `USE_FAKE_DATA=true` 构建验证了完整短信登录（fake 验证码）、新增账号、切换账号后首页刷新、删除二次确认、外观（深色/纯黑/种子色/动态取色）与更新检查对话框。
@@ -105,6 +111,9 @@
 - 会话 7：原代码没有「未安装支付宝」专属文案；当前按 D44 展示原生失败文案 + 安装/订单核对提示，不阻断支付宝 SDK 的 H5 回退。
 - 会话 7：消费记录每页（最多 20 条）会自动请求每笔支付明细以显示金额与水量，请求数与旧 `ScoreActivity` 的可见行加载同量级；账号/记录很多时首屏请求偏多，若后续需要可改为懒加载。
 - 会话 7：额度详情合并后，钱包段「需要用水登录」只给出文字指引，没有原 `WalletActivity` 的「前往账户管理」直达按钮（需返回后从「我的」进入）；导航入口数量未变，避免为单一提示新增全局 Tab 控制。
+- 会话 8：真机真实账号的「添加小部件 → 点击启动设备、磁贴启动真实设备、真实通知点击（冷/热启动各一次）」未执行（无真实账号与实体设备）。模拟器已验证：小部件添加/渲染/点击打开 App（未配置态）、`cmd statusbar click-tile` 打开 App、`am start` + 路由/恢复 extra 的冷启动与热启动、SplashScreen 与自适应图标。通知的点击 Intent 与上述入口同构（同为 `MainActivity` + `EXTRA_ROUTE`），但仍需真机复验一次。
+- 会话 8：`AppNotifications`/`WaterTileService`/`WaterWidgetProvider` 三个 CORE 文件只允许「Intent 目标」差异、`TaskForegroundService` 只允许「通知颜色」差异；若后续会话要改这些文件的业务逻辑，必须先把对应条目从 `check_core_unchanged.sh` 的 `ALLOWED` 移除，否则白名单会掩盖真实回归。
+- 会话 8：`WidgetRefresh` 依赖设备写操作成功后的显式刷新调用；若后续 bridge 新增其它会改变「当前设备」的入口（例如导入 token 后自动选择设备），需同样补一次刷新。
 
 ## 新增依赖/权限/组件清单（含理由）
 - 依赖（均 CORE 所需，无 Compose/miuix/Quickie）：`androidx.core:core-ktx:1.17.0`、`org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2`、`com.android.tools:desugar_jdk_libs:2.1.5`；测试 `junit:junit:4.13.2`、`org.json:json:20250517`。Flutter 侧 `material_ui:1.12.0`（模板默认，替代已弃用的 `flutter/material`）。
@@ -115,8 +124,10 @@
 - 会话 6 未新增依赖/权限/导出组件。bridge 仅扩展通道契约（非依赖）：`TaskApi.taskOverview()`（B-036）与 `TaskRunSnapshot.records` / `TaskRunRecord`（B-037），并新增 `TaskRunTimeline` 适配类（只观察核心状态，不改任务执行）。
 - 会话 7 未新增依赖/权限/导出组件。bridge 仅扩展通道契约（非依赖）：`DeviceApi.inspectDevice`、`ScanApi.openAppSettings` + `ScanResult.permissionDenied`、`WalletApi.loadExchangeOptions/exchangeQuote`、`RechargeCheckResult` + `AlipayResultData.orderId`、`ScoreApi.loadScoreOverview`、账单水量/明细字段、`AccountSummary.hasAppToken`（B-038~B-044）。
 - 会话 7 新增 Flutter 本地键：`flutter.wallet.pending_recharge.<accountId>`（待核对充值订单，仅新键；旧 Kotlin 键与存储文件均未改）。
+- 会话 8 未新增依赖/权限/导出组件。删除未在 manifest 声明过的 `ConfigActivity` 占位类（无导出变化）；新增 bridge 文件 `WidgetRefresh`（包内工具，非通道方法，B-046）；新增 Flutter 文件 `lib/app/native_entry.dart`、`lib/app/native_entry_source.dart`（MethodChannel `com.water.widget/native_entry`，B-045）。
+- 会话 8 新增资源（均为样式，非组件）：`mipmap-anydpi-v33/ic_launcher.xml`（adaptive + monochrome）、`drawable/ic_launcher_foreground.xml`、`ic_launcher_monochrome.xml`、`widget_button_bg.xml`、`values-v31/colors.xml`、`values-night-v31/colors.xml`、`values-v31/styles.xml`、`values-night-v31/styles.xml`；删除 `drawable/ic_launcher.xml` 与 `drawable/btn_start_gradient.xml`（被替换）。
 - 权限：与原工程一致（9 项 + camera uses-feature），未新增权限。
-- 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。
+- 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。会话 8 删除未声明的 `ConfigActivity` 占位，未新增任何组件。
 
 ## 转换的前 10 大风险（按严重程度排序，附缓解）
 
@@ -181,6 +192,13 @@
 - 改了哪些文件：新增 `flutter_app/lib/features/device_add/**`、`lib/features/quota/**`、`lib/features/consumption/**`、`lib/l10n/strings_{device_add,quota,consumption}.dart`、`lib/data/repositories/score_repository.dart`、`lib/data/pending_recharge_store.dart`、Kotlin `bridge/ScoreApiImpl.kt`、`test/features/{device_add,quota,consumption}/**`；修改 `flutter_app/pigeons/bridge_api.dart` 与 Pigeon 生成文件、`android/.../bridge/{DeviceApiImpl,ScanApiImpl,WalletApiImpl,StatsApiImpl,AccountApiImpl,BridgeRegistrar}.kt`、`lib/data/{providers,repositories/{device,scan,wallet,stats},fake/{fake_data,fake_account_store}}.dart`、`lib/app/{app_routes,app_shell}.dart`、`lib/features/home/home_page.dart`、`lib/widgets/common_dialog.dart`、`lib/l10n/strings.dart`、`test/data/repositories_contract_test.dart`、`test/features/home/home_page_test.dart`、`test/support/memory_account_repository.dart`；更新 `docs/PROGRESS.md`、`docs/bridge-coverage.md`。
 - 下一会话需知：会话 8 做原生周边（桌面小部件/磁贴/通知/图标/启动页），不要再改这三页的数据规则。新增 bridge：`DeviceApi.inspectDevice`、`ScanApi.openAppSettings`、`WalletApi.loadExchangeOptions/exchangeQuote`、`ScoreApi.loadScoreOverview`；`AlipayResultData.orderId` 与 `RechargeCheckResult` 已在 Dart repository 中封装。消费记录金额/水量由 `StatsApi.loadBillPayment` 返回，不要在 Dart 重新估算；积分/兑换规则继续只在 Kotlin。
 
+### 会话8（原生周边：跳转 / 小部件 / 磁贴 / 通知 / 图标 / 启动页）
+- 做了什么：① 跳转：通知（接水进行中/完成、任务进度）/ 磁贴未配置 / 小部件未配置的 Intent 目标由已删除的 Compose `ConfigActivity` 改为 `MainActivity` + `NativeRoutes`（`EXTRA_ROUTE=home`、恢复标记沿用原 key），删除会话 1 的占位类；`MainActivity` 新增 `com.water.widget/native_entry` 通道，冷启动 `takeInitialEntry`、热启动 `onNewIntent` 推送，Extras 消费后移除；Dart 侧 `NativeEntry` 解析路由、未知/缺失兜底首页，`AppShell` 收到入口先回根页再切页，恢复标记显示逐字沿用 `ConfigActivity.kt:136` 的提示；② 小部件：`widget_water.xml` 重做（24dp 卡片、胶囊主按钮 52dp、15sp/12sp `sans-serif-medium`、垂直居中），配色改资源（浅/深静态 + `values(-night)-v31` 动态取色），文案与 `WaterWidgetProvider.buildViews` 数据来源不变；③ 磁贴：图标/状态样式随主题（系统着色），标签、`STATE_INACTIVE/ACTIVE`、点击逻辑不变；④ 通知：统一 smallIcon + `setColor(notification_accent)`，渠道与文案不变；⑤ 图标：Adaptive Icon + `monochrome`（anydpi-v33），manifest `icon/roundIcon` 指向 `@mipmap/ic_launcher`；启动页改 Android 12+ SplashScreen API（浅/深各一套），`launch_background` 用主题底色；⑥ bridge 新增 `WidgetRefresh`，恢复设备新增/删除/设为默认后的小部件刷新。
+- 验证：`flutter analyze` 0 issue；`flutter test` **258 通过**（新增 native_entry 解析 5 项、通道 3 项、外壳深链 3 项）；`flutter_app/android ./gradlew testDebugUnitTest` BUILD SUCCESSFUL；`flutter build apk --debug --target-platform android-arm64` 成功；`check_core_unchanged.sh` 通过（34 个 CORE 文件一致，其中 4 个仅允许 Intent/颜色差异，且无 `ConfigActivity` 残留）；`gen_pigeon.sh` 未涉及（无 Pigeon 变更）；manifest/资源/APK dex 逐项核对无 `ConfigActivity`。模拟器（x86_64 fat debug）：冷启动 `am start -e EXTRA_ROUTE tasks` 落到任务页、热启动 `--ez EXTRA_OPEN_WATER_RECOVERY true` 回首页并显示恢复提示、磁贴 `cmd statusbar click-tile` 打开 App、小部件添加/渲染（浅色+深色）/点击打开 App、SplashScreen 与自适应图标截图核对。
+- 改了哪些文件：新增 `flutter_app/android/.../kotlin/com/water/widget/{NativeRoutes.kt,bridge/WidgetRefresh.kt}`、`flutter_app/lib/app/{native_entry,native_entry_source}.dart`、`test/app/{native_entry_test,native_entry_source_test}.dart`、`test/support/fake_native_entry_source.dart`、`res/mipmap-anydpi-v33/ic_launcher.xml`、`res/drawable/{ic_launcher_foreground,ic_launcher_monochrome,widget_button_bg}.xml`、`res/values-v31/{colors,styles}.xml`、`res/values-night-v31/{colors,styles}.xml`；修改 `MainActivity.kt`、`AppNotifications.java`、`WaterTileService.java`、`WaterWidgetProvider.java`、`TaskForegroundService.kt`（样式行）、`bridge/DeviceApiImpl.kt`、`res/layout/widget_water.xml`、`res/drawable/{widget_card_bg,launch_background}.xml`、`res/drawable-v21/launch_background.xml`、`res/values(-night)/colors.xml`、`AndroidManifest.xml`、`flutter_app/lib/app/app_shell.dart`、`lib/l10n/strings.dart`、`test/app/app_shell_test.dart`、`flutter_app/tool/check_core_unchanged.sh`；删除 `ConfigActivity.kt`、`res/drawable/{ic_launcher,btn_start_gradient}.xml`；更新 `docs/PROGRESS.md`、`docs/bridge-coverage.md`、`docs/design-spec.md`。
+- 下一会话需知：会话 9 做清理/回归/发布构建。删除 debug 专属入口（`lib/features/debug/**`、Bridge Playground、`--dart-define=USE_FAKE_DATA` 分支）前先确认清单；`check_core_unchanged.sh` 的 `ALLOWED` 白名单是会话 8 的刻意例外，发布前请复核 4 个文件的 diff；release 构建需验证 R8 不裁剪 `NativeRoutes`/`MainActivity` 的反射使用（`PendingIntent` 直接引用类，通常安全）与图标/启动页资源；真机仍需复验通知点击与小部件/磁贴启动真实设备。
+
+
 ## 你需要手动验证的清单（真机，逐条步骤与预期）
 
 > 前提：真机安装 debug APK 并登录真实账号。Playground 只在 debug 构建可见：首页 →「我的」→「调试入口」→「Bridge Playground」；release 构建使用同一外壳但没有调试入口。以下「Playground」指这里。
@@ -233,4 +251,12 @@
 38. **积分段与兑换（会话 7，必须真机 + 真实账号）**：额度详情 → 积分段：显示已获取可用积分合计与「N/M 个账号已获取」、每个账号可用/累计积分与最近记录；记录超过 8 条可「查看更多记录」，超过 20 条以服务端返回为准。选择兑换档位（100/1000 积分）→ 对话框输入份数：超过可用份数/非数字时确认按钮禁用并显示「请输入 1～N 之间的整数份数」；合法份数显示合计消耗积分与金额；确认后按原生结果提示兑换完成/待确认，并刷新钱包与积分。
 39. **消费记录翻页（会话 7，必须真机 + 真实账号）**：首页任一统计卡 → 消费记录。顶部账号卡可切换（只列出完成用水登录的账号）；列表仅显示接水消费，金额与估算水量由核心结果展示；滚动到底点「加载更多账单」→ 追加下一页，页码/「已加载 N 页」/「已加载全部」状态正确；无记录 → 空态与原生说明；断网 → 第一页错误可重试，加载更多失败保留已有记录并可重试；展开「查看支付明细」→ 显示本次总花费与各支付渠道/积分抵扣拆分，失败可重试。
 40. **三页外观与无障碍（会话 7，模拟器/真机）**：浅色/深色/纯黑/动态取色下三页均可读；系统字体 200% → 额度卡、钱包/产品卡、积分记录、消费记录、添加设备表单与对话框不截断不溢出；横屏/平板 ≥600dp → 内容限宽 720 居中；TalkBack 下钱包/产品选择（selected）、充值/查询按钮、积分记录、账单展开与账号切换均有可读语义；触控目标 ≥48dp。
+
+41. **桌面小部件外观（会话 8，模拟器/真机）**：长按桌面 →「小部件」→「出水小部件」→ 拖到桌面。预期：卡片圆角 24dp、无描边；标题「出水控制」+ 水滴图标；主按钮为胶囊、填充主题色、白字「点击设置」；下方状态「未配置 · 点击设置」；内容垂直居中，不同尺寸（4×2 拉高/拉宽）不截断。**文案与旧版一致，数据仍来自当前账号/设备**。
+42. **小部件深浅色与动态取色（会话 8，Android 12+）**：切系统深色 → 小部件卡片变深色、文字/按钮对比度足够；换系统壁纸色或「壁纸与样式」主题色 → 小部件按钮/通知强调色跟随系统色调（Android 11 及以下用应用种子色青蓝，仅预览/兜底）。
+43. **小部件点击（会话 8，真机 + 真实账号）**：未配置时点整卡/按钮 → 打开 App 首页（无崩溃、无「Activity 不存在」）；已配置时点「启动设备」→ 按钮下方出现「设备启动中…」/「已有接水会话正在监测」/「启动失败，请稍后重试」，与旧版一致；App 已在后台时点小部件 → 直接回到 App 首页层级（不会停在额度详情等二级页）。
+44. **快捷设置磁贴（会话 8，真机）**：下拉控制中心 → 编辑 → 添加「启动设备」磁贴；未配置时点击 → Toast「请先在 App 中登录并选择设备」并打开 App 首页；已配置时点击 → 设备启动、磁贴短暂显示「启动中…」约 1.2 秒后回到「启动设备」。磁贴图标随系统主题着色，浅/深色下均可见。
+45. **通知点击（会话 8，真机 + 真实账号，冷/热各一次）**：触发起水/接水完成通知或任务进度通知 → 杀掉进程后点通知（冷启动）→ App 打开并落在首页（任务进度通知同样落首页，与原 ConfigActivity 行为一致）；App 停留在二级页时点通知（热启动）→ 回到首页层级；接水失败通知（recovery）→ 首页底部出现「控制中心出水失败，请检查用水登录信息、设备与签约状态」。通知小图标为水滴剪影，强调色为主题色。
+46. **图标与启动页（会话 8，Android 12+ 真机）**：桌面/应用抽屉图标为圆形自适应图标（青蓝底白水滴），开启系统「主题图标」后变为单色 themed 图标；冷启动 App → 先显示主题色底 + 应用图标的系统启动页（深色模式为深色底），随后直接进入 Flutter 首页，无白屏闪烁。
+
 
