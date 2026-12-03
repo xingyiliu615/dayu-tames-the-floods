@@ -1,7 +1,8 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/app_shell.dart';
@@ -26,16 +27,7 @@ import '../support/fake_native_entry_source.dart';
 /// 点按悬浮底栏的目的地：取该目的地在底栏中的 1/3 区域中心。
 /// 图标/文字被 `IgnorePointer` 包住（只负责显示），直接点它们不会命中点击目标。
 Future<void> _tapNav(WidgetTester tester, String label) async {
-  final bar = tester.getRect(find.byType(NavigationBar));
-  final index = switch (label) {
-    AppStrings.navHome => 0,
-    AppStrings.navTasks => 1,
-    _ => 2,
-  };
-  final cellWidth = bar.width / 3;
-  await tester.tapAt(
-    Offset(bar.left + cellWidth * (index + 0.5), bar.center.dy),
-  );
+  await tester.tap(find.text(label).last);
 }
 
 void main() {
@@ -44,8 +36,8 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pump();
 
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(M3ENavigationBar), findsOneWidget);
+    expect(find.byType(M3ENavigationRail), findsNothing);
 
     await _tapNav(tester, AppStrings.navTasks);
     await tester.pumpAndSettle();
@@ -62,8 +54,8 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pump();
 
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(M3ENavigationRail), findsOneWidget);
+    expect(find.byType(M3ENavigationBar), findsNothing);
 
     await tester.tap(find.text(AppStrings.navMe));
     await tester.pumpAndSettle();

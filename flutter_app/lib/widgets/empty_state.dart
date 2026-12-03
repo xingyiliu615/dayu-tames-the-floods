@@ -1,5 +1,6 @@
-// 空状态：图标 + 标题 + 说明 + 可选操作。
-// Portions derived from FlClash (GPL-3.0) `prism_ui/lib/null_status.dart`. See NOTICE.
+// 空状态：官方组件拼装（Card + Icon + Text + 可选操作按钮）。
+//
+// F4.5：去掉自绘圆形图标容器与自定义字号，全部走官方 `Card` 与 `TextTheme`。
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/theme/app_tokens.dart';
@@ -39,49 +40,39 @@ class EmptyState extends StatelessWidget {
               horizontal: AppSpacing.xxxl,
               vertical: AppSpacing.xxl,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ExcludeSemantics(
-                  child: Container(
-                    width: AppSizes.emptyIcon,
-                    height: AppSizes.emptyIcon,
-                    decoration: ShapeDecoration(
-                      color: scheme.surfaceContainerHighest,
-                      shape: const RoundedSuperellipseBorder(
-                        borderRadius: AppRadius.full,
-                      ),
+            child: Card.filled(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xxl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(icon, size: AppSizes.emptyIcon, color: accent),
                     ),
-                    child: Icon(icon, size: AppSizes.iconXl, color: accent),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                ExcludeSemantics(
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                ),
-                if (message != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  ExcludeSemantics(
-                    child: Text(
-                      message!,
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
                     ),
-                  ),
-                ],
-                if (action != null) ...[
-                  const SizedBox(height: AppSpacing.xxl),
-                  action!,
-                ],
-              ],
+                    if (message != null) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        message!,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                    if (action != null) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      action!,
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

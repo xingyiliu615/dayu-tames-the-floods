@@ -1,16 +1,15 @@
-import 'package:animations/animations.dart';
+﻿import 'package:animations/animations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/shared_axis_page_transitions.dart';
 import 'package:water_widget/theme/app_theme.dart';
-import 'package:water_widget/theme/app_tokens.dart';
 
 void main() {
   test('二级页转场使用官方 SharedAxis，时长不超过 300ms', () {
     const builder = AppSharedAxisPageTransitionsBuilder();
-    expect(builder.transitionDuration, lessThanOrEqualTo(AppMotion.page));
+    expect(builder.transitionDuration, lessThanOrEqualTo(Durations.medium2));
     expect(builder.transitionType, SharedAxisTransitionType.horizontal);
 
     final theme = AppTheme.light();
@@ -22,7 +21,7 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.tap(find.text('打开二级页'));
     await tester.pump();
-    await tester.pump(AppMotion.page ~/ 2);
+    await tester.pump(Durations.medium2 ~/ 2);
 
     expect(find.byType(SharedAxisTransition), findsWidgets);
 

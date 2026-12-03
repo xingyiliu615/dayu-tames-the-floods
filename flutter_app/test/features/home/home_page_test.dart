@@ -1,7 +1,8 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/app/app_routes.dart';
@@ -178,7 +179,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: tile,
-          matching: find.widgetWithText(FilledButton, AppStrings.deviceStart),
+          matching: find.widgetWithText(M3EButton, AppStrings.deviceStart),
         ),
       );
       await tester.pump();
@@ -187,13 +188,13 @@ void main() {
       // 图标位置换成加载圈，无障碍标签是「启动中」。
       final busyButton = find.descendant(
         of: tile,
-        matching: find.byType(FilledButton),
+        matching: find.byType(M3EButton),
       );
-      expect(tester.widget<FilledButton>(busyButton).onPressed, isNull);
+      expect(tester.widget<M3EButton>(busyButton).onPressed, isNull);
       expect(
         find.descendant(
           of: tile,
-          matching: find.byType(CircularProgressIndicator),
+          matching: find.byType(M3ELoadingIndicator),
         ),
         findsOneWidget,
       );

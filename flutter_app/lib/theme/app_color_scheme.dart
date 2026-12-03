@@ -44,7 +44,7 @@ ColorScheme buildColorScheme({
       ColorScheme.fromSeed(
         seedColor: seedColor,
         brightness: brightness,
-        dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
+        dynamicSchemeVariant: DynamicSchemeVariant.expressive,
       );
   return pureBlack ? base.toPureBlack() : base;
 }

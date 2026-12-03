@@ -1,10 +1,9 @@
-// 首页额度卡（hero）：额度大字 + 钱包/积分构成 + 只读脱敏账号标签，整卡进入额度详情。
+﻿// 首页额度卡（hero）：额度大字 + 钱包/积分构成 + 只读脱敏账号标签，整卡进入额度详情。
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/theme/app_typography.dart';
 import 'package:water_widget/widgets/widgets.dart';
 
 class HomeQuotaCard extends StatelessWidget {
@@ -62,7 +61,7 @@ class HomeQuotaCard extends StatelessWidget {
           AmountText(
             amount: amount,
             symbol: '',
-            style: AppTypography.heroAmount(theme.textTheme),
+            style: theme.textTheme.displaySmall,
             semanticLabel: '${AppStrings.quotaLabel} $amount',
           ),
           const SizedBox(height: AppSpacing.xs),

@@ -1,4 +1,4 @@
-// 消费记录：按账号查看接水消费，分页加载与逐笔支付明细。
+﻿// 消费记录：按账号查看接水消费，分页加载与逐笔支付明细。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -240,12 +240,13 @@ class _Skeleton extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: const [
-        LoadingSkeleton(height: AppSizes.cardMinHeight, radius: AppCorner.md),
+        LoadingSkeleton(height: AppSizes.cardMinHeight),
         SizedBox(height: AppSpacing.lg),
-        LoadingSkeleton(height: AppSizes.cardMinHeight, radius: AppCorner.md),
+        LoadingSkeleton(height: AppSizes.cardMinHeight),
         SizedBox(height: AppSpacing.md),
-        LoadingSkeleton(height: AppSizes.cardMinHeight, radius: AppCorner.md),
+        LoadingSkeleton(height: AppSizes.cardMinHeight),
       ],
     );
   }
 }
+

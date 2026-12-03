@@ -1,4 +1,4 @@
-// 积分任务风险提示（AlertDialog）。
+﻿// 积分任务风险提示（AlertDialog）。
 //
 // 文案与确认条件逐字沿用原 `ui/TaskRiskDialog.kt`：
 // - 只能点「我已阅读并确认」；
@@ -70,7 +70,6 @@ class TaskRiskDialog extends StatelessWidget {
                 child: const Text(TasksStrings.riskConfirm),
               ),
             ],
-            shape: AppShape.dialog,
           ),
         ),
       ),

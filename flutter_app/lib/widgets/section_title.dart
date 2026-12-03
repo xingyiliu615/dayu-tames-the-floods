@@ -2,7 +2,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/theme/app_typography.dart';
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle({
@@ -34,8 +33,9 @@ class SectionTitle extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: AppTypography.sectionTitle(theme.textTheme, scheme)
-                    .copyWith(color: scheme.onSurfaceVariant),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
             if (trailing != null) ...[
@@ -48,3 +48,4 @@ class SectionTitle extends StatelessWidget {
     );
   }
 }
+

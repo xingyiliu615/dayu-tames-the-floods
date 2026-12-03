@@ -1,8 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/theme/app_theme.dart';
-import 'package:water_widget/theme/app_tokens.dart';
 import 'package:water_widget/widgets/widgets.dart';
 
 void main() {
@@ -37,14 +36,14 @@ void main() {
     setListState(() => items = <String>['a', 'b', 'c']);
     await tester.pump();
     expect(find.text('c'), findsOneWidget);
-    await tester.pump(AppMotion.list);
+    await tester.pump(Durations.medium2);
     expect(find.text('c'), findsOneWidget);
 
     // 删除 a：移除动画期间仍在树上，结束后消失。
     setListState(() => items = <String>['b', 'c']);
     await tester.pump();
     expect(find.text('a'), findsOneWidget);
-    await tester.pump(AppMotion.list);
+    await tester.pump(Durations.medium2);
     expect(find.text('a'), findsNothing);
     expect(find.text('b'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -1,9 +1,9 @@
-// 非交互状态 chip：颜色 + 图标 + 文字三重表达，不只靠颜色。
-// Portions derived from FlClash (GPL-3.0) `prism_ui/lib/chip.dart`. See NOTICE.
+// 非交互状态 chip：官方 Material 3 `Chip`，颜色取 ColorScheme 角色。
+//
+// F4.5：去掉自绘胶囊容器；形状、高度、内边距用 `Chip` 默认值。
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/theme/app_color_scheme.dart';
-import 'package:water_widget/theme/app_tokens.dart';
 
 enum StatusTone { neutral, primary, success, warning, error }
 
@@ -23,14 +23,13 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final status = AppStatusColors.of(context);
     final (background, foreground) = switch (tone) {
       StatusTone.neutral => (
-          scheme.surfaceContainerHighest,
-          scheme.onSurfaceVariant,
-        ),
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+      ),
       StatusTone.primary => (scheme.primaryContainer, scheme.onPrimaryContainer),
       StatusTone.success => (status.successContainer, status.onSuccessContainer),
       StatusTone.warning => (status.warningContainer, status.onWarningContainer),
@@ -42,49 +41,25 @@ class StatusChip extends StatelessWidget {
       container: true,
       label: semanticLabel ?? label,
       child: ExcludeSemantics(
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: AppSizes.chipHeight,
-            minWidth: AppSizes.chipHeight,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs,
-          ),
-          decoration: ShapeDecoration(
-            color: background,
-            shape: const RoundedSuperellipseBorder(
-              borderRadius: AppRadius.full,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (effectiveIcon != null) ...[
-                Icon(effectiveIcon, size: AppSizes.iconSm, color: foreground),
-                const SizedBox(width: AppSizes.chipGap),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        child: Chip(
+          label: Text(label),
+          avatar: effectiveIcon == null ? null : Icon(effectiveIcon),
+          backgroundColor: background,
+          labelStyle: Theme.of(
+            context,
+          ).textTheme.labelMedium?.copyWith(color: foreground),
+          side: BorderSide.none,
+          visualDensity: VisualDensity.compact,
         ),
       ),
     );
   }
 
   static IconData? _defaultIcon(StatusTone tone) => switch (tone) {
-        StatusTone.neutral => null,
-        StatusTone.primary => Icons.info_outline,
-        StatusTone.success => Icons.check_circle_outline,
-        StatusTone.warning => Icons.warning_amber_rounded,
-        StatusTone.error => Icons.error_outline,
-      };
+    StatusTone.neutral => null,
+    StatusTone.primary => Icons.info_outline,
+    StatusTone.success => Icons.check_circle_outline,
+    StatusTone.warning => Icons.warning_amber_rounded,
+    StatusTone.error => Icons.error_outline,
+  };
 }

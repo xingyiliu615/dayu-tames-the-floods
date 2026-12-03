@@ -1,4 +1,4 @@
-// 我的页当前账号卡：首字母头像 + 脱敏手机号 + 唯一登录状态（只读，不提供切换）。
+﻿// 我的页当前账号卡：首字母头像 + 脱敏手机号 + 唯一登录状态（只读，不提供切换）。
 //
 // F1：不再展示积分登录状态；重新登录入口只在下方账号卡上（全应用一个）。
 import 'package:material_ui/material_ui.dart';
@@ -106,9 +106,7 @@ class _AvatarPlaceholder extends StatelessWidget {
         height: AppSpacing.giant,
         decoration: ShapeDecoration(
           color: scheme.surfaceContainerHighest,
-          shape: const RoundedSuperellipseBorder(
-            borderRadius: AppRadius.full,
-          ),
+          shape: const CircleBorder(),
         ),
         child: Icon(
           Icons.person_outline,

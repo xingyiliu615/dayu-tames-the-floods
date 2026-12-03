@@ -82,7 +82,6 @@ class GalleryDemo extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainer,
-                borderRadius: AppRadius.lg,
               ),
               child: SizedBox(width: double.infinity, child: content),
             )

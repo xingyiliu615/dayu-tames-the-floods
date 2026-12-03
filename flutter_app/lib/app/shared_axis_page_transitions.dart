@@ -1,4 +1,4 @@
-// F4：二级页 SharedAxis 转场（官方 animations 3.0.0）+ 预测性返回保持。
+﻿// F4：二级页 SharedAxis 转场（官方 animations 3.0.0）+ 预测性返回保持。
 //
 // 背景：Flutter 的预测性返回跟手预览只由 `PredictiveBackPageTransitionsBuilder`
 // 内置的私有 observer 提供；把安卓的 PageTransitionsBuilder 换成
@@ -12,7 +12,6 @@ import 'package:animations/animations.dart';
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/motion.dart';
 
 class AppSharedAxisPageTransitionsBuilder extends PageTransitionsBuilder {
   const AppSharedAxisPageTransitionsBuilder({
@@ -22,7 +21,7 @@ class AppSharedAxisPageTransitionsBuilder extends PageTransitionsBuilder {
   final SharedAxisTransitionType transitionType;
 
   @override
-  Duration get transitionDuration => AppMotion.page;
+  Duration get transitionDuration => Durations.medium2;
 
   @override
   Widget buildTransitions<T>(
@@ -106,3 +105,4 @@ class _PredictiveBackForwarderState extends State<_PredictiveBackForwarder>
   @override
   Widget build(BuildContext context) => widget.child;
 }
+

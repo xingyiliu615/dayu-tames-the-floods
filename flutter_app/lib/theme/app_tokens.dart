@@ -3,9 +3,7 @@
 // and its prism_ui design system. See NOTICE.
 import 'package:material_ui/material_ui.dart';
 
-// F4：动效时长/曲线统一在 lib/theme/motion.dart，这里只做转发导出，保证
 // 既有 `import 'app_tokens.dart'` 的页面不用改 import 就能拿到 AppDurations/AppCurves。
-export 'package:water_widget/theme/motion.dart';
 
 /// 间距刻度：4dp 网格（FlClash `prism_ui/lib/metrics.dart`）。
 abstract final class AppSpacing {
@@ -88,91 +86,7 @@ abstract final class AppBreakpoints {
   static const double wide = 600;
 }
 
-/// 圆角刻度（FlClash `AppCorner`），一律配合连续圆角形状使用。
-abstract final class AppCorner {
-  static const double none = 0;
-  static const double xs = 8;
-  static const double sm = 12;
-  static const double md = 16;
-  static const double lg = 20;
-  static const double xl = 24;
-  static const double xxl = 28;
-
-  /// 悬浮底栏圆角（F3）：28，与 `RoundedSuperellipseBorder` 组合。
-  static const double floatingNav = 28;
-  static const double listGroup = 26;
-  static const double alert = 34;
-  static const double full = 1000;
-
-  /// 按最短边收缩，避免小尺寸控件出现半圆以上的圆角。
-  static double fit(double shortestSide) {
-    final limit = shortestSide / 3;
-    for (final value in [xxl, xl, lg, md, sm, xs]) {
-      if (limit >= value) return value;
-    }
-    return none;
-  }
-}
-
-abstract final class AppRadius {
-  static const BorderRadius none = BorderRadius.zero;
-  static const BorderRadius xs = BorderRadius.all(Radius.circular(AppCorner.xs));
-  static const BorderRadius sm = BorderRadius.all(Radius.circular(AppCorner.sm));
-  static const BorderRadius md = BorderRadius.all(Radius.circular(AppCorner.md));
-  static const BorderRadius lg = BorderRadius.all(Radius.circular(AppCorner.lg));
-  static const BorderRadius xl = BorderRadius.all(Radius.circular(AppCorner.xl));
-  static const BorderRadius xxl =
-      BorderRadius.all(Radius.circular(AppCorner.xxl));
-  static const BorderRadius floatingNav =
-      BorderRadius.all(Radius.circular(AppCorner.floatingNav));
-  static const BorderRadius card = md;
-  static const BorderRadius sheetTop = BorderRadius.vertical(
-    top: Radius.circular(AppCorner.xxl),
-  );
-  static const BorderRadius dialog =
-      BorderRadius.all(Radius.circular(AppCorner.alert));
-  static const BorderRadius full =
-      BorderRadius.all(Radius.circular(AppCorner.full));
-
-  static BorderRadius all(double corner) => BorderRadius.circular(corner);
-}
-
-/// 连续圆角（超椭圆）形状。FlClash 全应用统一用 `RoundedSuperellipseBorder`。
-abstract final class AppShape {
-  static const RoundedSuperellipseBorder none = RoundedSuperellipseBorder();
-  static const RoundedSuperellipseBorder xs =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.xs);
-  static const RoundedSuperellipseBorder sm =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.sm);
-  static const RoundedSuperellipseBorder md =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.md);
-  static const RoundedSuperellipseBorder lg =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.lg);
-  static const RoundedSuperellipseBorder xl =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.xl);
-  static const RoundedSuperellipseBorder xxl =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.xxl);
-  static const RoundedSuperellipseBorder floatingNav =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.floatingNav);
-  static const RoundedSuperellipseBorder card = md;
-  static const RoundedSuperellipseBorder sheetTop =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.sheetTop);
-  static const RoundedSuperellipseBorder dialog =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.dialog);
-  static const RoundedSuperellipseBorder full =
-      RoundedSuperellipseBorder(borderRadius: AppRadius.full);
-
-  static RoundedSuperellipseBorder all(double corner) =>
-      RoundedSuperellipseBorder(borderRadius: AppRadius.all(corner));
-
-  static RoundedSuperellipseBorder of(BorderRadius radius) =>
-      RoundedSuperellipseBorder(borderRadius: radius);
-}
-
-// 动效时长/曲线见 lib/theme/motion.dart（F4）：AppMotion + AppDurations/AppCurves
-// 兼容别名。页面只能使用 token，不得写死时长或曲线。
-
-/// 透明度 token（FlClash 状态层/分隔线/遮罩）。
+/// 透明度 token（状态层/分隔线/遮罩）。
 abstract final class AppOpacity {
   static const double disabled = 0.38;
   static const double divider = 0.14;

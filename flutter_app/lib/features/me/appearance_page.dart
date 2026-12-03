@@ -212,7 +212,6 @@ class _SeedOption extends StatelessWidget {
           : name,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.md,
         child: SizedBox(
           width: AppSizes.seedOptionWidth,
           child: Column(

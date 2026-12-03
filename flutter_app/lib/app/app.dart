@@ -1,4 +1,4 @@
-// 应用根部：主题（动态取色/纯黑/种子色）、系统栏、路由、启动门禁与应用外壳。
+﻿// 应用根部：主题（动态取色/纯黑/种子色）、系统栏、路由、启动门禁与应用外壳。
 //
 // 启动流程（F2）：原生 SplashScreen → Flutter 首帧 → 读取本机同意记录
 //   ├─ 无记录 / 版本落后 → 使用须知页（全屏）→ 同意 → 欢迎/登录引导页 → 进入应用外壳
@@ -45,8 +45,8 @@ class WaterWidgetApp extends ConsumerWidget {
           theme: lightTheme,
           darkTheme: darkTheme,
           themeMode: settings.mode.materialMode,
-          themeAnimationDuration: AppDurations.mid,
-          themeAnimationCurve: AppCurves.standard,
+          themeAnimationDuration: Durations.medium2,
+          themeAnimationCurve: Easing.standard,
           // 中文本地化：时间选择器、返回/关闭按钮等系统组件不再显示英文。
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: const [Locale('zh', 'CN')],
@@ -109,3 +109,4 @@ class _GateLoading extends StatelessWidget {
     );
   }
 }
+

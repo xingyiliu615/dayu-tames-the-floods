@@ -1,4 +1,4 @@
-// 登录表单：手机号、图形验证码图片与刷新、短信验证码、登录按钮。
+﻿// 登录表单：手机号、图形验证码图片与刷新、短信验证码、登录按钮。
 //
 // 键盘类型、粘贴与焦点顺序按移动端输入习惯处理；手机号/验证码只存在于本页状态，不写日志。
 import 'package:flutter/services.dart';
@@ -200,7 +200,7 @@ class _CaptchaImage extends StatelessWidget {
       height: AppSizes.captchaHeight,
       decoration: ShapeDecoration(
         color: scheme.surfaceContainerHigh,
-        shape: AppShape.md,
+        shape: const RoundedRectangleBorder(),
       ),
       clipBehavior: Clip.antiAlias,
       child: bytes == null

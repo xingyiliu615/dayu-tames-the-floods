@@ -61,9 +61,7 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                         height: AppSpacing.giant,
                         decoration: ShapeDecoration(
                           color: scheme.primaryContainer,
-                          shape: const RoundedSuperellipseBorder(
-                            borderRadius: AppRadius.lg,
-                          ),
+                          shape: const RoundedRectangleBorder(),
                         ),
                         child: Icon(
                           Icons.water_drop,

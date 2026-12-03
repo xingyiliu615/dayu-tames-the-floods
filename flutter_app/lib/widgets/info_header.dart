@@ -3,7 +3,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/theme/app_tokens.dart';
-import 'package:water_widget/theme/app_typography.dart';
 
 class InfoHeader extends StatelessWidget {
   const InfoHeader({
@@ -36,7 +35,9 @@ class InfoHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: AppTypography.sectionTitle(theme.textTheme, scheme),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
             if (trailing != null) ...[
@@ -49,3 +50,4 @@ class InfoHeader extends StatelessWidget {
     );
   }
 }
+

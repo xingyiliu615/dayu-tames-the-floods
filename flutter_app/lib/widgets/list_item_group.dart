@@ -1,8 +1,7 @@
-// 列表分组：连续圆角容器 + 行间细分隔线（FlClash 分组列表）。
-// Portions derived from FlClash (GPL-3.0) `prism_ui/lib/list_selected.dart`. See NOTICE.
+// 列表分组：官方 Material 3 `Card` 承载一组 `ListTile`，组内用官方 `Divider`。
+//
+// F4.5：去掉自绘连续圆角容器，形状/底色/裁剪由 `Card` 默认值提供。
 import 'package:material_ui/material_ui.dart';
-
-import 'package:water_widget/theme/app_tokens.dart';
 
 class ListItemGroup extends StatelessWidget {
   const ListItemGroup({
@@ -18,22 +17,11 @@ class ListItemGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final dividerColor = theme.dividerTheme.color ??
-        scheme.onSurface.withValues(alpha: AppOpacity.divider);
     final separated = <Widget>[];
     for (var index = 0; index < children.length; index++) {
       separated.add(children[index]);
       if (index != children.length - 1) {
-        separated.add(
-          Divider(
-            height: AppSizes.dividerThickness,
-            thickness: AppSizes.dividerThickness,
-            indent: AppSpacing.lg,
-            color: dividerColor,
-          ),
-        );
+        separated.add(const Divider(height: 1));
       }
     }
 
@@ -43,11 +31,9 @@ class ListItemGroup extends StatelessWidget {
       label: semanticLabel,
       child: Padding(
         padding: padding,
-        child: Material(
-          color: scheme.surfaceContainer,
-          shape: const RoundedSuperellipseBorder(
-            borderRadius: AppRadius.md,
-          ),
+        child: Card(
+          margin: EdgeInsets.zero,
+          elevation: 0,
           clipBehavior: Clip.antiAlias,
           child: Column(mainAxisSize: MainAxisSize.min, children: separated),
         ),

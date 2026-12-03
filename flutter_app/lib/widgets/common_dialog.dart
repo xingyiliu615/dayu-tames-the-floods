@@ -1,8 +1,7 @@
-// 统一确认对话框：M3 AlertDialog + 连续圆角 + 危险操作错误色。
+﻿// 统一确认对话框：M3 AlertDialog + 连续圆角 + 危险操作错误色。
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/l10n/strings.dart';
-import 'package:water_widget/theme/app_tokens.dart';
 
 class CommonDialog extends StatelessWidget {
   const CommonDialog({
@@ -49,28 +48,25 @@ class CommonDialog extends StatelessWidget {
       namesRoute: true,
       explicitChildNodes: true,
       label: title,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSizes.dialogWidth),
-        child: AlertDialog(
-          title: Text(title),
-          content:
-              content ??
-              (message == null
-                  ? null
-                  : Text(
-                      message!,
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant),
-                    )),
-          actions: [
-            if (showCancel)
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text(cancelText),
-              ),
-            confirmButton,
-          ],
-        ),
+      child: AlertDialog(
+        title: Text(title),
+        content:
+            content ??
+            (message == null
+                ? null
+                : Text(
+                    message!,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  )),
+        actions: [
+          if (showCancel)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(cancelText),
+            ),
+          confirmButton,
+        ],
       ),
     );
   }

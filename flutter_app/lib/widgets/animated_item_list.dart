@@ -5,8 +5,6 @@
 // 用 `shrinkWrap` + 禁用自身滚动嵌在页面的 `ListView` 里。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:water_widget/theme/motion.dart';
-
 class AnimatedItemList<T> extends StatefulWidget {
   const AnimatedItemList({
     super.key,
@@ -39,7 +37,7 @@ class _AnimatedItemListState<T> extends State<AnimatedItemList<T>> {
   late List<T> _items;
 
   /// 实际插入/移除时长：系统「移除动画」时为 0。
-  Duration _duration = AppMotion.list;
+  Duration _duration = Durations.medium2;
 
   @override
   void initState() {
@@ -50,7 +48,9 @@ class _AnimatedItemListState<T> extends State<AnimatedItemList<T>> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _duration = AppMotion.resolve(context, AppMotion.list);
+    _duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : Durations.medium2;
   }
 
   @override
@@ -101,7 +101,9 @@ class _AnimatedItemListState<T> extends State<AnimatedItemList<T>> {
 
   Widget _buildItem(BuildContext context, T item, Animation<double> animation) {
     return SizeTransition(
-      sizeFactor: animation.drive(CurveTween(curve: AppMotion.emphasized)),
+      sizeFactor: animation.drive(
+        CurveTween(curve: Easing.emphasizedDecelerate),
+      ),
       axis: Axis.vertical,
       alignment: Alignment.topCenter,
       child: FadeTransition(
