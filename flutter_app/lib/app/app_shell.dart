@@ -95,10 +95,23 @@ class _AppShellState extends ConsumerState<AppShell>
     final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
     final pages = <Widget>[
       HomePage(onOpenMe: () => _select(AppTab.me)),
-      const TasksPage(),
+      TasksPage(
+        isActive: _tab == AppTab.tasks,
+        onOpenMe: () => _select(AppTab.me),
+      ),
       const MePage(),
     ];
-    final body = IndexedStack(index: _tab.index, children: pages);
+    final body = IndexedStack(
+      index: _tab.index,
+      children: [
+        // 隐藏的页面不跑动画（骨架屏等），避免后台 Ticker 持续调度与耗电。
+        for (var index = 0; index < pages.length; index++)
+          TickerMode(
+            enabled: _tab.index == index,
+            child: pages[index],
+          ),
+      ],
+    );
 
     return PopScope(
       // 在任务/我的页返回时先回到首页，而不是直接退出应用。

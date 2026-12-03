@@ -16,6 +16,8 @@ import io.flutter.plugin.common.BinaryMessenger
 object BridgeRegistrar {
     fun register(activity: ComponentActivity, messenger: BinaryMessenger) {
         val appContext = activity.applicationContext
+        // 会话 6：从应用启动就观察任务日志，回前台/切页后运行记录的时间仍准确。
+        TaskRunTimeline.start()
         LoginApi.setUp(messenger, LoginApiImpl(appContext))
         AccountApi.setUp(messenger, AccountApiImpl(appContext))
         DeviceApi.setUp(messenger, DeviceApiImpl(appContext))

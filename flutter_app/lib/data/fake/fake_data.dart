@@ -6,6 +6,8 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:water_widget/data/fake/fake_scenario.dart';
 import 'package:water_widget/data/generated/bridge_api.g.dart';
 
+export 'fake_task_data.dart';
+
 /// 脱敏种子数据。
 ///
 /// 禁止出现 token / 盐值 / 完整手机号；金额使用已格式化字符串。
@@ -172,38 +174,7 @@ AlipayResultData fakeAlipayResult() =>
     AlipayResultData(kind: AlipayResultKindEnum.success, message: '支付成功');
 
 // ============================ 任务 ============================
-
-bool fakeRiskConfirmed() => true;
-
-TaskStartResult fakeTaskStartResult() =>
-    TaskStartResult(result: TaskStartResultEnum.started, message: '任务已启动');
-
-TaskRunSnapshot fakeTaskRun() => TaskRunSnapshot(
-      running: true,
-      totalGained: 100,
-      logs: const ['开始执行', '登录成功', '领取积分'],
-      lanes: <TaskLaneSnapshot>[
-        TaskLaneSnapshot(
-          laneId: 0,
-          laneCount: 1,
-          accountIndex: 0,
-          accountCount: 1,
-          accountLabel: 'acct-1',
-          currentTask: '签到',
-          phase: TaskLanePhaseEnum.runningMission,
-          gained: 100,
-        ),
-      ],
-      result: TaskRunResultEnum.none,
-    );
-
-TaskRunSnapshot fakeTaskRunEmpty() => TaskRunSnapshot(
-      running: false,
-      totalGained: 0,
-      logs: const [],
-      lanes: const [],
-      result: TaskRunResultEnum.none,
-    );
+// 任务域 fake 数据见 fake_task_data.dart，并由本文件导出，保持既有 import 可用。
 
 // ============================ 统计 / 账单 ============================
 

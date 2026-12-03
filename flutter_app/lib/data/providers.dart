@@ -11,6 +11,7 @@ import 'package:water_widget/data/repositories/scan_repository.dart';
 import 'package:water_widget/data/repositories/settings_repository.dart';
 import 'package:water_widget/data/repositories/stats_repository.dart';
 import 'package:water_widget/data/repositories/task_repository.dart';
+import 'package:water_widget/data/repositories/task_run_repository.dart';
 import 'package:water_widget/data/repositories/update_repository.dart';
 import 'package:water_widget/data/repositories/wallet_repository.dart';
 
@@ -89,8 +90,25 @@ final walletRepositoryProvider = Provider<WalletRepository>(
 );
 
 final taskRepositoryProvider = Provider<TaskRepository>(
-  (ref) =>
-      useFakeData ? FakeTaskRepository(fakeScenario) : PigeonTaskRepository(),
+  (ref) => useFakeData
+      ? FakeTaskRepository(
+          fakeScenario,
+          run: ref.watch(fakeTaskRunRepositoryProvider),
+        )
+      : PigeonTaskRepository(),
+);
+
+/// fake 模式下任务进度事件流，`startTasks` 会推进一段假的运行过程（仅 debug）。
+final fakeTaskRunRepositoryProvider = Provider<FakeTaskRunRepository>((ref) {
+  final repository = FakeTaskRunRepository();
+  ref.onDispose(repository.dispose);
+  return repository;
+});
+
+final taskRunRepositoryProvider = Provider<TaskRunRepository>(
+  (ref) => useFakeData
+      ? ref.watch(fakeTaskRunRepositoryProvider)
+      : PigeonTaskRunRepository(),
 );
 
 final statsRepositoryProvider = Provider<StatsRepository>(

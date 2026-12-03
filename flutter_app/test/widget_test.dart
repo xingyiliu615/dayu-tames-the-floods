@@ -10,6 +10,8 @@ import 'package:water_widget/data/repositories/device_repository.dart';
 import 'package:water_widget/data/repositories/device_state_repository.dart';
 import 'package:water_widget/data/repositories/login_status_repository.dart';
 import 'package:water_widget/data/repositories/settings_repository.dart';
+import 'package:water_widget/data/repositories/task_repository.dart';
+import 'package:water_widget/data/repositories/task_run_repository.dart';
 import 'package:water_widget/data/repositories/update_repository.dart';
 import 'package:water_widget/l10n/strings.dart';
 import 'package:water_widget/theme/theme.dart';
@@ -34,6 +36,10 @@ void main() {
               .overrideWithValue(FakeSettingsRepository(FakeScenario.data)),
           loginStatusRepositoryProvider
               .overrideWithValue(FakeLoginStatusRepository()),
+          taskRepositoryProvider
+              .overrideWithValue(FakeTaskRepository(FakeScenario.data)),
+          taskRunRepositoryProvider
+              .overrideWithValue(FakeTaskRunRepository()),
           updateRepositoryProvider
               .overrideWithValue(FakeUpdateRepository(FakeScenario.data)),
         ],

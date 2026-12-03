@@ -218,12 +218,33 @@ class TaskLaneSnapshot {
   int gained;
 }
 
+/// 一条运行记录：核心日志的结构化展示（时间由 bridge 记录，账号/结果/已核验积分由 bridge 解析）。
+class TaskRunRecord {
+  /// 脱敏账号标签；空串表示“整体”（不属于某个账号的汇总行）。
+  String accountLabel;
+  String time;
+  String text;
+  bool failure;
+  bool verified;
+  int gained;
+}
+
 class TaskRunSnapshot {
   bool running;
   int totalGained;
   List<String> logs;
   List<TaskLaneSnapshot> lanes;
   TaskRunResultEnum result;
+  List<TaskRunRecord> records;
+}
+
+/// 任务页顶部状态卡的数据：账号统计与可运行判断（复用核心 TaskUiStateFactory）。
+class TaskOverview {
+  int totalAccounts;
+  int runnableAccounts;
+  int dualPlatformAccounts;
+  bool canRun;
+  String summary;
 }
 
 class TaskStartResult {
@@ -388,6 +409,9 @@ abstract class TaskApi {
 
   @async
   TaskRunSnapshot currentTaskRun();
+
+  @async
+  TaskOverview taskOverview();
 }
 
 @HostApi()

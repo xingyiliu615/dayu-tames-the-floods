@@ -49,12 +49,19 @@
 | B-034 | `UpdateApi.appVersion()` | `UpdateApiImpl` | 已实现 | 返回 `BuildConfig.VERSION_NAME`，供「我的 → 应用更新」与「关于」显示，避免在 Dart 复制版本号。 |
 | B-035 | `UpdateApi.openExternalUrl(url)` | `UpdateApiImpl` | 已实现 | 用系统浏览器打开 http(s) 链接（`// moved from ConfigActivity.kt:151-157`）；更新页「前往下载」与关于页「开源地址」使用；非 http(s) 抛 `INVALID_INPUT`。 |
 
+## 1.2 会话 6 新增/扩展的任务通道
+
+| 编号 | 通道方法 | Kotlin 适配类 | 状态 | 说明 / 理由 |
+|---|---|---|---|---|
+| B-036 | `TaskApi.taskOverview()` | `TaskApiImpl` | 已实现 | 复用核心 `TaskUiStateFactory.from` 计算总账号数、可运行账号数、双通道账号数、`canRun` 与摘要；Dart 不自行判断登录状态，也不计算积分。 |
+| B-037 | `TaskRunSnapshot.records`（`TaskRunRecord`） | `TaskApiImpl` + `TaskRunTimeline` | 已实现 | 把核心 `TaskRunState.logs` 结构化为「脱敏账号 / 时间 / 结果 / 已核验积分」：账号分组复用 `TaskLogFormatter.groupByAccount`，失败判定复用 `isFailure`，已核验积分只从核心日志读取、不重新计算；时间由 bridge 记录日志首次出现的时刻，只在进程内保留（日志清空即清空），不落盘。 |
+
 ## 2. 事件流
 
 | 事件流 | 通道方法 | Kotlin 类 | 数据源 | 脱敏 |
 |---|---|---|---|---|
 | 设备运行状态 | `BridgeEventStream.watchDeviceState` | `DeviceStateStreamHandler` | `WaterControlState.state` | 仅 deviceId/starting/active，不含 accountKey |
-| 任务进度与结果 | `BridgeEventStream.watchTaskRun` | `TaskRunStreamHandler` | `TaskRunRepository.state` | 日志与通道账号标签手机号脱敏 |
+| 任务进度与结果 | `BridgeEventStream.watchTaskRun` | `TaskRunStreamHandler` | `TaskRunRepository.state` + `TaskRunTimeline` | 日志与通道账号标签手机号脱敏；`records` 只带脱敏账号、时间与核心给出的已核验积分 |
 | 登录状态变化 | `BridgeEventStream.watchLoginStatus` | `LoginStatusStreamHandler` | `LoginStatusStore.changes` | 仅 accountId + 枚举，不含手机号 |
 | 应用更新结果 | `BridgeEventStream.watchUpdateStatus` | `UpdateStatusStreamHandler` | `UpdateStatusBus`（checkUpdate 发出） | 无敏感信息 |
 
@@ -68,8 +75,8 @@
 |---|---|---|
 | `NETWORK` | network | 网络/解析失败（json==null） |
 | `AUTH_EXPIRED` | authExpired | 服务端 `code==-99` / `TokenValidity.EXPIRED` |
-| `RISK_CONSENT_REQUIRED` | riskConsentRequired | 保留（任务风险未确认由 `TaskStartResult` 表达，暂不抛此码） |
-| `RATE_LIMITED` | rateLimited | 保留（签到/任务频率限制在核心链路内处理，暂不抛此码） |
+| `RISK_CONSENT_REQUIRED` | riskConsentRequired | 会话 6：任务页收到该码时重新弹出风险提示并禁止运行（核心目前用 `TaskStartResult.RISK_NOT_CONFIRMED` 表达，Dart 两条路径都覆盖） |
+| `RATE_LIMITED` | rateLimited | 会话 6：任务页展示通道原文案并说明「官方频率限制由核心按固定间隔重试/跳过，不会提高频率」；当前核心的限流表现为等待/跳过日志，通道码为预留 |
 | `INVALID_INPUT` | invalidInput | 校验失败（手机号非法、设备号无效等） |
 | `UNKNOWN` | unknown | 其它业务失败（code!=0 等） |
 

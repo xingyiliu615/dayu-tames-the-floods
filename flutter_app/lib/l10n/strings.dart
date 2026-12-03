@@ -21,8 +21,6 @@ abstract final class AppStrings {
   static const String navMe = '我的';
   static const String openDebugTools = '调试入口（仅 debug）';
   static const String debugSection = '调试';
-  static const String tasksPlaceholderTitle = '任务页即将上线';
-  static const String tasksPlaceholderMessage = '这里将展示今日任务、运行进度与运行记录。';
 
   // ============================ 首页 ============================
   static const String homeTitle = '饮水控制中心';

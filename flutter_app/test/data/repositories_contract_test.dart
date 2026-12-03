@@ -314,6 +314,7 @@ void main() {
           (name: 'confirmRisk', hasValue: false, call: repo.confirmRisk),
           (name: 'startTasks', hasValue: true, call: repo.startTasks),
           (name: 'currentTaskRun', hasValue: true, call: repo.currentTaskRun),
+          (name: 'taskOverview', hasValue: true, call: repo.taskOverview),
         ];
 
     test('data 场景', () async => _checkData(all(data)));
@@ -324,6 +325,23 @@ void main() {
       final r = await empty.currentTaskRun();
       expect(r.isOk, isTrue);
       expect(r.valueOrNull?.lanes, isEmpty);
+    });
+
+    test('currentTaskRun 记录带账号、时间与已核验积分', () async {
+      final r = await data.currentTaskRun();
+      final verified = r.valueOrNull!.records
+          .where((record) => record.verified)
+          .toList(growable: false);
+      expect(verified, isNotEmpty);
+      expect(verified.first.accountLabel, isNotEmpty);
+      expect(verified.first.time, isNotEmpty);
+      expect(verified.first.gained, greaterThan(0));
+    });
+
+    test('taskOverview empty 场景返回 0 个可运行账号', () async {
+      final r = await empty.taskOverview();
+      expect(r.valueOrNull?.runnableAccounts, 0);
+      expect(r.valueOrNull?.canRun, isFalse);
     });
 
     test('isRiskConfirmed data 字段符合预期', () async {

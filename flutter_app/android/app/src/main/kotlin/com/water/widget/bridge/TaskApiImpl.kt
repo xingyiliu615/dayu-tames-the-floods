@@ -8,6 +8,8 @@ import com.water.widget.TaskRunRepository
 import com.water.widget.TaskRunState
 import com.water.widget.bridge.pigeon.TaskApi
 import com.water.widget.bridge.pigeon.TaskLaneSnapshot
+import com.water.widget.bridge.pigeon.TaskOverview
+import com.water.widget.bridge.pigeon.TaskRunRecord
 import com.water.widget.bridge.pigeon.TaskRunSnapshot
 import com.water.widget.bridge.pigeon.TaskStartResult
 import com.water.widget.bridge.pigeon.TaskStartResultEnum
@@ -44,7 +46,30 @@ class TaskApiImpl(private val context: Context) : TaskApi {
     override suspend fun currentTaskRun(): TaskRunSnapshot = withContext(Dispatchers.IO) {
         snapshotOf(context, TaskRunRepository.state.value)
     }
+
+    /** 可运行账号统计：复用核心 TaskUiStateFactory，不在 Dart 侧重新判断登录状态。 */
+    override suspend fun taskOverview(): TaskOverview = withContext(Dispatchers.IO) {
+        val run = TaskRunRepository.state.value
+        val ui = TaskUiStateFactory.from(
+            accounts = AccountStore.list(context),
+            running = run.running,
+            totalGained = run.totalGained,
+            logs = run.logs,
+            lanes = run.lanes,
+            result = run.result
+        )
+        TaskOverview(
+            totalAccounts = ui.totalAccounts.toLong(),
+            runnableAccounts = ui.runnableAccounts.toLong(),
+            dualPlatformAccounts = ui.dualPlatformAccounts.toLong(),
+            canRun = ui.canRun,
+            summary = ui.summary
+        )
+    }
 }
+
+/** 兜底：11 位、1 开头的数字串按手机号处理（任务日志本身不含设备号/订单号）。 */
+private val mobileLike = Regex("""(?<!\d)1\d{10}(?!\d)""")
 
 /** 把核心 TaskRunState 转成 DTO，并对日志/通道账号标签做手机号脱敏（安全适配）。 */
 internal fun snapshotOf(context: Context, state: TaskRunState): TaskRunSnapshot {
@@ -52,9 +77,12 @@ internal fun snapshotOf(context: Context, state: TaskRunState): TaskRunSnapshot 
         .associate { it.phone.orEmpty() to maskPhone(it.phone.orEmpty()) }
     fun sanitize(raw: String): String {
         var out = raw
-        phoneMap.forEach { (phone, masked) -> out = out.replace(phone, masked) }
-        return out
+        phoneMap.forEach { (phone, masked) -> if (phone.isNotEmpty()) out = out.replace(phone, masked) }
+        // 账号在运行中被删除时 phoneMap 不再包含它，兜底遮蔽仍残留的 11 位手机号。
+        return mobileLike.replace(out) { maskPhone(it.value) }
     }
+    // 记录时间线：幂等同步，保证无论事件流还是主动拉取都能拿到带时间的记录。
+    TaskRunTimeline.observe(state.logs)
     return TaskRunSnapshot(
         running = state.running,
         totalGained = state.totalGained.toLong(),
@@ -66,11 +94,14 @@ internal fun snapshotOf(context: Context, state: TaskRunState): TaskRunSnapshot 
                 accountIndex = lane.accountIndex.toLong(),
                 accountCount = lane.accountCount.toLong(),
                 accountLabel = sanitize(lane.accountLabel),
-                currentTask = lane.currentTask,
+                currentTask = com.water.widget.ui.TaskLogFormatter.readableText(lane.currentTask),
                 phase = lane.phase.toPigeon(),
                 gained = lane.gained.toLong()
             )
         },
-        result = state.result.toPigeon()
+        result = state.result.toPigeon(),
+        records = TaskRunTimeline.snapshot().map { entry ->
+            taskRunRecordOf(sanitize(entry.line), entry.time)
+        }
     )
 }

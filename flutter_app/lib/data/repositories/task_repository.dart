@@ -1,6 +1,7 @@
 import 'package:water_widget/data/fake/fake_data.dart';
 import 'package:water_widget/data/fake/fake_scenario.dart';
 import 'package:water_widget/data/generated/bridge_api.g.dart';
+import 'package:water_widget/data/repositories/task_run_repository.dart';
 import 'package:water_widget/data/result.dart';
 
 /// 任务域 repository。
@@ -12,6 +13,9 @@ abstract class TaskRepository {
   Future<Result<TaskStartResult>> startTasks();
 
   Future<Result<TaskRunSnapshot>> currentTaskRun();
+
+  /// 可运行账号统计（核心 TaskUiStateFactory，不在 Dart 侧判断登录状态）。
+  Future<Result<TaskOverview>> taskOverview();
 }
 
 /// 通过 Pigeon 通道调用 Kotlin 原生核心。
@@ -33,6 +37,10 @@ class PigeonTaskRepository implements TaskRepository {
   @override
   Future<Result<TaskRunSnapshot>> currentTaskRun() =>
       guard(() => _api.currentTaskRun());
+
+  @override
+  Future<Result<TaskOverview>> taskOverview() =>
+      guard(() => _api.taskOverview());
 }
 
 /// 内存假数据实现，用于契约测试与 debug。
@@ -42,12 +50,18 @@ class FakeTaskRepository implements TaskRepository {
     this.riskConfirmed,
     this.startResult,
     this.taskRun,
+    this.overview,
+    this.run,
   });
 
   final FakeScenario scenario;
   final bool? riskConfirmed;
   final TaskStartResult? startResult;
   final TaskRunSnapshot? taskRun;
+  final TaskOverview? overview;
+
+  /// debug 手动验证用：启动成功后推进假的运行进度。
+  final FakeTaskRunRepository? run;
 
   @override
   Future<Result<bool>> isRiskConfirmed() => guard(
@@ -62,20 +76,32 @@ class FakeTaskRepository implements TaskRepository {
   Future<Result<void>> confirmRisk() => guardUnit(() => resolveFakeUnit(scenario));
 
   @override
-  Future<Result<TaskStartResult>> startTasks() => guard(
-        () => resolveFake(
+  Future<Result<TaskStartResult>> startTasks() => guard(() async {
+        final value = await resolveFake(
           scenario,
           data: () => startResult ?? fakeTaskStartResult(),
           empty: () => startResult ?? fakeTaskStartResult(),
-        ),
-      );
+        );
+        if (value.result == TaskStartResultEnum.started) run?.simulateRun();
+        return value;
+      });
 
   @override
   Future<Result<TaskRunSnapshot>> currentTaskRun() => guard(
         () => resolveFake(
           scenario,
-          data: () => taskRun ?? fakeTaskRun(),
+          // fake 运行过程由事件流推进；拉取时同样返回最新快照，模拟后台恢复。
+          data: () => run?.current ?? taskRun ?? fakeTaskRun(),
           empty: fakeTaskRunEmpty,
+        ),
+      );
+
+  @override
+  Future<Result<TaskOverview>> taskOverview() => guard(
+        () => resolveFake(
+          scenario,
+          data: () => overview ?? fakeTaskOverview(),
+          empty: () => overview ?? fakeTaskOverviewEmpty(),
         ),
       );
 }

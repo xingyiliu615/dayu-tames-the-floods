@@ -1164,13 +1164,76 @@ data class TaskLaneSnapshot (
   }
 }
 
+/**
+ * 一条运行记录：核心日志的结构化展示（时间由 bridge 记录，账号/结果/已核验积分由 bridge 解析）。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TaskRunRecord (
+  /** 脱敏账号标签；空串表示“整体”（不属于某个账号的汇总行）。 */
+  val accountLabel: String,
+  val time: String,
+  val text: String,
+  val failure: Boolean,
+  val verified: Boolean,
+  val gained: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TaskRunRecord {
+      val accountLabel = pigeonVar_list[0] as String
+      val time = pigeonVar_list[1] as String
+      val text = pigeonVar_list[2] as String
+      val failure = pigeonVar_list[3] as Boolean
+      val verified = pigeonVar_list[4] as Boolean
+      val gained = pigeonVar_list[5] as Long
+      return TaskRunRecord(accountLabel, time, text, failure, verified, gained)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      accountLabel,
+      time,
+      text,
+      failure,
+      verified,
+      gained,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TaskRunRecord
+    return BridgeApiPigeonUtils.deepEquals(this.accountLabel, other.accountLabel) && BridgeApiPigeonUtils.deepEquals(this.time, other.time) && BridgeApiPigeonUtils.deepEquals(this.text, other.text) && BridgeApiPigeonUtils.deepEquals(this.failure, other.failure) && BridgeApiPigeonUtils.deepEquals(this.verified, other.verified) && BridgeApiPigeonUtils.deepEquals(this.gained, other.gained)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.accountLabel)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.time)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.text)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.failure)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.verified)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.gained)
+    return result
+  }
+  override fun toString(): String {
+    return "TaskRunRecord(accountLabel=$accountLabel, time=$time, text=$text, failure=$failure, verified=$verified, gained=$gained)"
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class TaskRunSnapshot (
   val running: Boolean,
   val totalGained: Long,
   val logs: List<String>,
   val lanes: List<TaskLaneSnapshot>,
-  val result: TaskRunResultEnum
+  val result: TaskRunResultEnum,
+  val records: List<TaskRunRecord>
 )
  {
   companion object {
@@ -1180,7 +1243,8 @@ data class TaskRunSnapshot (
       val logs = pigeonVar_list[2] as List<String>
       val lanes = pigeonVar_list[3] as List<TaskLaneSnapshot>
       val result = pigeonVar_list[4] as TaskRunResultEnum
-      return TaskRunSnapshot(running, totalGained, logs, lanes, result)
+      val records = pigeonVar_list[5] as List<TaskRunRecord>
+      return TaskRunSnapshot(running, totalGained, logs, lanes, result, records)
     }
   }
   fun toList(): List<Any?> {
@@ -1190,6 +1254,7 @@ data class TaskRunSnapshot (
       logs,
       lanes,
       result,
+      records,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1200,7 +1265,7 @@ data class TaskRunSnapshot (
       return true
     }
     val other = other as TaskRunSnapshot
-    return BridgeApiPigeonUtils.deepEquals(this.running, other.running) && BridgeApiPigeonUtils.deepEquals(this.totalGained, other.totalGained) && BridgeApiPigeonUtils.deepEquals(this.logs, other.logs) && BridgeApiPigeonUtils.deepEquals(this.lanes, other.lanes) && BridgeApiPigeonUtils.deepEquals(this.result, other.result)
+    return BridgeApiPigeonUtils.deepEquals(this.running, other.running) && BridgeApiPigeonUtils.deepEquals(this.totalGained, other.totalGained) && BridgeApiPigeonUtils.deepEquals(this.logs, other.logs) && BridgeApiPigeonUtils.deepEquals(this.lanes, other.lanes) && BridgeApiPigeonUtils.deepEquals(this.result, other.result) && BridgeApiPigeonUtils.deepEquals(this.records, other.records)
   }
 
   override fun hashCode(): Int {
@@ -1210,10 +1275,68 @@ data class TaskRunSnapshot (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.logs)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.lanes)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.result)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.records)
     return result
   }
   override fun toString(): String {
-    return "TaskRunSnapshot(running=$running, totalGained=$totalGained, logs=$logs, lanes=$lanes, result=$result)"
+    return "TaskRunSnapshot(running=$running, totalGained=$totalGained, logs=$logs, lanes=$lanes, result=$result, records=$records)"
+  }
+}
+
+/**
+ * 任务页顶部状态卡的数据：账号统计与可运行判断（复用核心 TaskUiStateFactory）。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TaskOverview (
+  val totalAccounts: Long,
+  val runnableAccounts: Long,
+  val dualPlatformAccounts: Long,
+  val canRun: Boolean,
+  val summary: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TaskOverview {
+      val totalAccounts = pigeonVar_list[0] as Long
+      val runnableAccounts = pigeonVar_list[1] as Long
+      val dualPlatformAccounts = pigeonVar_list[2] as Long
+      val canRun = pigeonVar_list[3] as Boolean
+      val summary = pigeonVar_list[4] as String
+      return TaskOverview(totalAccounts, runnableAccounts, dualPlatformAccounts, canRun, summary)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      totalAccounts,
+      runnableAccounts,
+      dualPlatformAccounts,
+      canRun,
+      summary,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TaskOverview
+    return BridgeApiPigeonUtils.deepEquals(this.totalAccounts, other.totalAccounts) && BridgeApiPigeonUtils.deepEquals(this.runnableAccounts, other.runnableAccounts) && BridgeApiPigeonUtils.deepEquals(this.dualPlatformAccounts, other.dualPlatformAccounts) && BridgeApiPigeonUtils.deepEquals(this.canRun, other.canRun) && BridgeApiPigeonUtils.deepEquals(this.summary, other.summary)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.totalAccounts)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.runnableAccounts)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.dualPlatformAccounts)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.canRun)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.summary)
+    return result
+  }
+  override fun toString(): String {
+    return "TaskOverview(totalAccounts=$totalAccounts, runnableAccounts=$runnableAccounts, dualPlatformAccounts=$dualPlatformAccounts, canRun=$canRun, summary=$summary)"
   }
 }
 
@@ -1735,45 +1858,55 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskRunSnapshot.fromList(it)
+          TaskRunRecord.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskStartResult.fromList(it)
+          TaskRunSnapshot.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillRecord.fromList(it)
+          TaskOverview.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillPage.fromList(it)
+          TaskStartResult.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WaterUsageSettingsData.fromList(it)
+          BillRecord.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppearanceSettings.fromList(it)
+          BillPage.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutoTaskSettingsData.fromList(it)
+          WaterUsageSettingsData.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          UpdateCheckResult.fromList(it)
+          AppearanceSettings.fromList(it)
         }
       }
       163.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AutoTaskSettingsData.fromList(it)
+        }
+      }
+      164.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          UpdateCheckResult.fromList(it)
+        }
+      }
+      165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           AutoCheckResult.fromList(it)
         }
@@ -1887,40 +2020,48 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is TaskRunSnapshot -> {
+      is TaskRunRecord -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is TaskStartResult -> {
+      is TaskRunSnapshot -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is BillRecord -> {
+      is TaskOverview -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is BillPage -> {
+      is TaskStartResult -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is WaterUsageSettingsData -> {
+      is BillRecord -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is AppearanceSettings -> {
+      is BillPage -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is AutoTaskSettingsData -> {
+      is WaterUsageSettingsData -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is UpdateCheckResult -> {
+      is AppearanceSettings -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is AutoCheckResult -> {
+      is AutoTaskSettingsData -> {
         stream.write(163)
+        writeValue(stream, value.toList())
+      }
+      is UpdateCheckResult -> {
+        stream.write(164)
+        writeValue(stream, value.toList())
+      }
+      is AutoCheckResult -> {
+        stream.write(165)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -2498,6 +2639,7 @@ interface TaskApi {
   suspend fun confirmRisk()
   suspend fun startTasks(): TaskStartResult
   suspend fun currentTaskRun(): TaskRunSnapshot
+  suspend fun taskOverview(): TaskOverview
 
   companion object {
     /** The codec used by TaskApi. */
@@ -2567,6 +2709,23 @@ interface TaskApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.currentTaskRun())
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.water_widget.TaskApi.taskOverview$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.taskOverview())
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
               }

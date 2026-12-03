@@ -7,7 +7,7 @@
 - [x] 会话3 设计系统与主题
 - [x] 会话4 应用外壳 + 首页
 - [x] 会话5 我的 + 账号 + 登录
-- [ ] 会话6 任务页
+- [x] 会话6 任务页
 - [ ] 会话7 设备添加、额度详情（钱包/积分）、消费记录
 - [ ] 会话8 原生周边（小部件/磁贴/通知/图标/启动页）
 - [ ] 会话9 清理、回归、发布构建
@@ -66,6 +66,11 @@
 - D31：水量设置的数值校验只在 Kotlin（`SettingsApi.saveWaterUsageSettings`）；Dart 不复制规则，保存失败直接展示桥返回文案。恢复默认 0.16 元 / 500 ml 沿用原 `WaterUsageSettingsDialog` 的按钮值。（2026-12-03）
 - D32：应用更新新增 bridge 方法 `UpdateApi.checkUpdateIfDue`（把 `AppUpdateViewModel.checkAutomatically` 的到期判断留在 Kotlin）、`appVersion`、`openExternalUrl`；仍无进程内下载/安装，沿用「前往下载」跳系统浏览器（D12）。自动检查在 `AppShell` 启动/回前台触发，结果经 `watchUpdateStatus` 事件流（改为 replay=1）与返回值呈现。（2026-12-03）
 - D33：debug/FAKE 数据新增内存账号状态（`FakeAccountStore`）与有状态 `FakeSettingsRepository`，便于在没有真实账号时手动验证登录、切换、删除、水量保存；正式构建仍全部走原生。（2026-12-03）
+- D34：任务页「可运行账号数 / canRun / 摘要」全部沿用核心：bridge 新增 `TaskApi.taskOverview()` 复用 `TaskUiStateFactory.from`；Dart 不根据登录状态自行推断，也不计算积分。（2026-12-03）
+- D35：运行记录在 bridge 侧结构化：`TaskRunTimeline` 观察核心 `TaskRunRepository.state.logs`，为每行补「首次出现时间」，并复用 `TaskLogFormatter.groupByAccount / isFailure / readableText` 生成 `TaskRunRecord`（脱敏账号、时间、结果、已核验积分）。Dart 不解析日志、不计算积分；时间只保留在进程内，日志清空即随批次清空。（2026-12-03）
+- D36：风险提示完全沿用原 `TaskRiskDialog` + `TaskRiskConsent`：未确认时进入任务页即弹出；只能点「我已阅读并确认」；返回键/点外部不关闭；确认写入原生 `task_risk_consent`。Dart 在 `run()` 与通道 `RISK_CONSENT_REQUIRED` 两处防御，未确认绝不调用 `startTasks`。（2026-12-03）
+- D37：任务页按「首次激活 + 回前台」加载/拉取：事件流由 `TasksController` 常驻订阅，回前台调用 `refresh()` 拉取 `currentTaskRun` 兜底（不依赖后台事件是否送达）；账号切换经 `accountRevisionProvider` 重新拉统计；`IndexedStack` 隐藏页用 `TickerMode` 关闭骨架动画，避免后台 Ticker 常驻。（2026-12-03）
+- D38：debug/FAKE 新增 `FakeTaskRunRepository.simulateRun()`（运行中 → 频控等待 → 部分失败）与 `FakeTaskRepository(run:)`，仅在 `USE_FAKE_DATA=true` 时使用，便于无真实账号手动验收任务页；正式构建全部走原生。（2026-12-03）
 
 ## 已知问题与风险
 - 本机模拟器为 x86_64（`ro.product.cpu.abilist` 含 arm64-v8a 转译）。会话 3 复验：`--target-platform android-arm64` 的 debug APK 可安装，但启动时 `FlutterLoader` 在 `lib/x86_64` 找不到 `libflutter.so` 而崩溃；画廊改用含 x86_64 的 fat debug APK（`flutter build apk --debug`）验证。真机（arm64）尚未验证。
@@ -85,6 +90,10 @@
 - 会话 5：重新登录不预填完整手机号（D28），需要用户重新输入；这是隐私约束下的刻意差异。
 - 会话 5：`MePage` 由 `IndexedStack` 在启动时预构建，因此进入 App 就会读取账号列表并触发一次登录状态检查（每个账号 1–2 个请求）。与原 `AccountsActivity` 打开即检查一致；若后续需要懒加载，可在会话 6 调整外壳。
 - 会话 5：任务页仍是占位页（会话 6）。账号一致性目前由「首页监听 `accountRevisionProvider` 刷新 + 原生 `AccountStore` 被任务/小部件共享」保证。
+- 会话 6：真机真实账号的「确认风险 → 运行一次任务 → 退到后台再回来 → 查看记录与通知栏进度一致」未执行（无账号凭据）。模拟器真实通道验证了：首次进入风险提示（原文案、返回键不关闭）、确认后持久化、0 账号空态与「去我的页」；`USE_FAKE_DATA=true` 构建验证了运行中进度/逐账号状态/频控等待/部分失败记录/已核验积分/后台恢复/深色/纯黑/横屏 NavigationRail。
+- 会话 6：运行记录的时间由 bridge 在应用进程内观察日志时记录；若任务由原生自动任务在应用未打开时启动，应用打开前的日志时间会记为打开时刻（核心日志本身不含时间）。进程被杀后运行状态与记录随进程清空（核心 `TaskRunRepository` 即进程级状态）。
+- 会话 6：风险提示与原逻辑一致为「不可关闭」，未确认时停留在任务页无法切走（需先确认）；这是刻意保留的原行为，如需可关闭需产品确认。
+- 会话 6：通道 `RISK_CONSENT_REQUIRED` / `RATE_LIMITED` 为预留错误码，当前核心不抛出；实际频控表现为核心的等待/跳过日志与「任务间隔 30 秒；受限后等 60 秒重试一次」说明，Dart 已按原文案展示并对两种错误码做了防御处理。
 
 ## 新增依赖/权限/组件清单（含理由）
 - 依赖（均 CORE 所需，无 Compose/miuix/Quickie）：`androidx.core:core-ktx:1.17.0`、`org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2`、`com.android.tools:desugar_jdk_libs:2.1.5`；测试 `junit:junit:4.13.2`、`org.json:json:20250517`。Flutter 侧 `material_ui:1.12.0`（模板默认，替代已弃用的 `flutter/material`）。
@@ -92,6 +101,7 @@
 - 依赖（会话 2 新增，Flutter）：`pigeon:^30.0.4`（dev，类型安全通道生成）、`flutter_riverpod:^3.0.0`（repository 的 Pigeon/Fake 切换）、`meta:^1.19.0`（Pigeon 生成代码 import meta）。
 - 依赖（会话 3 新增，Flutter）：`dynamic_color:^2.1.0`（Android 12+ 动态取色）、`shared_preferences:^2.5.6`（主题设置持久化，独立键）。两者均为 pub.dev 稳定版，无新增权限。
 - 会话 5 未新增依赖/权限/导出组件。bridge 仅新增通道方法（非依赖）：`UpdateApi.checkUpdateIfDue / appVersion / openExternalUrl`（`docs/bridge-coverage.md` B-033~B-035）。
+- 会话 6 未新增依赖/权限/导出组件。bridge 仅扩展通道契约（非依赖）：`TaskApi.taskOverview()`（B-036）与 `TaskRunSnapshot.records` / `TaskRunRecord`（B-037），并新增 `TaskRunTimeline` 适配类（只观察核心状态，不改任务执行）。
 - 权限：与原工程一致（9 项 + camera uses-feature），未新增权限。
 - 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。
 
@@ -144,6 +154,13 @@
 - 改了哪些文件：新增 `flutter_app/lib/data/account_revision.dart`、`lib/data/repositories/login_status_repository.dart`、`lib/data/fake/fake_account_store.dart`、`lib/features/me/{me_page,me_controller,me_state,appearance_page,water_usage_page,water_usage_controller,update_page,update_controller,about_page}.dart`、`lib/features/me/widgets/**`、`lib/features/login/{login_page,login_controller,login_state}.dart`、`lib/features/login/widgets/**`、`lib/l10n/strings_me.dart`、`lib/l10n/strings_login.dart`、`lib/widgets/inline_error_notice.dart`、`test/features/{me,login}/**`、`test/data/fake_account_store_test.dart`、`test/support/memory_account_repository.dart`；修改 `flutter_app/pigeons/bridge_api.dart`、`android/.../bridge/{UpdateApiImpl,EventStreams}.kt` 与 Pigeon 生成文件、`lib/data/{providers,generated/bridge_api.g.dart}`、`lib/data/repositories/{account,login,settings,update}_repository.dart`、`lib/data/fake/fake_data.dart`、`lib/features/home/{home_controller,home_page,widgets/home_device_section,widgets/home_notice}.dart`、`lib/features/me/me_page.dart`（替换占位）、`lib/app/app_shell.dart`、`lib/l10n/strings.dart`、`lib/theme/app_tokens.dart`、`lib/widgets/widgets.dart` 及既有测试；更新 `docs/PROGRESS.md`、`docs/bridge-coverage.md`。
 - 下一会话需知：任务页直接复用 `AccountApi.listAccounts` 取当前账号；账号变更可监听 `accountRevisionProvider`（或像首页一样在 build 中 `ref.listen`）重新拉取，不要缓存 token。`AppShell` 已有自动检查更新与事件订阅，任务页不要重复实现。`FakeAccountStore` 与 `MemoryAccountRepository` 可用于无需真机的页面测试；真实账号的添加/切换/删除仍需真机手工复验（清单 20–23）。`MePage` 启动即预构建，若任务页打开后账号缓存过久，可在会话 6 一并处理懒加载。
 
+### 会话6（任务页）
+- 做了什么：按 `docs/UI_SPEC.md` 实现任务页：顶部状态卡（可运行账号数 + 全宽「运行今日任务」主按钮；运行中显示进度条、逐账号当前任务与频控说明；完成后显示「已确认增加 N 积分」+「按官方累计积分确认，包含运行期间从其他途径获得的积分」说明，未确认到账时显示「暂未确认有积分增加」）；运行记录按账号分组（脱敏账号、时间、结果图标+文字、「已核验 +N 分」Chip、展开/收起；「请求成功」与「已核验积分变化」分开呈现）；骨架/空/错误/数据四态；风险提示 AlertDialog 逐字沿用原 `TaskRiskDialog`，不可关闭，确认走原生 `TaskRiskConsent`（未确认时进入任务页即弹出，返回键/点外部无效）；运行经 `TaskApi.startTasks`（前台服务执行），Dart 订阅 `TaskRunStream` 展示进度与逐账号结果；回前台/切回任务页用 `refresh()` 拉取最新快照兜底；通道 `RISK_CONSENT_REQUIRED` 重新弹风险、`RATE_LIMITED` 展示原文 + 原因；Dart 不解析日志、不计算积分。bridge 新增 `TaskApi.taskOverview()`（复用 `TaskUiStateFactory`）与 `TaskRunSnapshot.records`（`TaskRunRecord`），实现 `TaskRunTimeline`（时间 + 账号 + 结果 + 已核验积分，复用 `TaskLogFormatter`）；新增 `TasksController`/`TasksState`、任务页组件、`TaskRunRepository` 事件流与 Fake、`FakeTaskRunRepository.simulateRun()`；`IndexedStack` 隐藏页改用 `TickerMode` 关闭骨架动画。
+- 验证：`flutter analyze` 0 issue；`flutter test` **188 通过**（新增任务 view-model 15 项、任务页 widget 9 项，并更新外壳/契约测试）；`flutter_app/android ./gradlew testDebugUnitTest` BUILD SUCCESSFUL（188 项，含新增 `TaskRunTimelineTest` 11 项）；`flutter build apk --debug --target-platform android-arm64` 成功；`gen_pigeon.sh` 连续运行生成文件 hash 不变（幂等）；`check_core_unchanged.sh` 通过（34 个 CORE 文件逐字节一致）。
+- 手工验证（模拟器，x86_64 fat debug）：真实通道验证首次进入风险提示（原文案、返回键不关闭）、确认后持久化、0 账号空态与「去我的页」；`USE_FAKE_DATA=true` 构建验证运行中（按钮禁用/进度条/逐账号状态/频控说明）、部分失败（失败记录 + 已核验 +5 分 + 不暗示到账）、退到后台再回来恢复到最新结果、深色/纯黑、横屏 NavigationRail + 限宽。真机真实账号的任务运行与通知栏一致性未执行（无凭据）。
+- 改了哪些文件：新增 `flutter_app/lib/features/tasks/{tasks_controller,tasks_state}.dart`、`lib/features/tasks/widgets/{task_status_card,task_record_card,task_risk_dialog,tasks_skeleton}.dart`、`lib/l10n/strings_tasks.dart`、`lib/data/repositories/task_run_repository.dart`、`lib/data/fake/fake_task_data.dart`、`flutter_app/android/.../bridge/TaskRunTimeline.kt`、Kotlin `TaskRunTimelineTest.kt`、`test/features/tasks/**`、`test/support/scripted_task_repository.dart`；修改 `flutter_app/pigeons/bridge_api.dart` 与 Pigeon 生成文件、`android/.../bridge/{TaskApiImpl,BridgeRegistrar}.kt`、`lib/data/{providers,repositories/task_repository,fake/fake_data}.dart`、`lib/features/tasks/tasks_page.dart`（替换占位）、`lib/app/app_shell.dart`、`lib/l10n/strings.dart` 及既有测试；更新 `docs/PROGRESS.md`、`docs/bridge-coverage.md`。
+- 下一会话需知：会话 7 做「添加设备、额度详情（钱包/积分）、消费记录」。任务页已提供 `TasksController.refresh()` 与 `TaskApi.taskOverview()`，钱包/积分数据继续走 `WalletApi` / `DashboardSummary`，不要在 Dart 复制兑换或任务规则。`TaskRunTimeline` 的时间记录与「自动任务在应用未打开时启动」的时间偏差见已知问题；通知栏进度与页面一致性需真机复验（清单 32）。
+
 ## 你需要手动验证的清单（真机，逐条步骤与预期）
 
 > 前提：真机安装 debug APK 并登录真实账号。Playground 只在 debug 构建可见：首页 →「我的」→「调试入口」→「Bridge Playground」；release 构建使用同一外壳但没有调试入口。以下「Playground」指这里。
@@ -184,4 +201,10 @@
 28. **登录表单（会话 5，模拟器可验证）**：登录页手机号键盘为电话键盘、验证码为数字键盘；粘贴 `138 0013 8000` 之类的文本 → 只保留数字；输错首位（如 2 开头）或不足 11 位 → 发送/登录按钮禁用并显示具体错误；空手机号点刷新 → 提示「请输入正确的手机号」；刷新图形码后焦点回到图形码输入框；发送短信后 60 秒内按钮显示倒计时且不可点；用 `adb logcat` 检索手机号/验证码 → 预期无日志输出。
 29. **复制登录信息（会话 5，真机）**：账号「⋮」→「复制用水登录信息 / 复制积分登录信息」→ 先弹出「复制敏感登录信息？」确认 → 确认后 Snackbar「已复制敏感凭据」；粘贴到别处应得到 token（本清单不要求查看/记录 token），未登录通道的菜单项为禁用。
 30. **我的页无障碍与宽屏（会话 5）**：系统字体 200% → 当前账号卡、账号卡（状态 Chip/重新登录按钮/菜单）、设置分组不截断不溢出；横屏/平板 ≥600dp → 内容最大宽度 720 居中；TalkBack 下当前账号卡、账号单选（selected）、状态 Chip、重新登录按钮、删除确认均有完整语义；触控目标 ≥48dp。
+
+31. **任务页风险提示（会话 6，真机/模拟器）**：清空应用数据后进入「任务」→ 预期立即弹出「积分任务风险提示」，含三条风险与免责声明（逐字）；按返回键/点对话框外部 → 预期不关闭；点「我已阅读并确认」→ 弹窗关闭；杀进程重开再进任务页 → 预期不再弹出。
+32. **任务页运行与通知栏一致（会话 6，必须真机 + 真实账号）**：至少 1 个已完成登录的账号 → 任务页显示「可运行账号 N 个」；点「运行今日任务」→ 按钮变「任务执行中」并禁用、显示进度条与逐账号当前任务，通知栏出现「积分任务进度」；运行中退到后台 1–2 分钟再回来 → 预期进度与逐账号状态继续/已更新（不是空白或从零开始）；结束后记录区按账号出现「时间 + 结果 + 已核验 +N 分」，与通知栏结果一致；「请求成功」与「已确认增加」分开显示，不出现「一定到账」措辞。
+33. **任务页频控与失败（会话 6，必须真机 + 真实账号）**：连续运行至出现频率限制 → 预期运行记录显示核心原文（如「请求过于频繁，60秒后重试一次」「再次尝试仍被拒绝，跳过…」），状态卡显示「任务间隔 30 秒；受限后等 60 秒重试一次，仍受限则跳过。」；出现失败时状态卡显示「部分任务未完成或到账未确认」且不显示虚假成功；若通道返回 RATE_LIMITED（预留）→ Snackbar 显示原文 +「这是官方接口的频率限制…不会提高请求频率」。
+34. **任务页后台恢复与账号切换（会话 6，真机）**：任务运行中切到「我的」再切回任务页 → 进度仍在；运行/结束后切换账号 → 任务页可运行账号数按新账号刷新（运行中的批次仍由原生继续）。
+35. **任务页外观与无障碍（会话 6，模拟器/真机）**：浅色/深色/纯黑/动态取色下任务页对比度足够、状态卡与记录卡不破版；系统字体 200% → 状态卡/记录行/按钮不截断；横屏/平板 ≥600dp → NavigationRail + 内容限宽 720 居中；TalkBack 下运行按钮、进度、状态 Chip（已核验 +N 分）、失败图标均有可读语义。
 

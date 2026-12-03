@@ -1166,6 +1166,78 @@ class TaskLaneSnapshot {
   }
 }
 
+/// 一条运行记录：核心日志的结构化展示（时间由 bridge 记录，账号/结果/已核验积分由 bridge 解析）。
+class TaskRunRecord {
+  TaskRunRecord({
+    required this.accountLabel,
+    required this.time,
+    required this.text,
+    required this.failure,
+    required this.verified,
+    required this.gained,
+  });
+
+  /// 脱敏账号标签；空串表示“整体”（不属于某个账号的汇总行）。
+  String accountLabel;
+
+  String time;
+
+  String text;
+
+  bool failure;
+
+  bool verified;
+
+  int gained;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      accountLabel,
+      time,
+      text,
+      failure,
+      verified,
+      gained,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TaskRunRecord decode(Object result) {
+    result as List<Object?>;
+    return TaskRunRecord(
+      accountLabel: result[0]! as String,
+      time: result[1]! as String,
+      text: result[2]! as String,
+      failure: result[3]! as bool,
+      verified: result[4]! as bool,
+      gained: result[5]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TaskRunRecord || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(accountLabel, other.accountLabel) && _deepEquals(time, other.time) && _deepEquals(text, other.text) && _deepEquals(failure, other.failure) && _deepEquals(verified, other.verified) && _deepEquals(gained, other.gained);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TaskRunRecord(accountLabel: $accountLabel, time: $time, text: $text, failure: $failure, verified: $verified, gained: $gained)';
+  }
+}
+
 class TaskRunSnapshot {
   TaskRunSnapshot({
     required this.running,
@@ -1173,6 +1245,7 @@ class TaskRunSnapshot {
     required this.logs,
     required this.lanes,
     required this.result,
+    required this.records,
   });
 
   bool running;
@@ -1185,6 +1258,8 @@ class TaskRunSnapshot {
 
   TaskRunResultEnum result;
 
+  List<TaskRunRecord> records;
+
   List<Object?> _toList() {
     return <Object?>[
       running,
@@ -1192,6 +1267,7 @@ class TaskRunSnapshot {
       logs,
       lanes,
       result,
+      records,
     ];
   }
 
@@ -1206,6 +1282,7 @@ class TaskRunSnapshot {
       logs: (result[2]! as List<Object?>).cast<String>(),
       lanes: (result[3]! as List<Object?>).cast<TaskLaneSnapshot>(),
       result: result[4]! as TaskRunResultEnum,
+      records: (result[5]! as List<Object?>).cast<TaskRunRecord>(),
     );
   }
 
@@ -1218,7 +1295,7 @@ class TaskRunSnapshot {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(running, other.running) && _deepEquals(totalGained, other.totalGained) && _deepEquals(logs, other.logs) && _deepEquals(lanes, other.lanes) && _deepEquals(result, other.result);
+    return _deepEquals(running, other.running) && _deepEquals(totalGained, other.totalGained) && _deepEquals(logs, other.logs) && _deepEquals(lanes, other.lanes) && _deepEquals(result, other.result) && _deepEquals(records, other.records);
   }
 
   @override
@@ -1227,7 +1304,73 @@ class TaskRunSnapshot {
 
   @override
   String toString() {
-    return 'TaskRunSnapshot(running: $running, totalGained: $totalGained, logs: $logs, lanes: $lanes, result: $result)';
+    return 'TaskRunSnapshot(running: $running, totalGained: $totalGained, logs: $logs, lanes: $lanes, result: $result, records: $records)';
+  }
+}
+
+/// 任务页顶部状态卡的数据：账号统计与可运行判断（复用核心 TaskUiStateFactory）。
+class TaskOverview {
+  TaskOverview({
+    required this.totalAccounts,
+    required this.runnableAccounts,
+    required this.dualPlatformAccounts,
+    required this.canRun,
+    required this.summary,
+  });
+
+  int totalAccounts;
+
+  int runnableAccounts;
+
+  int dualPlatformAccounts;
+
+  bool canRun;
+
+  String summary;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      totalAccounts,
+      runnableAccounts,
+      dualPlatformAccounts,
+      canRun,
+      summary,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TaskOverview decode(Object result) {
+    result as List<Object?>;
+    return TaskOverview(
+      totalAccounts: result[0]! as int,
+      runnableAccounts: result[1]! as int,
+      dualPlatformAccounts: result[2]! as int,
+      canRun: result[3]! as bool,
+      summary: result[4]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TaskOverview || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(totalAccounts, other.totalAccounts) && _deepEquals(runnableAccounts, other.runnableAccounts) && _deepEquals(dualPlatformAccounts, other.dualPlatformAccounts) && _deepEquals(canRun, other.canRun) && _deepEquals(summary, other.summary);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TaskOverview(totalAccounts: $totalAccounts, runnableAccounts: $runnableAccounts, dualPlatformAccounts: $dualPlatformAccounts, canRun: $canRun, summary: $summary)';
   }
 }
 
@@ -1783,32 +1926,38 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is TaskLaneSnapshot) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskRunSnapshot) {
+    }    else if (value is TaskRunRecord) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskStartResult) {
+    }    else if (value is TaskRunSnapshot) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    }    else if (value is BillRecord) {
+    }    else if (value is TaskOverview) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    }    else if (value is BillPage) {
+    }    else if (value is TaskStartResult) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    }    else if (value is WaterUsageSettingsData) {
+    }    else if (value is BillRecord) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    }    else if (value is AppearanceSettings) {
+    }    else if (value is BillPage) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    }    else if (value is AutoTaskSettingsData) {
+    }    else if (value is WaterUsageSettingsData) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    }    else if (value is UpdateCheckResult) {
+    }    else if (value is AppearanceSettings) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    }    else if (value is AutoCheckResult) {
+    }    else if (value is AutoTaskSettingsData) {
       buffer.putUint8(163);
+      writeValue(buffer, value.encode());
+    }    else if (value is UpdateCheckResult) {
+      buffer.putUint8(164);
+      writeValue(buffer, value.encode());
+    }    else if (value is AutoCheckResult) {
+      buffer.putUint8(165);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1881,22 +2030,26 @@ class _PigeonCodec extends StandardMessageCodec {
       case 154:
         return TaskLaneSnapshot.decode(readValue(buffer)!);
       case 155:
-        return TaskRunSnapshot.decode(readValue(buffer)!);
+        return TaskRunRecord.decode(readValue(buffer)!);
       case 156:
-        return TaskStartResult.decode(readValue(buffer)!);
+        return TaskRunSnapshot.decode(readValue(buffer)!);
       case 157:
-        return BillRecord.decode(readValue(buffer)!);
+        return TaskOverview.decode(readValue(buffer)!);
       case 158:
-        return BillPage.decode(readValue(buffer)!);
+        return TaskStartResult.decode(readValue(buffer)!);
       case 159:
-        return WaterUsageSettingsData.decode(readValue(buffer)!);
+        return BillRecord.decode(readValue(buffer)!);
       case 160:
-        return AppearanceSettings.decode(readValue(buffer)!);
+        return BillPage.decode(readValue(buffer)!);
       case 161:
-        return AutoTaskSettingsData.decode(readValue(buffer)!);
+        return WaterUsageSettingsData.decode(readValue(buffer)!);
       case 162:
-        return UpdateCheckResult.decode(readValue(buffer)!);
+        return AppearanceSettings.decode(readValue(buffer)!);
       case 163:
+        return AutoTaskSettingsData.decode(readValue(buffer)!);
+      case 164:
+        return UpdateCheckResult.decode(readValue(buffer)!);
+      case 165:
         return AutoCheckResult.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -2506,6 +2659,24 @@ class TaskApi {
     )
     ;
     return pigeonVar_replyValue! as TaskRunSnapshot;
+  }
+
+  Future<TaskOverview> taskOverview() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.water_widget.TaskApi.taskOverview$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as TaskOverview;
   }
 }
 

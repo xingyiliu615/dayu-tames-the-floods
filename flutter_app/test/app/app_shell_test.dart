@@ -10,8 +10,11 @@ import 'package:water_widget/data/repositories/device_repository.dart';
 import 'package:water_widget/data/repositories/device_state_repository.dart';
 import 'package:water_widget/data/repositories/login_status_repository.dart';
 import 'package:water_widget/data/repositories/settings_repository.dart';
+import 'package:water_widget/data/repositories/task_repository.dart';
+import 'package:water_widget/data/repositories/task_run_repository.dart';
 import 'package:water_widget/data/repositories/update_repository.dart';
 import 'package:water_widget/l10n/strings.dart';
+import 'package:water_widget/l10n/strings_tasks.dart';
 import 'package:water_widget/theme/app_theme.dart';
 
 void main() {
@@ -25,7 +28,7 @@ void main() {
 
     await tester.tap(find.text(AppStrings.navTasks));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.tasksPlaceholderTitle), findsOneWidget);
+    expect(find.text(TasksStrings.statusTitle), findsOneWidget);
 
     await tester.tap(find.text(AppStrings.navMe));
     await tester.pumpAndSettle();
@@ -53,13 +56,13 @@ void main() {
 
     await tester.tap(find.text(AppStrings.navTasks));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.tasksPlaceholderTitle), findsOneWidget);
+    expect(find.text(TasksStrings.statusTitle), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.homeTitle), findsOneWidget);
-    expect(find.text(AppStrings.tasksPlaceholderTitle), findsNothing);
+    expect(find.text(TasksStrings.statusTitle), findsNothing);
   });
 
   testWidgets('字体放大 200% 外壳与首页不溢出', (tester) async {
@@ -89,6 +92,10 @@ Widget _app() {
       loginStatusRepositoryProvider.overrideWithValue(
         FakeLoginStatusRepository(),
       ),
+      taskRepositoryProvider.overrideWithValue(
+        FakeTaskRepository(FakeScenario.data),
+      ),
+      taskRunRepositoryProvider.overrideWithValue(FakeTaskRunRepository()),
       updateRepositoryProvider
           .overrideWithValue(FakeUpdateRepository(FakeScenario.data)),
     ],
