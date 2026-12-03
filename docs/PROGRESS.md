@@ -4,7 +4,7 @@
 - [x] 会话0 基线与勘察
 - [x] 会话1 Flutter 宿主骨架
 - [x] 会话2 Pigeon 通道层
-- [ ] 会话3 设计系统与主题
+- [x] 会话3 设计系统与主题
 - [ ] 会话4 应用外壳 + 首页
 - [ ] 会话5 我的 + 账号 + 登录
 - [ ] 会话6 任务页
@@ -45,9 +45,18 @@
 - D10：金额沿用核心单位与精度：积分用 `int`（积分），元用 `String`（`String.format("%.2f")`），不自行换算为分。（2026-12-02）
 - D11：B-004 Token 导入仅暴露只读探测 `LoginApi.inspectToken`（probeToken + `TokenImportResolver.inspect`）；`resolve` 写回 `AccountStore` 的入口按风险 #4 由会话 5 决定。（2026-12-02）
 - D12：应用更新无进程内下载（仅「前往下载」跳浏览器），故 `UpdateStatusStream` 只推检查结果（非下载进度）。（2026-12-02）
+- D13：许可证选择 [A]：复用/改写 FlClash 组件，项目整体改为 GPL-3.0。`LICENSE` 替换为 GPL-3.0 全文，新增 `NOTICE`（版权、FlClash 来源、派生文件清单），每个派生文件头保留来源注释；README 增加 GPL-3.0 与来源说明。（2026-12-03）
+- D14：主题设置只在 Flutter 侧持久化（`shared_preferences`，键 `flutter.theme.*`）。理由：查阅 `docs/core-vs-ui.md`、`bridge-inventory.md` 与源码，`ThemeSettings` 只被旧 Compose Activity 读取，CORE/Service/Tile/Widget 均不读取；Flutter 已是唯一 UI，故不同步 `SettingsApi`，旧 `appearance_settings` 键保持不动（覆盖安装不丢旧数据；旧主题偏好不迁移）。（2026-12-03）
+- D15：默认种子色取青蓝 `#0097A7`；动态取色默认关闭（开关可开）；纯黑是独立的 `AppThemeMode.black`，映射为 `ThemeMode.dark` + 纯黑 surface。（2026-12-03）
+- D16：连续圆角使用 Flutter 3.50 内置 `RoundedSuperellipseBorder`（与 FlClash/prism_ui 同构），不引入第三方圆角包。圆角/间距/动效全部集中在 `lib/theme/app_tokens.dart`。（2026-12-03）
+- D17：通用组件采用任务给定命名（CommonCard/InfoHeader/SectionTitle/ListItem/ListItemGroup/StatusChip/EmptyState/LoadingSkeleton/CommonBottomSheet/CommonDialog/SwitchListItem/MetricCard/AmountText）；数值取 FlClash v0.9.5 + prism_ui，`CommonCard`/`InfoHeader` 的 API 参考 v0.8.19。（2026-12-03）
+- D18：字体使用 MD3 2021 type scale + 系统字体回退（不打包中文）；金额/指标统一 `FontFeature.tabularFigures()`。（2026-12-03）
+- D19：debug 启动页改为「调试入口」（组件画廊 + Bridge Playground + 外观快速切换）；release 仍为占位页，会话 4 起由正式外壳替换。（2026-12-03）
+- D20：Flutter 插件（如 `shared_preferences_android`）的 `buildscript` 硬编码 `google()/mavenCentral()`，会绕过工程镜像并卡在 `maven.google.com`。在 `flutter_app/android/build.gradle.kts` 的 `allprojects.buildscript.repositories` 先注入阿里云镜像；离线构建仅作应急，不写入常规命令。（2026-12-03）
 
 ## 已知问题与风险
-- 本机模拟器为 x86_64（`ro.product.cpu.abilist` 含 arm64-v8a 转译），arm64-only APK 可安装并启动（已验证进程存活、无崩溃）；真机（arm64）尚未验证。
+- 本机模拟器为 x86_64（`ro.product.cpu.abilist` 含 arm64-v8a 转译）。会话 3 复验：`--target-platform android-arm64` 的 debug APK 可安装，但启动时 `FlutterLoader` 在 `lib/x86_64` 找不到 `libflutter.so` 而崩溃；画廊改用含 x86_64 的 fat debug APK（`flutter build apk --debug`）验证。真机（arm64）尚未验证。
+- Flutter 插件的 buildscript 会绕过工程镜像直连 `maven.google.com`；已在根 `android/build.gradle.kts` 注入镜像（D20），首次构建若仍慢需检查网络。
 - Flutter 模板 `gradle.properties` 自带 `android.newDsl=false` / `android.builtInKotlin=false`，会产生 AGP 弃用警告（模板默认，保留以兼容其 `android {}` DSL）。
 - 通知/磁贴/小部件点击仍指向 `ConfigActivity` 占位类（未在 manifest 声明），会话 8 需接回 Flutter 路由。
 - 会话 2 为 bridge 重新引入支付宝 SDK 与 Quickie（原工程「仅 UI 需要」的依赖），Quickie bundled 含 ML Kit 模型使包体增大；release 混淆/包体在会话 9 复验。debug 构建已验证编译与运行。
@@ -58,6 +67,7 @@
 - 依赖（均 CORE 所需，无 Compose/miuix/Quickie）：`androidx.core:core-ktx:1.17.0`、`org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2`、`com.android.tools:desugar_jdk_libs:2.1.5`；测试 `junit:junit:4.13.2`、`org.json:json:20250517`。Flutter 侧 `material_ui:1.12.0`（模板默认，替代已弃用的 `flutter/material`）。
 - 依赖（会话 2 新增，bridge 的 Android 能力）：`com.alipay.sdk:alipaysdk-android:15.8.16`（B-017 支付宝充值，Dart 只拿结果）、`com.github.T8RIN.QuickieExtended:quickie-bundled:1.18.1`（B-014 扫码）+ JitPack 仓库（D7）。
 - 依赖（会话 2 新增，Flutter）：`pigeon:^30.0.4`（dev，类型安全通道生成）、`flutter_riverpod:^3.0.0`（repository 的 Pigeon/Fake 切换）、`meta:^1.19.0`（Pigeon 生成代码 import meta）。
+- 依赖（会话 3 新增，Flutter）：`dynamic_color:^2.1.0`（Android 12+ 动态取色）、`shared_preferences:^2.5.6`（主题设置持久化，独立键）。两者均为 pub.dev 稳定版，无新增权限。
 - 权限：与原工程一致（9 项 + camera uses-feature），未新增权限。
 - 组件：与原工程一致（AutoTaskReceiver、WaterWidgetProvider、WaterService、TaskForegroundService、WaterTileService；MainActivity 为 Flutter 启动 Activity，会话 2 改为继承 FlutterFragmentActivity）。Quickie 的 `QRScannerActivity` 已声明进 manifest（tools:replace 竖屏）。
 
@@ -91,9 +101,19 @@
 - 改了哪些文件：新增 `flutter_app/pigeons/bridge_api.dart`、`flutter_app/tool/gen_pigeon.sh`、`flutter_app/lib/data/**`、`flutter_app/lib/features/debug/bridge_playground.dart`、`flutter_app/lib/data/generated/bridge_api.g.dart`、`flutter_app/android/app/src/main/kotlin/com/water/widget/bridge/**`（含 pigeon 生成代码）、`flutter_app/android/app/src/test/kotlin/com/water/widget/bridge/**`、`flutter_app/test/data/**`、`docs/bridge-coverage.md`；修改 `flutter_app/pubspec.yaml`、`flutter_app/analysis_options.yaml`、`flutter_app/lib/main.dart`、`flutter_app/android/app/build.gradle.kts`、`flutter_app/android/build.gradle.kts`、`flutter_app/android/app/src/main/AndroidManifest.xml`、`flutter_app/android/app/src/main/kotlin/com/water/widget/MainActivity.kt`；更新 `docs/PROGRESS.md`。
 - 下一会话需知：会话 3 做设计系统与主题（Material You、动态取色、连续圆角、FlClash 风格底部弹窗）；会话 4-7 逐屏用 `lib/data` 的 repository + Playground 已验证的接口做正式页面（登录/账号/设备/任务/钱包/统计/设置/更新/扫码）；B-004 Token 导入写回入口、消费记录按账号翻页的 UI、支付宝/扫码页面状态机在对应会话细化。
 
+### 会话3（设计系统与主题）
+- 做了什么：以 FlClash v0.9.5（`lib/views`、`lib/manager/theme_manager.dart`）+ `prism_ui` 子模块为基准（临时目录 shallow clone，不入库），产出 `docs/design-spec.md`（连续圆角/尺寸/间距/卡片/BottomSheet/Dialog/空态/动效/状态管理/动态取色/纯黑的取值与来源文件）；实现 `lib/theme`（`app_tokens`、`app_typography`、`app_color_scheme`、`app_theme`、`theme_settings`、`theme_controller`）：种子色默认青蓝、Android 12+ `dynamic_color`、浅色/深色/跟随系统/纯黑、MD3 type scale + 系统字体回退、金额 tabular figures、`ThemeController`（Riverpod）用 `shared_preferences` 持久化；实现 `lib/widgets` 13 个通用组件（CommonCard、InfoHeader、SectionTitle、ListItem、ListItemGroup、StatusChip、EmptyState、LoadingSkeleton、CommonBottomSheet、CommonDialog、SwitchListItem、MetricCard、AmountText），全部带 Semantics；debug 组件画廊按 3 种明暗 × 3 档字体展示全部组件，debug 入口拆为画廊 + Playground + 外观切换；许可证改为 GPL-3.0 并加 NOTICE/来源注释。
+- 验证：`flutter analyze` 0 issue；`flutter test` 75 通过（新增 CommonCard 选中态、ListItem 语义、主题对比度、ThemeStore 持久化）；`flutter build apk --debug --target-platform android-arm64` 成功；另构建 fat debug APK 在模拟器安装启动，人工核对画廊（浅色/深色/纯黑、1.0/1.5/2.0、底部弹窗与对话框、纯黑主题重启后保持、动态取色开关生效）。
+- 改了哪些文件：新增 `docs/design-spec.md`、`NOTICE`、`flutter_app/lib/theme/**`、`flutter_app/lib/widgets/**`、`flutter_app/lib/l10n/strings.dart`、`flutter_app/lib/features/debug/{debug_home,component_gallery}.dart`、`flutter_app/test/{widgets,theme}/**`；修改 `flutter_app/lib/main.dart`、`flutter_app/test/widget_test.dart`、`flutter_app/pubspec.yaml`、`flutter_app/pubspec.lock`、`flutter_app/android/build.gradle.kts`（插件 buildscript 镜像，D20）、`LICENSE`、`README.md`；更新 `docs/PROGRESS.md`。
+- 下一会话需知：会话 4 起页面只从 `lib/widgets/widgets.dart` 取组件、只从 `lib/theme` 取 token；`ThemeController` 已就绪（`themeControllerProvider`），外观设置页直接接 `setMode/setDynamicColor/setSeedColor`；纯黑与动态取色默认关闭，需在设置页暴露开关；`AppStrings` 目前仅覆盖组件与画廊，页面文案仍应集中到 `lib/l10n`。
+
 ## 你需要手动验证的清单（真机，逐条步骤与预期）
 
 > 前提：真机安装 debug APK 并登录真实账号。Playground 只在 debug 构建可见；release 构建仍是占位页。以下「Playground」指 debug 启动后的 Bridge Playground。
+
+0. **组件画廊（模拟器/真机均可，会话 3）**：debug 启动 →「组件画廊」→ 逐屏检查浅色/深色/纯黑三段的字体 1.0×/1.5×/2.0×：卡片、指标、列表、开关、Chip、空态、骨架、底部弹窗、对话框均不截断、不溢出；底部弹窗可拖到 90% 再回弹；纯黑背景为 `#000000`；右上勾选标记只在选中卡出现。
+0b. **主题持久化（会话 3）**：调试入口切换「深色/纯黑/动态取色」→ 杀掉进程重开 → 预期仍是上次选择；旧版本 `appearance_settings` 不受影响（覆盖安装后旧键仍在，但新 UI 不读取）。
+0c. **动态取色（Android 12+ 真机，会话 3）**：设置动态取色开 → 换系统壁纸 → 预期主色跟随；关闭后回到青蓝种子色。
 
 1. **登录（必须真机真实账号）**：Playground「LoginApi」→ `loadCaptcha`（输入真实手机号）→ 预期返回图片字节并在页面显示；`sendSms`（输入手机号+图形码+captchaKey）→ 预期手机收到短信；`login`（手机号+短信码+platform=app）→ 预期返回「用水登录已完成…」或「设备与积分登录均已完成」。
 2. **读取账号（脱敏）**：`AccountApi.listAccounts` → 预期列表含 `maskedPhone`（如 138****8000）、`accountId`（64 位 hex），**绝不出现完整手机号或 token**；`dashboardSummary` → 预期额度/积分/设备/登录状态文案正确。

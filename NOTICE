@@ -1,0 +1,60 @@
+WaterWidget (com.water.widget)
+Copyright (C) 2026 nocookies111
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+---
+
+FlClash attribution
+===================
+
+Parts of the Flutter design system and common widgets are derived from FlClash:
+
+  FlClash
+  https://github.com/concord-net/FlClash
+  Copyright (c) FlClash contributors
+  Licensed under the GNU General Public License v3.0.
+
+Reference revisions:
+  - v0.9.5 (lib/views, lib/manager/theme_manager.dart)
+  - v0.8.19 (lib/widgets/card.dart, lib/widgets/list.dart)
+  - prism_ui design-system submodule (plugins/prism_ui/lib): shape.dart,
+    color.dart, surface.dart, metrics.dart, motion.dart, card.dart,
+    list_row.dart, list_selected.dart, chip.dart, switch.dart, skeleton.dart,
+    null_status.dart, dialog.dart, snap_sheet.dart, sheet_header.dart,
+    typography.dart, text_style.dart.
+
+Derived files in this repository (each keeps a source comment in its header):
+
+  flutter_app/lib/theme/app_tokens.dart
+  flutter_app/lib/theme/app_color_scheme.dart
+  flutter_app/lib/theme/app_theme.dart
+  flutter_app/lib/theme/app_typography.dart
+  flutter_app/lib/widgets/common_card.dart
+  flutter_app/lib/widgets/info_header.dart
+  flutter_app/lib/widgets/list_item.dart
+  flutter_app/lib/widgets/list_item_group.dart
+  flutter_app/lib/widgets/status_chip.dart
+  flutter_app/lib/widgets/empty_state.dart
+  flutter_app/lib/widgets/loading_skeleton.dart
+  flutter_app/lib/widgets/common_bottom_sheet.dart
+  flutter_app/lib/widgets/common_dialog.dart
+  flutter_app/lib/widgets/switch_list_item.dart
+  flutter_app/lib/widgets/metric_card.dart
+  flutter_app/lib/widgets/amount_text.dart
+
+No FlClash source tree is vendored in this repository; only the adapted files
+listed above are included.
+
+Other third-party components keep their own licenses (miuix Apache-2.0,
+QuickieExtended MIT, and the Flutter/Dart packages listed in pubspec.lock).

@@ -1,0 +1,55 @@
+# 设计系统规格（会话 3）
+
+> 参考基准：FlClash `v0.9.5`（`lib/`）+ 其设计系统子模块 `prism_ui`（`plugins/prism_ui/lib/`），以及 `v0.8.19` 的 `CommonCard`/`InfoHeader` 命名。
+> 本项目实现：`flutter_app/lib/theme/app_tokens.dart`、`app_theme.dart`、`app_typography.dart`、`app_color_scheme.dart`；组件在 `flutter_app/lib/widgets/`。
+> 许可证：[A] 复用/改写 FlClash 组件代码，项目整体 GPL-3.0；每个来源文件在代码头注释中保留出处。
+
+## 1. 形状、间距与卡片
+
+| 项目 | 取值 | FlClash 来源 | 本项目落点 |
+|---|---|---|---|
+| 连续圆角实现 | 所有圆角用 `RoundedSuperellipseBorder`（超椭圆），不用 `RRect`；圆形/胶囊用 1000dp 半径 | `prism_ui/lib/shape.dart:6-97` | `AppShape` / `AppRadius` |
+| 圆角刻度 | 4 / 8 / 16 / 20 / 24 / 28 / 1000（xs…xxl, full）；列表分组 26；Alert 34；弹窗顶部 28（无屏幕圆角时） | `prism_ui/lib/shape.dart:6-33`；`sheet.dart:46`；`dialog.dart:20` | `AppRadius.xs…dialog` |
+| 卡片圆角 | 默认 16（`AppCorner.md`） | `prism_ui/lib/card.dart:217`（`radius ?? AppCorner.md`） | `AppRadius.md = 16` |
+| 指标/主卡圆角 | 移动端 34、桌面 32；内部块 20/22 | `lib/views/dashboard/style.dart:107-114` | `AppRadius.dialog` 用于主卡 |
+| 页面水平边距 | 宽 <400：16；400–402：20（leading 16）；>402：20（leading 20） | `prism_ui/lib/metrics.dart:40-61` | `AppSpacing.pageOf(width)` |
+| 卡片内边距 | 16（InfoHeader / 基础卡）；dashboard 移动端 20×18 | `metrics.dart:15-16`；`dashboard/widgets/card.dart:13-24` | `AppSpacing.cardPadding` |
+| 卡片间距 | 页面分区 16；自绘 section 35；标题下 6；分区内容下 8 | `metrics.dart:20-30,74-78` | `AppSpacing.sectionGap` 等 |
+| 卡片填充 | 浅色：page=`surfaceContainer`、card=`surfaceBright`；深色：page=`surface`、card=`surfaceContainer`；block/inset=`surfaceContainerHigh/Highest` | `prism_ui/lib/surface.dart:25-33` | `AppTheme` 的 scaffold/card 色 |
+| 卡片描边 | 无描边（仅键盘/遥控焦点 2dp primary；输入框聚焦描边） | `.agents/surfaces.md` “Nothing else draws an outline” | 卡片 `BorderSide.none` |
+| 卡片阴影 | 列表卡无阴影；仅 dashboard 卡有 e1 阴影 | `.agents/surfaces.md`；`dashboard/style.dart:57-101`；`docs/UI_SPEC.md:50` | 全局 elevation 0 |
+| 选中态 | 选中项保留自身填充 + primary 勾选标记/徽标；整组选择时实心 `primary`+`onPrimary` | `.agents/surfaces.md` State；`prism_ui/lib/selection_mark.dart` | `CommonCard.selected`：`secondaryContainer` + 勾选小图标 |
+| 分区标题 | `InfoHeader`：内边距 16，图标 20 + 12 间距，标题 headline 17 w600、`onSurfaceVariant` 80% | `prism_ui/lib/card.dart:28-105`；`context.dart:75-78` | `InfoHeader` / `SectionTitle` |
+| 列表项 | 行高 ≥44（FlClash）；单行上下 15.5、双行 10；leading 槽 24、标题间距 16；尾部次要色 | `metrics.dart:83-104`；`list_row.dart:16-100` | `ListItem`（56/64，满足 48dp） |
+| 列表分组 | 首尾圆角 26；行间分隔线 `onSurface` 14%、1dp、缩进 16 | `prism_ui/lib/list_selected.dart:7-16`；`.agents/surfaces.md` Divider | `ListItemGroup` |
+| Chip | 高 36 / 图标 20；胶囊；左 16 右 12（有尾部图标）；文字与图标间距 6 | `prism_ui/lib/button.dart`（section 36/20）；`chip.dart:13-69` | `StatusChip`（高 28 的非交互状态 chip） |
+| Switch | 轨道 52×32、thumb 24；切换 300ms `easeOutBack`；按压 150ms | `prism_ui/lib/switch.dart:27-43` | `SwitchListItem` |
+| 触控目标 | 最小 48dp | `prism_ui/lib/theme_data.dart:11`；`AGENTS.md` §8 | 全部可交互组件 |
+| 宽屏内容 | 列表左右边距随宽度 16→20；内容 maxWidth 600–840 | `metrics.dart:40-61`；`docs/UI_SPEC.md:56` | 后续页面使用 `AppSpacing.contentMaxWidth` |
+
+## 2. 弹层、状态与动效
+
+| 项目 | 取值 | FlClash 来源 | 本项目落点 |
+|---|---|---|---|
+| BottomSheet 档位 | `[9/16, 0.9]`（0.5625 / 0.9），可配置；拖拽吸附 | `prism_ui/lib/snap_sheet.dart:26` | `CommonBottomSheet` 默认 `[0.56, 0.9]` |
+| Sheet 手势/圆角 | 顶部圆角 28（有屏幕圆角时取 min(屏幕圆角, 38)）；抓手 28×4、顶部 6；模态遮罩 `scrim` | `sheet.dart:50-64`；`sheet_header.dart:13-33`；`color.dart:328` | `CommonBottomSheet` |
+| Dialog | 宽 348、圆角 34、内容区 300；遮罩深色 48% / 浅色 20%；进场 404ms 弹簧、1.2→1.0 | `prism_ui/lib/dialog.dart:20-35`；`color.dart:328-330` | `CommonDialog`（宽 348 / 圆角 34） |
+| 空状态 | 内容 maxWidth 320；水平 32 垂直 24；插画 160（矮屏 120）；标题间距 16、描述 8、操作 24；错峰 60ms、上移 12 | `prism_ui/lib/null_status.dart:275-334` | `EmptyState` |
+| 骨架屏 | 周期 1600ms，透明度 0.75±0.25；`surfaceContainerHighest` 胶囊；减少动画时静止 | `prism_ui/lib/skeleton.dart:30-100` | `LoadingSkeleton` |
+| 动效时长 | 200ms（mid/主题切换）、300ms（common）、220ms（tab 淡入）、150ms（退出/按压）、404ms（alert）、1600ms（骨架） | `metrics.dart:116-117`；`motion.dart:6-7`；`theme_data.dart:13` | `AppDurations` |
+| 曲线 | `emphasizedDecelerate` `Cubic(0.05,0.7,0.1,1)`；`standard` `Cubic(0.2,0,0,1)`；`easeOutBack`；`easeInOut` | `theme_data.dart:22-28`；`switch.dart:47-54`；`motion.dart:7` | `AppCurves` |
+| 减少动画 | 所有动效读取 `MediaQuery.disableAnimationsOf`，为真时 0ms | `prism_ui/lib/context.dart:62-64` | 各组件统一处理 |
+
+## 3. 主题、状态与字体
+
+| 项目 | 取值/方案 | FlClash 来源 | 本项目落点 |
+|---|---|---|---|
+| 状态管理 | Riverpod（`flutter_riverpod` 3.x，`ConsumerWidget`/`Notifier`） | `pubspec.yaml:57-60`；`lib/manager/theme_manager.dart` | `ThemeController extends Notifier` |
+| 动态取色 | Android 12+ 系统壁纸色；`dynamic_color` 插件；主题色由种子色 + ColorStyle 生成 | `theme_manager.dart`；`prism_ui/lib/color.dart:24-190` | `DynamicColorBuilder` + 开关 |
+| 纯黑深色 | `surface*` 系列整体下移 `surface.tone` 个 tone，`surface`/`surfaceDim`/`surfaceContainerLowest` 置纯黑 | `prism_ui/lib/color.dart:305-326` | `buildColorScheme(pureBlack: true)` |
+| 深色层级 | dark tones 6/15/21/27（page/card/block/inset），`onSurface` tone 97 | `.agents/surfaces.md` Levels；`color.dart:205-227` | `AppTheme.dark` |
+| 字体层级 | MD3 2021 type scale（display→label 15 级）；不打包中文字体 | Flutter M3；`prism_ui/lib/typography.dart`（FlClash 用 iOS scale） | `AppTypography.textTheme` |
+| 字体回退 | 系统字体（Android Roboto）+ 中文回退（Noto Sans CJK SC / Noto Sans SC / sans-serif） | `prism_ui/lib/theme_data.dart:94-105` | `AppTypography.fontFallback` |
+| 等宽数字 | `FontFeature.tabularFigures()` 用于金额、指标、统计 | `prism_ui/lib/text_style.dart:10-12`；`dashboard/style.dart:120-143` | `AmountText` / `MetricCard` |
+| 主题持久化 | 旧版 Kotlin `ThemeSettings`（`appearance_settings`: theme_mode/dynamic_color）仅被旧的 Compose Activity 读取，CORE/Service/Tile/Widget 均不读取 | `docs/core-vs-ui.md:63`；`src/main/kotlin/com/water/widget/ThemeSettings.kt`；`SettingsApiImpl.kt:46-59` | Flutter 侧 `shared_preferences`（`theme.mode/dynamic/seed`），不改旧键 |
+| 主题设置同步 | 无原生运行时消费者 → 只在 Flutter 保存；旧 `appearance_settings` 键保持不动，覆盖安装不丢数据 | `docs/bridge-inventory.md:137`；本会话确认 | `ThemeStore`（shared_preferences） |

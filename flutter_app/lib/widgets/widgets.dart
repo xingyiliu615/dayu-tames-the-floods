@@ -1,0 +1,14 @@
+// 通用组件出口：页面只从这里取组件，避免散落样式。
+export 'amount_text.dart';
+export 'common_bottom_sheet.dart';
+export 'common_card.dart';
+export 'common_dialog.dart';
+export 'empty_state.dart';
+export 'info_header.dart';
+export 'list_item.dart';
+export 'list_item_group.dart';
+export 'loading_skeleton.dart';
+export 'metric_card.dart';
+export 'section_title.dart';
+export 'status_chip.dart';
+export 'switch_list_item.dart';

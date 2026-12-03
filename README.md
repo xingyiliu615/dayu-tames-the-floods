@@ -78,13 +78,14 @@ app/build/outputs/apk/release/app-release.apk
 
 ## 致谢与第三方项目
 
-- [miuix](https://github.com/compose-miuix-ui/miuix)：使用 `miuix-ui` 的下拉刷新组件和 `miuix-blur` 的模糊能力，并在应用内适配刷新布局与状态衔接；Apache-2.0 License。
+- [miuix](https://github.com/compose-miuix-ui/miuix)：使用 `miuix-ui` 的下拉刷新组件，并在应用内适配刷新布局与状态衔接；Apache-2.0 License。
 - [QuickieExtended](https://github.com/T8RIN/QuickieExtended)：提供基于 CameraX 与 ML Kit 的二维码扫描能力；MIT License。
+- [FlClash](https://github.com/concord-net/FlClash)：Material You 视觉、连续圆角、主题 token 与通用组件的参考与部分复用来源；GPL-3.0 License。复用的源码文件在文件头保留来源注释，完整声明见 [NOTICE](NOTICE)。
 - 感谢 [wasdwx](https://github.com/wasdwx) 在 [PR #5](https://github.com/nocookies111/life-798/pull/5) 中贡献底部导航栏避让系统导航栏的修复。
 - 感谢 [zhuying66](https://github.com/zhuying66) 在 [PR #22](https://github.com/nocookies111/life-798/pull/22) 中提出刷新验证码后的焦点改进；已结合异步加载流程适配整合。
 - 感谢 [luckjokerwang](https://github.com/luckjokerwang) 在 [PR #24](https://github.com/nocookies111/life-798/pull/24) 中提供官方版本兼容问题的分析与修复建议；当前修复由本项目独立分析实现，未直接合并该 PR。
 
-上述项目及其代码继续遵循各自的许可证，本项目的 MIT License 不替代其许可证。
+上述项目及其代码继续遵循各自的许可证，本项目的 GPL-3.0 不替代其许可证。
 
 ## 免责声明
 
@@ -92,4 +93,7 @@ app/build/outputs/apk/release/app-release.apk
 
 ## 许可证
 
-本项目采用 [MIT License](LICENSE)。
+本项目自会话 3（Flutter 设计系统复用 FlClash 组件）起采用 [GNU General Public License v3.0](LICENSE)（GPL-3.0）。
+
+- 复用/改写的 FlClash 代码来源、版权与文件清单见 [NOTICE](NOTICE)。
+- 此前以 MIT License 发布的版本，其授权对已发布的副本继续有效。
