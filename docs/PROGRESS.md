@@ -11,6 +11,7 @@
 - [x] 会话7 设备添加、额度详情（钱包/积分）、消费记录
 - [x] 会话8 原生周边（小部件/磁贴/通知/图标/启动页）
 - [x] 会话9 清理、回归、发布构建
+- [x] F0（阶段二）CORE/UI 划分文档与功能对等审计（只写 docs/，不改源码）
 
 ## 已确认的环境与命令
 
@@ -98,7 +99,10 @@
 - D61：「支持开发者」迁到关于页，只保留爱发电主页链接；原二维码海报 `reward_afdian.jpg` 未复制（`core-vs-ui.md:139` 已列为不复制的 UI 资源），不为了一个静态图新增打包资源。（2026-12-03）
 - D62：中文本地化使用 `material_ui` 自带的 `GlobalMaterialLocalizations`（不新增 `flutter_localizations` 依赖），固定 `zh_CN`，时间选择器/返回语义等系统组件不再显示英文。（2026-12-03）
 - D63：清理未使用依赖与资源：移除 `cupertino_icons`、模板占位 README、默认 launcher PNG（minSdk 33 下由 `mipmap-anydpi-v33` 自适应图标提供）与旧占位页文案。（2026-12-03）
+- D65：F0 重建 `core-vs-ui.md`/`bridge-inventory.md` 时，字节比对基线取 `legacy/src/main`（原工作树内容，= 改造时实际复制的代码），`pre-flutter` tag 仅作参考。理由：tag 是提交态，比工作树少 1 个文件（`ui/WaterAdaptive.kt`）且有 17 个文件不同（其中 3 个 CORE 属会话 0 前既有改动），直接用 tag 会把既有改动误记为迁移引入。（2026-12-03）
+- D66：bridge 清单改为「每个通道方法一条」编号 B-001~B-057（53 个 `@HostApi` 方法 + 4 个事件流），取代旧 B-001~B-049 的「按 UI 动作聚合」编号；旧 B-033~B-049 的逐条映射见 `docs/bridge-inventory.md` 附录，`bridge-coverage.md` 保留旧编号仅作历史记录。（2026-12-03）
 - D64：AGP 9 下 `defaultConfig.ndk.abiFilters` 只过滤 Flutter 自身的 `libflutter.so/libapp.so`，不会过滤依赖 AAR 自带的 `jniLibs`（Quickie/ML Kit 会带入 v7a/x86_64）。release 在 `buildTypes.release.packaging.jniLibs.excludes` 显式排除非 arm64 目录：APK 从 36.9 MB 降到 27.8 MB，`lib/` 只剩 `arm64-v8a`。debug 不排除，保留 fat APK 供 x86_64 模拟器验证。（2026-12-03）
+- D67：F0 结论：迁移对等性「无 UNACCOUNTED、无 P0」，但发现 2 条 P1 接线缺口（`StatsApi.refreshRecentWaterBills` 无页面调用；`WidgetRefresh` 缺少回前台/切换账号/改名/设备同步后的刷新时机）。本会话按任务要求只记文档、不修复；留待 F1 处理。（2026-12-03）
 
 ## 会话 9：完整性核对（原功能 → 新位置）
 
@@ -481,5 +485,85 @@
 50. **刷新时机（会话 9，真机 + 真实账号）**：在别的设备/网页端改变额度或消费后，把 App 切到后台再回前台（停留在首页）→ 预期额度/统计/设备自动刷新，无需下拉；运行一次任务结束 → 回到首页预期额度/积分已刷新（任务页记录与通知栏一致）。
 51. **Release 包（会话 9）**：`aapt2 dump badging build/app/outputs/flutter-apk/app-release.apk` → `package=com.water.widget`、`versionCode=23`、`versionName=5.5.0`、`minSdk=33`、`targetSdk=35`；`unzip -l` 只有 `lib/arm64-v8a/`（约 27.8 MB）；应用内无任何「调试入口/组件画廊/Bridge Playground」；`apksigner verify --print-certs` 的 SHA-256 与官方旧版一致（CI 常量 `9bd997…fc92`）。
 52. **真机无障碍与性能（会话 9）**：TalkBack 下首页/任务/我的按「标题 → 主要内容 → 操作 → 页签」顺序朗读，风险对话框外不可聚焦；字体 200% 三页不截断；冷启动首帧无明显卡顿（本机模拟器 release 1760 ms，真机应更低）；首页/任务/消费记录连续快速滚动 10 次无掉帧/白块；预测性返回手势（Android 14+）有跟手动画。
+
+## F0（阶段二）：CORE/UI 划分文档与功能对等审计
+
+> 会话性质：**审计会话，不修改任何源码/脚本**，只新增/重建 `docs/` 文件。分支 `feature/v2-polish`（自 `feature/flutter-hybrid` 切出），tag `f0-done`。
+> 背景更正：任务提示里说「会话 0 产物 `core-vs-ui.md` 与 `bridge-inventory.md` 缺失」——实际两个文件**存在**，但用的是会话 0 的「代码纯度」四分类（CORE/UI/ANDROID-COMPONENT/BOUNDARY）且无字节级证据，也回答不了「迁移是否对等」。F0 按新口径**重建**了两份文档（旧版被替换，不是补空文件）。
+
+### 做了什么
+
+1. 重建 `docs/core-vs-ui.md`：对 `legacy/src/main` 的 **59** 个 java/kotlin 文件逐行分类（CORE / ANDROID-COMPONENT / MOVED / UI-REPLACED / UNACCOUNTED），每行带 `sha256` 与 bridge 行号/Dart 页面证据，末尾附可复现命令与结果摘要。
+2. 重建 `docs/bridge-inventory.md`：以 `pigeons/bridge_api.dart` + `com.water.widget.bridge` + `lib/data` 为准，反推 **57** 条通道（B-001~B-057），逐条写「Dart 调用方 → 通道方法 → Kotlin 适配类.方法(文件:行) → 核心类.方法 / 线程模型 / 错误码」，并附旧编号对照与存疑清单。
+3. 新增 `docs/parity-report.md`：README 11 条功能 + 6 个 Activity + 9 个 Composable 的逐条对等审计（172 条），把缺口按 P0/P1/P2 定级，只给建议不修复。
+4. 新增 `docs/core-change-allowlist.md`（**只有表头**，当前空表）。
+5. 本会话未运行任何会修改产物的迁移动作；验证命令结果见下。
+
+### 事实来源与基线选择（D65）
+
+- `pre-flutter` tag **存在**（`86566185aac1138e80c49ff0267d42a18f3452ec`，2026-10-22），因此不需要 `git merge-base` 找分叉点。
+- 但字节比对基线用 `legacy/src/main`（原工作树内容，= 迁移时实际复制的代码）：tag 只有 **58** 个源文件（缺 `ui/WaterAdaptive.kt`），且与工作树有 **17** 个文件不同——其中只有 3 个落在 34 个 CORE 文件内（`Account.java`、`ThemeSettings.kt`、`ui/DashboardUiState.kt`，即 `check_core_vs_tag.sh` 的 `BASELINE`），其余 14 个是 UI/BOUNDARY 文件。若直接用 tag，会把「会话 0 前既有未提交改动」误记为迁移引入。完整清单见 `core-vs-ui.md` 附录 A。
+
+### 三份文档的结论摘要
+
+| 文档 | 结论 |
+|---|---|
+| `core-vs-ui.md` | 59 文件 = **CORE 28 + ANDROID-COMPONENT 6 + MOVED 14 + UI-REPLACED 11**，**UNACCOUNTED = 0**。现工程共 34 个原工程文件：30 个字节相同、4 个仅会话 8 允许的 Intent/颜色差异（归一化后一致）。28+6=34，与 `check_core_unchanged.sh` 清单完全对应。 |
+| `bridge-inventory.md` | 57 条通道 = 53 个 `@HostApi` 方法（10 个 API 类）+ 4 个事件流，编号连续；4 个错误码实际会抛（`NETWORK`/`AUTH_EXPIRED`/`INVALID_INPUT`/`UNKNOWN`），`RISK_CONSENT_REQUIRED`/`RATE_LIMITED` 为预留（全仓无调用点）。Pigeon 生成端统一 `Dispatchers.Main` 启动，未写 `withContext` 的方法确实跑在主线程（`startDevice` 前置校验、`startRecharge` 建单/预支付）。 |
+| `parity-report.md` | 172 条用户可见能力 = **完整 135 / 缺失 1 / 行为不同 36**；定级 **P0 = 0 / P1 = 2 / P2 = 28**（36 条行为不同中 6 条是已记录的刻意差异 D28/D39/D61/未登录整页空态/无应用内 APK）。 |
+| `core-change-allowlist.md` | 空表（表头 + 5 列）。 |
+
+### 缺口清单（按严重程度排序；F0 只记录，不修复）
+
+**P0（0 条）**：未发现核心功能不可用、数据错误或隐私/合规级问题。
+
+**P1（2 条）**
+
+| 编号 | 缺口 | 证据 | 影响 |
+|---|---|---|---|
+| P1-1 | 首页「近期账单回填」未接线 | 原工程 `ConfigActivity.kt:145`（onResume）/`:231`（切账号）/`:244`（刷新）都调 `refreshRecentWaterBills()`（实现 `:319-375`）；新工程该通道有 Kotlin 实现（`bridge/StatsApiImpl.kt:19-43`）和 repository（`lib/data/repositories/stats_repository.dart:22`），但 `lib/features/**` **无任何调用**，只有契约测试。首页统计改由 `dashboardSummary` 内 `UsageHistoryStore.mergeAndRead(..., scoreLst)` 计算。 | 统计仍能工作，但少了「逐笔账单明细」这一路数据源：服务端积分流水窗口之外的消费可能不再进入本地账本，历史统计可能偏少；「同步状态」恒为默认文案「仅统计已获取的记录」。影响幅度**待真机真实账号复核**（无凭据，本次不判定为 P0）。 |
+| P1-2 | 桌面小部件刷新时机缺失 | 原工程 `ConfigActivity.kt` 的 `updateWidgets()` 调用点 6 处：`:66`（init）、`:147`（onResume）、`:233`（切账号）、`:401`/`:421`（改别名/删设备）、`:507`（设备同步后）；新工程 `WidgetRefresh.request` 只有 3 处：`DeviceApiImpl.kt:87`（加设备）、`:107`（删设备）、`:120`（设默认）。`widget_info.xml` 两侧都是 `updatePeriodMillis="0"`（无周期刷新）。 | 回前台、切换账号、改别名、设备同步后小部件可能仍显示旧账号/旧名称，直到下次增删设备/设默认或在小部件内操作。显示层问题，不影响数据一致性。 |
+
+**P2（28 条，详见 `parity-report.md` C 部分）**：按类别排序——
+
+1. 入口/可发现性（6）：首页刷新按钮消失（仅下拉）；「同步设备」按钮与 4 类同步反馈消失；设备台数与「点击卡片选择默认」提示消失；默认设备文字徽标改图钉；设备管理对话框拆分且不再显示设备号；切换账号入口从 3 处收敛为 1 处。
+2. 文案/信息（9）：未登录/未完成用水登录/无设备三类提示重写；统计说明移入弹窗；「外观」副标题不再显示当前模式；任务空态与条数文案重写；额度详情标题与账号名变化；风险提示弹出时机改为数据加载后；任务记录图标 5 档简化为 3 档；登录返回提示与回前台全量状态检测消失；账号空态不再提「手动填写登录信息」（该入口在原工程也未接线）。
+3. 交互/校验（5）：登录失败由 Toast 改内联错误；新增 60 秒重发倒计时；水量设置由即时校验改保存后报错；相机权限引导改底部弹窗；复制登录信息不再展示明文（隐私改进）。
+4. 已决定的刻意差异（5）：D28 重新登录不预填手机号；D39 积分/消费拆页；D61 支持开发者仅主页链接；未登录首页整页空态；无应用内 APK 下载/安装。（D22「无冷热图标」在报告中判为**完整**，不计入 P2。）
+5. 新增能力（2）：新增重复设备预览与保存提示；消费记录账号筛选。
+6. 需人工复核（1）：运行记录 80 条上限失效（`ui/TaskScreen.kt:46,61,229` 有 `MAX_VISIBLE_TASK_LOGS=80`，新工程直接渲染全部记录）。
+
+### 与既有记录的更正（重要）
+
+1. **@HostApi 数量**：会话 2 交接写「9 个 `@HostApi`」，实际是 **10 个**（会话 7 新增 `ScoreApi`），共 53 个方法 + 4 个事件流 = 57 条通道。
+2. **「原功能均在新应用有且只有一个用户入口」**（会话 9 结论）：不准确。F0 新发现 1 条缺失（近期账单回填）与 2 条 P1，均是会话 9 核对表未覆盖的接线问题。
+3. **`docs/core-change-allowlist.md` 与 `check_core_unchanged.sh` 的关系**：脚本**不支持**读取该清单放宽——`FILES` 与 `ALLOWED` 都是硬编码（`ALLOWED` 只做「Intent 目标/通知颜色」归一化）。AGENTS 阶段二 B.3「check 脚本只对清单内文件放宽」**尚未落地**。按任务要求**未修改脚本**，只在此记录；落地需要单独的会话（会改脚本，不在 F0 范围）。
+4. **旧 B 编号**：`bridge-coverage.md` 的 B-001~B-049 是「按 UI 动作聚合」编号，一个动作可能对应 5 个方法；F0 新编号「一个通道方法一个编号」，旧 B-033~B-049 的映射见新文档附录（旧 B-001~B-032 整体被取代）。
+
+### F0 验证（本机实测，2026-12-03）
+
+| 命令 | 结果 |
+|---|---|
+| `cd flutter_app && flutter pub get` | Got dependencies! |
+| `flutter analyze` | **No issues found!**（2.2s） |
+| `flutter test` | **274 通过**（All tests passed!） |
+| `cd flutter_app/android && ./gradlew testDebugUnitTest` | **BUILD SUCCESSFUL**（96 tasks，SharedPreferencesTest 等） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（`build\app\outputs\flutter-apk\app-debug.apk`，19.7s） |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE 文件与原仓库一致；4 个仅允许 Intent/颜色差异） |
+| `git check-ignore -v secrets.properties` | 有输出：`.gitignore:37:secrets.properties` |
+| `git log --all -- secrets.properties` | 空 |
+
+工作区核对：
+
+- `git diff --stat -- docs/`：`core-vs-ui.md`、`bridge-inventory.md` 被重建；`PROGRESS.md` 更新；新增 `parity-report.md`、`core-change-allowlist.md`。
+- `git diff --stat` 里还会出现 `AGENTS.md`（+48/-1）：这是**本会话开始前**你加入的「阶段二规则」，mtime = `2026-12-03 15:34:08`，早于会话开始（15:35:28）；本会话未编辑该文件，也未把它纳入 F0 提交。
+- 未改动任何 `lib/**`、`android/**`、`legacy/**`、`flutter_app/tool/**` 与 Gradle/CI 配置。
+
+### 下一会话建议（不在 F0 执行）
+
+1. P1-1：在 `HomeController` 的首载/刷新/回前台/切账号路径调用 `StatsApi.refreshRecentWaterBills`，把返回的同步说明透出到统计卡；需真机真实账号验证统计是否会变（判断它到底是「补历史」还是「重复数据」）。
+2. P1-2：`WidgetRefresh.request` 补到 `setCurrentAccount`、`syncFavoriteDevices`、`editDeviceAlias` 成功之后，并在 Flutter 回前台时补一次广播。
+3. 让 `check_core_unchanged.sh` 读取 `docs/core-change-allowlist.md`（并按「文件+行范围」放宽），否则阶段二 B.3 永远无法生效。
+4. P2-20（80 条记录上限）与 P2-19（记录图标 5 档→3 档）需先确认产品预期，再决定是否补。
 
 
