@@ -1,4 +1,5 @@
-// 设备卡片：名称/设备号、默认标记、启停主按钮、溢出菜单。
+﻿// 设备卡片：名称/设备号、默认标记、启停主按钮、溢出菜单。
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:water_widget/data/generated/bridge_api.g.dart';
@@ -90,58 +91,32 @@ class HomeDeviceTile extends StatelessWidget {
                   ),
                 ),
               ),
-              PopupMenuButton<DeviceMenuAction>(
-                tooltip: AppStrings.deviceMenu,
-                icon: const Icon(Icons.more_vert),
-                onSelected: (action) {
-                  switch (action) {
-                    case DeviceMenuAction.setDefault:
-                      onSetDefault();
-                    case DeviceMenuAction.rename:
-                      onRename();
-                    case DeviceMenuAction.delete:
-                      onDelete();
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem<DeviceMenuAction>(
-                    value: DeviceMenuAction.setDefault,
+              M3EMenu(
+                anchorBuilder: (context, open) => IconButton(
+                  tooltip: AppStrings.deviceMenu,
+                  icon: const Icon(Icons.more_vert),
+                  onPressed: open,
+                ),
+                entries: [
+                  M3EMenuEntry(
+                    label: AppStrings.deviceMenuSetDefault,
+                    leading: Icon(
+                      Icons.push_pin_outlined,
+                      color: isDefault ? null : scheme.onSurfaceVariant,
+                    ),
                     enabled: !isDefault,
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.push_pin_outlined,
-                          color: isDefault ? null : scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        const Text(AppStrings.deviceMenuSetDefault),
-                      ],
-                    ),
+                    onPressed: onSetDefault,
                   ),
-                  const PopupMenuItem<DeviceMenuAction>(
-                    value: DeviceMenuAction.rename,
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_outlined),
-                        SizedBox(width: AppSpacing.md),
-                        Text(AppStrings.deviceMenuRename),
-                      ],
-                    ),
+                  M3EMenuEntry(
+                    label: AppStrings.deviceMenuRename,
+                    leading: const Icon(Icons.edit_outlined),
+                    onPressed: onRename,
                   ),
-                  PopupMenuItem<DeviceMenuAction>(
-                    value: DeviceMenuAction.delete,
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete_outline, color: scheme.error),
-                        const SizedBox(width: AppSpacing.md),
-                        Text(
-                          AppStrings.deviceMenuDelete,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: scheme.error,
-                          ),
-                        ),
-                      ],
-                    ),
+                  M3EMenuEntry(
+                    label: AppStrings.deviceMenuDelete,
+                    leading: Icon(Icons.delete_outline, color: scheme.error),
+                    isDestructive: true,
+                    onPressed: onDelete,
                   ),
                 ],
               ),

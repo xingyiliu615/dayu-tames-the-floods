@@ -24,3 +24,5 @@
 - 覆盖：M3EFabMenu、M3EButtonGroup/M3ESegmentedButton、M3ESplitButton、M3EProgressIndicator.linearWavy/circularWavy、M3ELoadingIndicator/M3EExpressiveLoadingIndicator、M3ENavigationBar、M3EToolbar.floating、M3ERefreshIndicator、M3ETheme。
 - 理由：唯一同时满足「当前 Flutter 可解析 + MIT/BSD/Apache + 12 个月内发布 + 五项组件全覆盖」，按顺序第一个即通过，后续候选不再评估。
 - 风险：社区包（非 Google/Flutter 团队），44 个 M3E* 组件均为作者实现；未来版本可能与 material_ui 冲突，故固定 1.2.3 并落地 third_party；M3ETheme 能否接管全应用主题留步骤 4 实测。
+
+- �˵���material_3_expressive �ṩ M3EMenu/M3EMenuEntry/M3EMenuPopup�����滻ȫվ PopupMenuButton���豸����˵����˺Ų˵�����δ�����ٷ� PopupMenuButton��
