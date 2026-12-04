@@ -170,6 +170,7 @@
 - D121（P2/第三方提及）：P2 第 1 步判定存在明确声明的 GPL-3.0 派生源码（D13、`NOTICE.md`、`docs/THIRD_PARTY_REUSE.md`）。按用户 2026-12-04 的决定（选项 A）**保留 GPL-3.0 与必要署名**，只清理非必要提及；新增 `check_forbidden_terms.sh` + `docs/forbidden-terms-allowed.txt`（14 个必要声明文件）。不删除/改写历史。（2026-12-04）
 - D122（F9/更新链路）：更新源改为 GitHub `xingyiliu615/-` 与 Gitee `liu-xingyi-starrr/dayu-tames-the-floods`（BuildConfig 注入）；自动模式两源各 8 秒超时、取版本更高者；语义化版本、预发布不提示、ETag 缓存、自动检查最多 24 小时一次。仅 `AppUpdates.kt` 一个 CORE 文件改写（F9 基线独立比对）；新增 bridge `UpdateDownloader`、下载进度事件流与 `UpdateApiImpl` 适配。应用内下载固定资产名 APK + `.sha256`，校验哈希/包名/版本/签名后交系统安装器。新增 `REQUEST_INSTALL_PACKAGES` 与非导出 `FileProvider`（用户 2026-12-04 批准）。（2026-12-04）
 - D123（F10/发布流水线）：APK 命名统一为 `DayuZhishui-<version>-arm64-v8a.apk`，校验文件为同名 `.sha256`（内容 `hash  APK 文件名`），F9 与 CI 共用。GitHub Actions 只改名称/产物名/签名校验 Secret 与文档，逻辑保持；第三方 Action 固定到 commit SHA。Gitee 采用「GitHub 主 → Gitee 单向同步 + Release 附件」方案，脚本 `tool/publish_gitee_release.sh` 只用环境变量令牌并支持 `--dry-run`。发布清单、SECURITY、Issue 模板已补。**未生成 keystore、未设置 Secrets、未 push/打 tag/建 Release**。（2026-12-04）
+- D124（仓库展示）：README 重排为「简介/功能/截图/下载/更新/上游关系/构建/结构/检查/隐私/许可证/致谢/联系」，补充真实截图、APK 命名与校验命令；CHANGELOG 改为 1.0.0 最终内容；新增 `CONTRIBUTING.md`、PR 模板与 `docs/REPO_METADATA.md`（GitHub/Gitee 简介、Topics、社交预览与改名注意事项）。仅文档，无代码变更。（2026-12-04）
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
