@@ -42,9 +42,11 @@ class CommonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // MD3 surface 层级：页面 surface → 底栏 surfaceContainer → 卡片 surfaceContainerHigh。
+    // 官方 filled card 使用 surfaceContainerHighest；这里取 High 保持足够区分但避免大面积最高对比。
     final background =
         color ??
-        (selected ? scheme.secondaryContainer : scheme.surfaceContainerLow);
+        (selected ? scheme.secondaryContainer : scheme.surfaceContainerHigh);
     final card = Card(
       margin: EdgeInsets.zero,
       elevation: 0,

@@ -11,7 +11,7 @@
 
 > 非官方项目，与「慧生活798」服务提供方无隶属、合作或授权关系。请仅使用你本人有权访问的账户与设备，并遵守相关服务规则。
 >
-> 当前版本 **1.0.0**（versionCode 1），仅提供 `arm64-v8a`，要求 Android 13（API 33）及以上。
+> 当前版本 **1.1.0**（versionCode 3），仅提供 `arm64-v8a`，要求 Android 13（API 33）及以上。
 
 ## 目录
 
@@ -94,7 +94,7 @@
 下载后可先校验文件（内容为 `sha256  APK 文件名`）：
 
 ```bash
-sha256sum -c DayuZhishui-1.0.0-arm64-v8a.apk.sha256
+sha256sum -c DayuZhishui-1.1.0-arm64-v8a.apk.sha256
 ```
 
 安装说明：
@@ -217,8 +217,8 @@ GitHub Actions Secrets 名称与含义：
 Gitee 附件上传（令牌只从环境变量读取，不写入仓库）：
 
 ```bash
-GITEE_TOKEN=... bash tool/publish_gitee_release.sh --tag v1.0.0 \
-  --apk /path/DayuZhishui-1.0.0-arm64-v8a.apk --dry-run
+GITEE_TOKEN=... bash tool/publish_gitee_release.sh --tag v1.1.0 \
+  --apk /path/DayuZhishui-1.1.0-arm64-v8a.apk --dry-run
 ```
 
 确认 dry-run 输出后去掉 `--dry-run` 才会真正上传。GitHub 为主仓库，Gitee 为单向同步/发布副本；不要反向 force-push。

@@ -246,8 +246,12 @@ class _AppShellState extends ConsumerState<AppShell>
           AppSpacing.lg,
         ),
         child: Material(
+          // MD3：Navigation bar 容器 = surfaceContainer；页面卡片 = surfaceContainerHigh。
+          // 加一圈 outlineVariant 细描边，让悬浮底栏与页面/卡片各有一档层级。
           color: scheme.surfaceContainer,
-          shape: const StadiumBorder(),
+          shape: StadiumBorder(
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
           clipBehavior: Clip.antiAlias,
           elevation: 0,
           child: NavigationBar(

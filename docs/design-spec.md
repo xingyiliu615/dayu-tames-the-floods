@@ -15,7 +15,7 @@
 | 页面水平边距 | 宽 <400：16；400–402：20（leading 16）；>402：20（leading 20） | `prism_ui/lib/metrics.dart:40-61` | `AppSpacing.pageOf(width)` |
 | 卡片内边距 | 16（InfoHeader / 基础卡）；dashboard 移动端 20×18 | `metrics.dart:15-16`；`dashboard/widgets/card.dart:13-24` | `AppSpacing.cardPadding` |
 | 卡片间距 | 页面分区 16；自绘 section 35；标题下 6；分区内容下 8 | `metrics.dart:20-30,74-78` | `AppSpacing.sectionGap` 等 |
-| 卡片填充 | 浅色：page=`surfaceContainer`、card=`surfaceBright`；深色：page=`surface`、card=`surfaceContainer`；block/inset=`surfaceContainerHigh/Highest` | `prism_ui/lib/surface.dart:25-33` | `AppTheme` 的 scaffold/card 色 |
+| 卡片填充 | 页面=`surface`；底栏=`surfaceContainer`；卡片=`surfaceContainerHigh`（原 low，高一档；MD3 filled card 官方 Highest，取 High 控制大面积对比）；选中=`secondaryContainer` | MD3 color roles；`prism_ui/lib/surface.dart:25-33`（历史参考） | `AppTheme` scaffold + `CommonCard` |
 | 卡片描边 | 无描边（仅键盘/遥控焦点 2dp primary；输入框聚焦描边） | `.agents/surfaces.md` “Nothing else draws an outline” | 卡片 `BorderSide.none` |
 | 卡片阴影 | 列表卡无阴影；仅 dashboard 卡有 e1 阴影 | `.agents/surfaces.md`；`dashboard/style.dart:57-101`；`docs/UI_SPEC.md:50` | 全局 elevation 0 |
 | 选中态 | 选中项保留自身填充 + primary 勾选标记/徽标；整组选择时实心 `primary`+`onPrimary` | `.agents/surfaces.md` State；`prism_ui/lib/selection_mark.dart` | `CommonCard.selected`：`secondaryContainer` + 勾选小图标 |
@@ -84,7 +84,7 @@
 | 栏高 | 64dp | 64dp | `AppSpacing.floatingNavHeight` |
 | 栏体外边距 | 左右/底部各 16dp（底部额外叠加系统手势区） | 左右 0 + 底部 8dp + 安全区 | `AppSpacing.floatingNavMargin` |
 | 悬浮实现 | `Scaffold.extendBody` + `SafeArea` + `Padding` + `ClipPath(ShapeBorderClipper)` | 自写 `MainLayout` 把底栏画在 body 之上 | `FloatingNavBar` + `AppShell._buildCompact` |
-| 底色 | `surfaceContainer`，**零阴影**、无 surfaceTint | `surfaceContainer` + elevation 3 | `AppTheme.navigationBarTheme` |
+| 底色 | `surfaceContainer`，**零阴影**、无 surfaceTint；外圈 `outlineVariant` 1dp 描边（与页面 surface、卡片 surfaceContainerHigh 各分一档） | `surfaceContainer` + elevation 3 | `AppShell._floatingBar` |
 | 选中指示器 | `secondaryContainer` 胶囊（`StadiumBorder`），200ms 滑移 | 半透明黑白 `0x15FFFFFF/0x10000000` + 86×56 自绘 | `AppTheme.navigationBarTheme` |
 | 图标 | 24dp，选中 filled `onSecondaryContainer` / 未选中 outlined `onSurfaceVariant` | 24dp 同款切换 | `FloatingNavBar` |
 | 标签 | 始终显示，`labelMedium`；选中 `onSurface` + w600 | `alwaysShow`，>1.3× 字体时截断 | `FloatingNavBar` |

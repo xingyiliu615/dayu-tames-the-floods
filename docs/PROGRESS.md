@@ -179,6 +179,7 @@
 - D130（P11/验证）：flutter analyze 0；flutter test 329；Kotlin 单测成功；debug APK 成功；core/tag/rename/forbidden/icon/secrets 检查通过；API 35 模拟器端到端验证 B 的任务禁用与设备名回填、A 的积分/额度显示；测试后 `pm clear` 并删除临时文件/截图。（2026-12-04）
 - D131（P11.1/代签到可行）：最初用本机时钟计算 30 秒桶，A/B 直接请求 `/acc/score/score-send` 均返回 `code=-1 验签失败`；改用 HTTP `Date` 的服务端时间桶后，B 的签到返回 `code=0`，`acc-score` 随即返回 `code=0`、`valid=5/total=5`，B 的积分档案被创建。结论：App 内一键签到可行；实现 `ScoreApi.activatePoints()`，先发 1,1/3.1.9 请求校准 `IlifeApi` 时间偏移，再复用 `DailySignInPlanner` + `scoreSendSignIn`。`useScore` 在 B 激活后仍缺失，证明它不是积分档案开关；任务预检已改用 acc-score。（2026-12-04）
 - D132（P11.1/引导 UX）：`DashboardSummary.pointsKnown/pointsEnabled` 区分“网络没拿到”与“明确未开通”；首页常驻卡片 + 每账号 7 天最多一次自动底部引导（`flutter.points.prompt.<accountId>`）；底部引导提供一键开启/去官方/我已签到重检/稍后；一键失败可去官方，重检失败可重新登录当前账号；`ScoreApi.openOfficialApp` 只加两个 `<package>` 可见性声明，不新增权限/导出组件。（2026-12-04）
+- D133（P11.2/UI 层级）：按 MD3 color roles 把页面设为 `surface`、底栏 `surfaceContainer`、卡片 `surfaceContainerHigh`（原 `surfaceContainerLow`，提高一档；官方 filled card 为 `surfaceContainerHighest`，取 High 避免大面积最高对比），底栏加 `outlineVariant` 1dp 描边；`HomeQuotaCard` 已是 High，`CommonCard` 统一后卡片层级一致。版本升 `1.1.0`（versionCode 3）。依据：MD3 Navigation bar container=`surfaceContainer`、filled card container=`surfaceContainerHighest`；纯黑主题由 `toPureBlack` 保持层级。（2026-12-04）
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -1783,6 +1784,12 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - **UX**：首页对 `pointsKnown && !pointsEnabled` 显示常驻卡片「积分功能尚未开通」；首次自动弹出底部引导，提供「一键开启积分（自动签到） / 去官方应用完成签到 / 我已签到，重新检测 / 稍后再说」。一键开启成功提示「积分功能已开启」并刷新；失败弹「自动开启失败」并可直接去官方；「我已签到」重检成功提示、仍失败则弹「重新登录当前账号」，可直接进入登录页（不预填完整手机号）。每个账号 7 天内最多自动弹一次，卡片始终可重新打开；键为 `flutter.points.prompt.<accountId>`。
 - **新用户**：登录后首页首次拿到 `pointsKnown && !pointsEnabled` 即自动弹出；未登录不弹。
 - 验证：`flutter test` **334 通过**（新增积分引导卡片/自动弹窗、一键开启、提示节流单测）；`flutter analyze` 0；Kotlin 单测成功；debug APK 成功。模拟器无官方应用，跳转分支未在真机验证。
+
+### 8. P11.2 UI 层级与 1.1.0 发布（2026-12-04）
+
+- 卡片默认 `surfaceContainerHigh`、底栏 `surfaceContainer` + `outlineVariant` 描边、页面 `surface`；`HomeQuotaCard` 已是 High，统一后卡片层级一致。见 D133 与 `docs/design-spec.md`。
+- 版本：`1.1.0` / versionCode 3；README/CHANGELOG 同步。正式 APK 用 `C:\Users\xingy\dayu-release\dayu-release.jks`（alias `dayu-release`）签名，文件放在仓库外的 `C:\Users\xingy\dayu-release\`，不提交 keystore/密码。
+- 验证：analyze 0；flutter test 334；Kotlin 单测成功；release APK 构建/签名/版本/包名/ABI 校验；详见交付说明。
 
 
 
