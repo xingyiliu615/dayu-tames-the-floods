@@ -23,6 +23,7 @@ class MemoryAccountRepository implements AccountRepository {
   int listCalls = 0;
   int switchCalls = 0;
   int copyCalls = 0;
+  int checkCalls = 0;
   bool? lastCopyApp;
 
   List<AccountSummary> get accountsForTest => [..._accounts];
@@ -66,6 +67,7 @@ class MemoryAccountRepository implements AccountRepository {
 
   @override
   Future<Result<void>> checkLoginStatus(String accountId) async {
+    checkCalls++;
     if (failCheck) return const Err<void>(networkError);
     return const Ok<void>(null);
   }
@@ -87,6 +89,5 @@ class MemoryAccountRepository implements AccountRepository {
         alipayLoginStatus: source.alipayLoginStatus,
         deviceSummary: source.deviceSummary,
         hasAppToken: source.hasAppToken,
-        hasPointsToken: source.hasPointsToken,
       );
 }

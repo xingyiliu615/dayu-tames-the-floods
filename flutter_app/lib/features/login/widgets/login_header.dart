@@ -1,9 +1,8 @@
 // 登录页头部：说明、重新登录提示、下一步提示与隐私说明。
 //
-// 没有通道选择控件；页面模式由入参决定：app=用水登录，alipay=积分验证（1,5 通道）。
+// F1：不再有「用水登录 / 积分登录」通道选择（源码两个旧入口行为完全相同）。
 import 'package:material_ui/material_ui.dart';
 
-import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 import 'package:dayu_zhishui/features/login/login_state.dart';
 import 'package:dayu_zhishui/l10n/strings_login.dart';
 import 'package:dayu_zhishui/theme/app_tokens.dart';
@@ -23,14 +22,13 @@ class LoginHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final verifyPoints = state.platform == LoginPlatformEnum.alipay;
     return CommonCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            verifyPoints ? LoginStrings.verifySubtitle : LoginStrings.subtitle,
+            LoginStrings.subtitle,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -38,9 +36,7 @@ class LoginHeader extends StatelessWidget {
           if (maskedPhone.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
-              verifyPoints
-                  ? LoginStrings.verifyReloginHint(maskedPhone)
-                  : LoginStrings.reloginHint(maskedPhone),
+              LoginStrings.reloginHint(maskedPhone),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),

@@ -7,13 +7,11 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 import 'package:dayu_zhishui/l10n/strings_login.dart';
 
 @immutable
 class LoginState {
   const LoginState({
-    this.platform = LoginPlatformEnum.app,
     this.phone = '',
     this.graphCode = '',
     this.smsCode = '',
@@ -29,9 +27,6 @@ class LoginState {
     this.sendError,
     this.loginError,
   });
-
-  /// 本次短信与登录使用的通道（app=用水；alipay=积分验证）。
-  final LoginPlatformEnum platform;
 
   final String phone;
   final String graphCode;
@@ -73,9 +68,7 @@ class LoginState {
 
   bool get canLogin => smsSent && smsCode.isNotEmpty && !loggingIn;
 
-  String get actionLabel => platform == LoginPlatformEnum.app
-      ? LoginStrings.action
-      : LoginStrings.verifyAction;
+  String get actionLabel => LoginStrings.action;
 
   String get nextHint {
     if (!captchaLoaded) return LoginStrings.hintCaptcha;
@@ -86,7 +79,6 @@ class LoginState {
   String? get errorText => loginError ?? sendError ?? captchaError;
 
   LoginState copyWith({
-    LoginPlatformEnum? platform,
     String? phone,
     String? graphCode,
     String? smsCode,
@@ -106,7 +98,6 @@ class LoginState {
     bool clearLoginError = false,
   }) {
     return LoginState(
-      platform: platform ?? this.platform,
       phone: phone ?? this.phone,
       graphCode: graphCode ?? this.graphCode,
       smsCode: smsCode ?? this.smsCode,

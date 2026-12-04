@@ -1,15 +1,12 @@
-// 登录页：短信登录全流程（手机号 → 图形验证码 → 短信 → 登录）。
+﻿// 登录页：短信登录全流程（手机号 → 图形验证码 → 短信 → 登录）。
 //
-// 只有一个「登录」入口；页面模式由入参决定：
-// - platform=app：用水登录，写 appToken（设备、钱包）；
-// - platform=alipay：积分验证，1,5 通道写 token（积分读取与积分任务需要）。
+// F1：全应用只有一种登录；不再有「用水登录 / 积分登录」通道选择。
 // 业务规则与网络调用在 LoginApi；本页只负责表单、焦点、倒计时与提示。
 // 刷新图形验证码成功后焦点回到图形码输入框（沿用原 LoginScreen 行为）。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 import 'package:dayu_zhishui/features/login/login_controller.dart';
 import 'package:dayu_zhishui/features/login/login_state.dart';
 import 'package:dayu_zhishui/features/login/widgets/login_form.dart';
@@ -18,27 +15,17 @@ import 'package:dayu_zhishui/l10n/strings_login.dart';
 import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({
-    super.key,
-    this.maskedPhone = '',
-    this.platform = LoginPlatformEnum.app,
-  });
+  const LoginPage({super.key, this.maskedPhone = ''});
 
   /// 重新登录时的脱敏手机号；为空表示添加新账号。
   final String maskedPhone;
-
-  /// app=用水登录；alipay=积分验证（1,5 通道）。
-  final LoginPlatformEnum platform;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  late final _provider = loginControllerProvider((
-    maskedPhone: widget.maskedPhone,
-    platform: widget.platform,
-  ));
+  late final _provider = loginControllerProvider(widget.maskedPhone);
   final FocusNode _phoneFocus = FocusNode();
   final FocusNode _graphFocus = FocusNode();
   final FocusNode _smsFocus = FocusNode();
@@ -102,14 +89,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  String get _title {
-    if (widget.platform == LoginPlatformEnum.alipay) {
-      return LoginStrings.verifyTitle;
-    }
-    return widget.maskedPhone.isEmpty
-        ? LoginStrings.title
-        : LoginStrings.reloginTitle;
-  }
+  String get _title => widget.maskedPhone.isEmpty
+      ? LoginStrings.title
+      : LoginStrings.reloginTitle;
 
   Future<void> _loadCaptcha() async {
     final result = await ref.read(_provider.notifier).loadCaptcha();

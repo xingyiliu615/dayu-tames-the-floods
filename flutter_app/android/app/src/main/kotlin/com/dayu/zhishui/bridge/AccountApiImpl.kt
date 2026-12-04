@@ -56,15 +56,30 @@ class AccountApiImpl(private val context: Context) : AccountApi {
         val logs = awaitJson { IlifeApi.scoreLstWithToken(token, it) }.json
         val wallet = awaitJson { IlifeApi.walletOwnerWithToken(walletToken, it) }.json
 
-        if (mission != null) LoginStatusStore.record(current, useApp, TokenValidity.from(mission))
+        if (mission != null) {
+            val validity = TokenValidity.from(mission)
+            if (LoginStatusStore.status(current, useApp) != validity) {
+                LoginStatusStore.record(current, useApp, validity)
+            }
+        }
         if (current.hasAppToken() && wallet != null) {
-            LoginStatusStore.record(current, true, TokenValidity.from(wallet))
+            val validity = TokenValidity.from(wallet)
+            if (LoginStatusStore.status(current, true) != validity) {
+                LoginStatusStore.record(current, true, validity)
+            }
         }
 
         val validScore = mission?.takeIf { it.optInt("code", -1) == 0 }?.optJSONObject("data")
             ?.optJSONObject("accScoreRsp")?.optInt("validScore")
         val balance = try {
-            wallet?.let { WalletResponseParser.dashboardBalance(it, current.eid) }
+            wallet?.let {
+                // 服务端对没有钱包端点的账号返回成功但无 data：按 0 余额处理，不提示「刷新失败」。
+                if (it.optInt("code", -1) == 0 && (!it.has("data") || it.isNull("data"))) {
+                    0.0
+                } else {
+                    WalletResponseParser.dashboardBalance(it, current.eid)
+                }
+            }
         } catch (_: IllegalArgumentException) {
             null
         }
@@ -99,9 +114,15 @@ class AccountApiImpl(private val context: Context) : AccountApi {
             val token = (if (app) account.appToken else account.token).orEmpty()
             if (token.isBlank()) return@forEach
             val callback = IlifeApi.JsonCallback { json, _ ->
+                // 传输失败（json==null）不写状态：一次超时不应该把「有效」改成「检测失败」。
+                if (json == null) return@JsonCallback
                 val current = AccountStore.get(context, account.phone) ?: return@JsonCallback
                 if ((if (app) current.appToken else current.token) != token) return@JsonCallback
-                LoginStatusStore.record(current, app, TokenValidity.from(json))
+                val validity = TokenValidity.from(json)
+                // 状态没有变化时不 record，避免事件流反复触发列表重载。
+                if (LoginStatusStore.status(current, app) != validity) {
+                    LoginStatusStore.record(current, app, validity)
+                }
             }
             if (app) {
                 awaitJson { IlifeApi.accountStatWithToken(token, account.uid, callback) }
@@ -153,8 +174,7 @@ class AccountApiImpl(private val context: Context) : AccountApi {
                 .takeIf { it.isNotEmpty() }
                 ?.let { "${it.size} 台设备" }
                 ?: "暂无设备",
-            hasAppToken = account.hasAppToken(),
-            hasPointsToken = account.hasToken()
+            hasAppToken = account.hasAppToken()
         )
     }
 

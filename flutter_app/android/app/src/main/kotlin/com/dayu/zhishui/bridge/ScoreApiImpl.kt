@@ -37,17 +37,26 @@ class ScoreApiImpl(private val context: Context) : ScoreApi {
                     score.json,
                     loginError ?: mission.err ?: score.err
                 )
+                // 有登录但服务端没有积分档案（成功响应里没有 accScoreRsp）时，
+                // 不要显示「暂无积分变动」这种像是 0 分的文案，改成中性说明。
+                val hasScoreProfile = mission.json?.takeIf { it.optInt("code", -1) == 0 }
+                    ?.optJSONObject("data")?.optJSONObject("accScoreRsp") != null
+                val display = if (!hasScoreProfile && state.isReady) {
+                    state.copy(isReady = false, message = "该账号暂无积分信息")
+                } else {
+                    state
+                }
                 ScoreAccountOverview(
                     accountId = accountIdOf(account.phone.orEmpty()),
                     accountName = account.name?.takeIf { it.isNotBlank() }
                         ?: maskPhone(account.phone.orEmpty()).ifBlank { "未命名账号" },
-                    validScore = state.validScore.toLong(),
-                    totalScore = state.totalScore.toLong(),
-                    validMoneyText = state.validMoneyText,
-                    totalMoneyText = state.totalMoneyText,
-                    ready = state.isReady,
-                    message = state.message,
-                    logs = state.logs.map {
+                    validScore = display.validScore.toLong(),
+                    totalScore = display.totalScore.toLong(),
+                    validMoneyText = display.validMoneyText,
+                    totalMoneyText = display.totalMoneyText,
+                    ready = display.isReady,
+                    message = display.message,
+                    logs = display.logs.map {
                         ScoreLogEntry(
                             timeText = it.timeText,
                             scoreText = it.scoreText,

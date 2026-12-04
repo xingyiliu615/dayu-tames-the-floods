@@ -1701,16 +1701,17 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 | `bash tool/publish_gitee_release.sh --tag v1.0.0 --apk <temp>/DayuZhishui-1.0.0-arm64-v8a.apk --dry-run` | **通过**（打印 release/asset/checksum 计划，未联网、未读令牌） |
 | GitHub Actions workflow | 只做静态审阅；未推送、未运行 |
 
-## P3''（阶段二）：积分凭据（1,5）缺失时无法读积分/跑任务的修复
+## P4（阶段二）：1.0.1 发布前修复（登录状态、钱包缺 data、积分空态、发布）
 
-> 方案 B：保留单一「登录」入口，另给一个可跳过的「验证积分功能」；只改 bridge、Pigeon DTO、Dart UI 与测试，**未改 CORE**。
+> 只改 bridge（`AccountApiImpl`/`ScoreApiImpl`/`WalletApiImpl`）与 Dart UI/测试；**未改 CORE**。分支 `feature/v2-polish`，tag `v1.0.1`。
 
-- 根因（代码证据）：原版 `LoginActivity.kt:108,136,164` 用 `platform == APP` 选通道——app 写 `appToken`，alipay 写 `token`（1,5）；新版统一登录固定 `asApp=true`、只写 `appToken`。积分读取与任务优先用 `token`（`AccountApiImpl.kt:46,53`、`ScoreApiImpl.kt:27-28`、`TaskForegroundService.kt:265,359,435`），因此没有 1,5 凭据的账号读不到积分、任务核验失败；有历史 1,5 凭据的账号仍可用。
-- 修复：`LoginApi.sendSms` 增加 `platform`；`LoginApiImpl.sendSms/login` 按 `platform == APP` 传 `asApp`，登录成功写 `appToken`（app）或 `token`（alipay，1,5）；`AccountSummary` 增加 `hasPointsToken`（`Account.hasToken()`）。
-- UI：账号卡在「有 appToken 且无积分凭据」时显示可跳过的「验证积分功能」文字按钮，打开 `LoginPage(platform: alipay)`；文案写明会再收一次验证码、不影响当前登录与设备使用（无「开通」措辞）。
-- 兼容：app 登录只覆盖 `appToken`，不清除 `token`；历史 1,5 凭据保持核心原有行为。
-- 风险：1,5 登录体仍带 `openCode:""`（`IlifeApi.java:130`），服务端是否接受无法从代码判断；失败只影响「验证积分功能」，不影响用水登录。
-- 后续（P3'，经用户授权改 CORE）：实测 1,5 登录被服务端以「登录失败，请升级最新 app」拒绝（`VersionCode=2.0.83` 过旧）；先改 `2.0.178`（仍被拒），再与 app 通道统一为 `3.1.9`（`IlifeApi.java` 1,5 登录行），协议/签名/UA 不变；更新 Kotlin 单测断言该请求头，已登记 `docs/core-change-allowlist.md` 并由 `check_core_unchanged.sh` 单行归一化。本地用假验证码探测确认 2.0.83/3.1.9 的请求都能走到「短信验证码错误」，即版本门在验证码校验之后或不存在。
+- 积分结论（实机证据）：无 1,5 凭据的账号任务日志为「App任务读取失败，跳过该平台: 用户不存在积分信息」——服务端没有该账号的积分档案；1,5 登录返回「请升级最新 app」。因此「验证积分功能」不可能成功，P3''/P3' 整段已回退，核心与 1.0.0 一致。
+- 积分空态：`ScoreApiImpl` 在 mission 成功但无 `accScoreRsp` 时给 `ready=false` + 「该账号暂无积分信息」；`WalletApiImpl.loadAvailableScore` 把服务端「不存在积分」映射为同一中性文案。
+- 钱包容错：`loadWallets` 遇到 `code=0` 且无 `data` 返回空列表（UI 空态）；`dashboardSummary` 同情况按 0 余额处理，不再提示「钱包刷新失败」。
+- 登录状态闪烁：`MeController.refresh()` 不再触发状态探测（仅首次加载、登录/切换/删除后、手动「检查登录状态」探测）；自动探测按账号去重；`AccountApiImpl` 只在 `json != null` 且状态确实变化时 `record`；Dart 新增「检测失败」状态，只有服务端 `-99` 才显示「已失效」。
+- 版本：`1.0.1`（versionCode 2，pubspec 与 build.gradle 同步）。
+- 验证：flutter analyze 0；flutter test 325 通过；Kotlin testDebugUnitTest BUILD SUCCESSFUL；debug APK 成功；check_core_unchanged / check_core_vs_tag / check_forbidden_terms / check_rename / check_icon_padding / 密钥检查通过。
+- 发布：commit + tag `v1.0.1` 推送 GitHub（Actions 构建签名 APK 并建 Release）；Gitee 用 `tool/publish_gitee_release.sh` 上传同一资产（需 `GITEE_TOKEN`）。
 
 
 

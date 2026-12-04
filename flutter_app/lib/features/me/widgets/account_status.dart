@@ -11,7 +11,7 @@ enum AccountLoginState {
   /// 已有登录凭据且校验通过。
   valid,
 
-  /// 已有登录凭据但校验失败/已过期，需要重新登录。
+  /// 已有登录凭据但服务端明确判定失效（`-99`），需要重新登录。
   expired,
 
   /// 没有任何登录凭据。
@@ -19,6 +19,9 @@ enum AccountLoginState {
 
   /// 有凭据但还没有检查结果（原生 `TokenValidity.UNCHECKED` / `CHECKING`）。
   unchecked,
+
+  /// 检查请求本身失败（超时/网络/未知响应），不代表凭据失效。
+  checkFailed,
 }
 
 /// 由 `hasAppToken` + 原生状态文案推导唯一登录状态。
@@ -26,9 +29,9 @@ AccountLoginState accountLoginState(AccountSummary account) {
   if (!account.hasAppToken) return AccountLoginState.notLoggedIn;
   final status = account.appLoginStatus;
   if (status.contains('有效')) return AccountLoginState.valid;
-  if (status.contains('需重新') || status.contains('失败')) {
-    return AccountLoginState.expired;
-  }
+  // 只有服务端明确要求重新验证才算「已失效」；「检测失败」是请求失败，单独展示。
+  if (status.contains('需重新')) return AccountLoginState.expired;
+  if (status.contains('失败')) return AccountLoginState.checkFailed;
   return AccountLoginState.unchecked;
 }
 
@@ -37,6 +40,7 @@ String accountLoginLabel(AccountLoginState state) => switch (state) {
   AccountLoginState.expired => MeStrings.accountLoginExpired,
   AccountLoginState.notLoggedIn => MeStrings.accountLoginNone,
   AccountLoginState.unchecked => MeStrings.accountLoginUnchecked,
+  AccountLoginState.checkFailed => MeStrings.accountLoginCheckFailed,
 };
 
 StatusTone accountLoginTone(AccountLoginState state) => switch (state) {
@@ -44,4 +48,5 @@ StatusTone accountLoginTone(AccountLoginState state) => switch (state) {
   AccountLoginState.expired => StatusTone.warning,
   AccountLoginState.notLoggedIn => StatusTone.neutral,
   AccountLoginState.unchecked => StatusTone.primary,
+  AccountLoginState.checkFailed => StatusTone.warning,
 };

@@ -11,10 +11,7 @@ import 'package:dayu_zhishui/features/login/login_controller.dart';
 import 'package:dayu_zhishui/features/login/login_state.dart';
 import 'package:dayu_zhishui/l10n/strings_login.dart';
 
-const LoginArgs _args = (
-  maskedPhone: '',
-  platform: LoginPlatformEnum.app,
-);
+const LoginArgs _args = '';
 
 void main() {
   test('初始状态：单一登录、尚未加载图形码', () {
@@ -106,7 +103,7 @@ void main() {
     expect(harness.state.canLogin, isFalse);
   });
 
-  test('用水登录只走 App 通道，不再有通道切换', () async {
+  test('登录只走 App 通道，不再有通道切换', () async {
     final harness = _Harness();
     await harness.prepareSmsReady();
     await harness.controller.sendSms();
@@ -114,28 +111,9 @@ void main() {
 
     await harness.controller.login();
 
-    // 源码 LoginActivity.kt:108,136 用 platform == APP 选择通道；默认登录固定传 app。
-    expect(harness.lastSendPlatform, LoginPlatformEnum.app);
+    // 源码两个旧入口都传 asApp = true；F1 移除通道后固定传 app。
     expect(harness.lastPlatform, LoginPlatformEnum.app);
     expect(harness.state.actionLabel, LoginStrings.action);
-  });
-
-  test('积分验证走 alipay 通道，短信与登录同通道', () async {
-    final harness = _Harness(
-      arguments: (
-        maskedPhone: '138****8000',
-        platform: LoginPlatformEnum.alipay,
-      ),
-    );
-    await harness.prepareSmsReady();
-    await harness.controller.sendSms();
-    harness.controller.setSmsCode('123456');
-
-    await harness.controller.login();
-
-    expect(harness.lastSendPlatform, LoginPlatformEnum.alipay);
-    expect(harness.lastPlatform, LoginPlatformEnum.alipay);
-    expect(harness.state.actionLabel, LoginStrings.verifyAction);
   });
 
   test('图形码获取失败给出可操作错误', () async {
@@ -168,23 +146,22 @@ void main() {
 }
 
 class _Harness {
-  _Harness({LoginRepository? repository, this.arguments = _args})
+  _Harness({LoginRepository? repository})
     : repository = repository ?? _CountingLoginRepository(FakeScenario.data) {
     container = ProviderContainer.test(
       overrides: [loginRepositoryProvider.overrideWithValue(this.repository)],
     );
-    final provider = loginControllerProvider(arguments);
+    final provider = loginControllerProvider(_args);
     final subscription = container.listen(provider, (previous, next) {});
     addTearDown(subscription.close);
     controller = container.read(provider.notifier);
   }
 
   final LoginRepository repository;
-  final LoginArgs arguments;
   late final ProviderContainer container;
   late final LoginController controller;
 
-  LoginState get state => container.read(loginControllerProvider(arguments));
+  LoginState get state => container.read(loginControllerProvider(_args));
 
   int get sendCalls => repository is _CountingLoginRepository
       ? (repository as _CountingLoginRepository).sendCalls
@@ -192,11 +169,6 @@ class _Harness {
 
   LoginPlatformEnum? get lastPlatform => repository is _CountingLoginRepository
       ? (repository as _CountingLoginRepository).lastPlatform
-      : null;
-
-  LoginPlatformEnum? get lastSendPlatform =>
-      repository is _CountingLoginRepository
-      ? (repository as _CountingLoginRepository).lastSendPlatform
       : null;
 
   Future<void> prepareSmsReady() async {
@@ -211,7 +183,6 @@ class _CountingLoginRepository extends FakeLoginRepository {
 
   int sendCalls = 0;
   LoginPlatformEnum? lastPlatform;
-  LoginPlatformEnum? lastSendPlatform;
 
   @override
   Future<Result<LoginResult>> login(
@@ -228,10 +199,8 @@ class _CountingLoginRepository extends FakeLoginRepository {
     String phone,
     String graphCode,
     String captchaKey,
-    LoginPlatformEnum platform,
   ) {
     sendCalls++;
-    lastSendPlatform = platform;
-    return super.sendSms(phone, graphCode, captchaKey, platform);
+    return super.sendSms(phone, graphCode, captchaKey);
   }
 }

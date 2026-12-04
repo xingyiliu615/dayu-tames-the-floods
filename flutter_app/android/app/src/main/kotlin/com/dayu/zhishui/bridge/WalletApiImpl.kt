@@ -1,4 +1,4 @@
-﻿package com.dayu.zhishui.bridge
+package com.dayu.zhishui.bridge
 
 import android.app.Activity
 import com.alipay.sdk.app.PayTask
@@ -33,6 +33,10 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
         // moved from WalletActivity.kt:112-188（loadWallets 的网络与解析）
         val (response, error) = awaitJson { IlifeApi.walletOwnerWithToken(appToken, it) }
         if (response == null) throw BridgeError.network("加载钱包失败：${error ?: "网络错误"}")
+        // 没有钱包端点的账号：服务端返回成功但没有 data。按「暂无钱包」处理，不报错。
+        if (response.optInt("code", -1) == 0 && (!response.has("data") || response.isNull("data"))) {
+            return@withContext emptyList()
+        }
         val wallets = try {
             WalletResponseParser.parseWallets(response)
         } catch (e: IllegalArgumentException) {
@@ -75,6 +79,10 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
         }
         if (score == null) {
             TokenValidity.expiredMessage(response, true)?.let { throw BridgeError.authExpired(it) }
+            // 没有积分档案的账号：服务端明确返回「用户不存在积分信息」，给中性文案。
+            if (response?.optString("msg").orEmpty().contains("不存在积分")) {
+                throw BridgeError.invalid("该账号暂无积分信息")
+            }
             throw BridgeError.unknown("可用积分加载失败，请下拉刷新后重试")
         }
         score.toLong()

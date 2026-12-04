@@ -73,7 +73,6 @@ List<AccountSummary> fakeAccounts() => <AccountSummary>[
     alipayLoginStatus: '随用水登录可用',
     deviceSummary: '2 台设备',
     hasAppToken: true,
-    hasPointsToken: true,
   ),
   AccountSummary(
     accountId: 'acct-2',
@@ -84,7 +83,6 @@ List<AccountSummary> fakeAccounts() => <AccountSummary>[
     alipayLoginStatus: '未登录',
     deviceSummary: '无设备',
     hasAppToken: false,
-    hasPointsToken: false,
   ),
 ];
 

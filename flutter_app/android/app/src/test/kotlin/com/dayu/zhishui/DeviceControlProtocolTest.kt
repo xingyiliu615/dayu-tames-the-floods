@@ -187,13 +187,12 @@ class DeviceControlProtocolTest {
         assertEquals("13800000000", body.getString("un"))
     }
 
-    @Test fun miniLoginUsesCurrentApiVersionAndKeepsItsExistingFieldsWithoutAppSignature() {
+    @Test fun miniLoginKeepsItsExistingFieldsWithoutAppSignature() {
         val request = capture { done ->
             IlifeApi.login("13800000000", "123456", false) { _, error -> done(error) }
         }
         assertEquals("1,5", request.getRequestProperty("ApplicationType"))
-        // P3'：1,5 登录的旧 VersionCode（2.0.83 / 2.0.178）仍被服务端拒绝；两条通道统一 3.1.9。
-        assertEquals("3.1.9", request.getRequestProperty("VersionCode"))
+        assertEquals("2.0.83", request.getRequestProperty("VersionCode"))
         assertNull(request.url.query)
         val body = JSONObject(request.body.toString("UTF-8"))
         assertEquals(4, body.length())

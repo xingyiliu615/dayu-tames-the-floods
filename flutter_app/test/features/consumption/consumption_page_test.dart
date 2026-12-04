@@ -98,7 +98,6 @@ Future<void> _pump(
               alipayLoginStatus: '未登录',
               deviceSummary: '暂无设备',
               hasAppToken: true,
-              hasPointsToken: true,
             ),
           ]),
         ),

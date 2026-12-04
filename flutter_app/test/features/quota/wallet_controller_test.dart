@@ -207,7 +207,6 @@ AccountSummary _accountWithoutToken() => AccountSummary(
   alipayLoginStatus: '未登录',
   deviceSummary: '暂无设备',
   hasAppToken: false,
-  hasPointsToken: false,
 );
 
 class _MemoryPendingStore extends PendingRechargeStore {

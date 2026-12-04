@@ -30,11 +30,6 @@
 # F9（应用内更新）：AppUpdates.kt 需要双源检查、语义化版本、ETag、下载/校验所需的
 # 纯函数与资产命名（经用户确认）。该文件改为与 tool/core-baseline-f9/AppUpdates.kt
 # 逐字节比较，F9 之后的任何改动仍会失败。
-#
-# P3'（积分凭据）：IlifeApi.java 的 1,5 登录 VersionCode 由 2.0.83 先后提到 2.0.178、
-# 3.1.9（服务端对旧版本返回「请升级最新 app」，经用户确认；2.0.178 仍被拒）。该行在
-# normalize 中归一化回旧值后比较，其余行/其余文件仍逐字节比较；登记见
-# docs/core-change-allowlist.md。
 set -euo pipefail
 
 # 仓库根目录（本脚本位于 flutter_app/tool/）
@@ -143,7 +138,6 @@ normalize() {
     -e 's#dayu-zhishui/dayu-zhishui#nocookies111/life-798#g' \
     -e 's/DayuZhishui-/WaterWidget-/g' \
     -e 's#DayuZhishui/#WaterWidget/#g' \
-    -e 's/asApp ? "1,1" : "1,5", "3\.1\.9"/asApp ? "1,1" : "1,5", asApp ? "3.1.9" : "2.0.83"/' \
     -e 's/MainActivity/ConfigActivity/g' \
     -e 's/NativeRoutes\.EXTRA_OPEN_WATER_RECOVERY/ConfigActivity.EXTRA_OPEN_WATER_RECOVERY/g' \
     -e '/\.putExtra(NativeRoutes\.EXTRA_ROUTE, NativeRoutes\.ROUTE_HOME)/d' \

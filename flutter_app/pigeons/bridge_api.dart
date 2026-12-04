@@ -115,9 +115,6 @@ class AccountSummary {
 
   /// 是否存在用水登录凭据（接水记录、钱包、充值需要）。
   bool hasAppToken;
-
-  /// 是否存在积分凭据（旧版「积分登录」产生的 1,5 通道 token；积分读取与积分任务需要）。
-  bool hasPointsToken;
 }
 
 class AccountLoginStatus {
@@ -380,12 +377,7 @@ abstract class LoginApi {
   Captcha loadCaptcha(String phone);
 
   @async
-  void sendSms(
-    String phone,
-    String graphCode,
-    String captchaKey,
-    LoginPlatformEnum platform,
-  );
+  void sendSms(String phone, String graphCode, String captchaKey);
 
   @async
   LoginResult login(String phone, String smsCode, LoginPlatformEnum platform);

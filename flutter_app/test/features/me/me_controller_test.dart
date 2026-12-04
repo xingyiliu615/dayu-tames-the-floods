@@ -165,6 +165,22 @@ void main() {
       expect(repository.listCalls, greaterThanOrEqualTo(2));
     });
 
+    test('下拉刷新不重新发起登录状态检查', () async {
+      final repository = MemoryAccountRepository(fakeAccounts());
+      final container = _container(account: repository);
+      final controller = container.read(meControllerProvider.notifier);
+      await controller.load();
+      final afterLoad = repository.checkCalls;
+      expect(afterLoad, greaterThan(0));
+
+      await controller.refresh();
+      await controller.refresh();
+
+      // 刷新只重读列表；状态探测是网络请求，重复触发会把瞬时失败显示成「已失效」。
+      expect(repository.checkCalls, afterLoad);
+      expect(repository.listCalls, greaterThanOrEqualTo(3));
+    });
+
     test('检查登录状态失败返回可读错误', () async {
       final repository = MemoryAccountRepository(fakeAccounts())
         ..failCheck = true;

@@ -8,12 +8,6 @@ abstract final class LoginStrings {
   static const String reloginTitle = '重新登录';
   static const String subtitle = '用手机号短信登录，额度、积分与任务随登录可用。';
 
-  /// 积分验证（1,5 通道）：不带「开通」等付费暗示，只说明要再做一次短信验证。
-  static const String verifyTitle = '验证积分功能';
-  static const String verifySubtitle =
-      '积分读取与积分任务需要再用同一手机号完成一次短信验证，会重新收取一条验证码；不影响当前登录与设备使用。';
-  static const String verifyAction = '验证';
-
   static const String action = '登录';
 
   static const String phoneLabel = '手机号';
@@ -53,7 +47,4 @@ abstract final class LoginStrings {
 
   static String reloginHint(String maskedPhone) =>
       '正在为 $maskedPhone 重新登录，请再次输入该手机号并接收验证码。';
-
-  static String verifyReloginHint(String maskedPhone) =>
-      '正在为 $maskedPhone 验证积分功能，请再次输入该手机号并接收验证码。';
 }

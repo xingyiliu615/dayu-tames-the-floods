@@ -24,6 +24,7 @@ class MeController extends Notifier<MeState> {
   Future<void>? _inFlight;
   bool _started = false;
   bool _statusesRequested = false;
+  final Set<String> _autoChecking = {};
   int _statusGeneration = 0;
 
   @override
@@ -53,8 +54,10 @@ class MeController extends Notifier<MeState> {
       _run(initial: true, checkStatuses: checkStatuses);
 
   Future<void> refresh() {
-    _statusesRequested = false;
-    return _run(initial: false, checkStatuses: true);
+    // 下拉刷新只重读账号列表，不重新发起登录状态探测：
+    // 状态探测是网络请求，瞬时失败会把「有效」显示成「已失效」；状态只在首次加载、
+    // 登录/切换/删除后以及用户点「检查登录状态」时刷新。
+    return _run(initial: false, checkStatuses: false);
   }
 
   /// 登录 / 切换 / 删除账号后重新读取账号列表。
@@ -244,13 +247,18 @@ class MeController extends Notifier<MeState> {
     state = state.copyWith(status: MeStatus.error, error: error);
   }
 
-  /// 首次加载 / 下拉刷新后触发一次原生登录状态检查；结果经事件流回到本类。
+  /// 首次加载 / 登录后触发一次原生登录状态检查；结果经事件流回到本类。
   void _ensureStatusChecks(List<AccountSummary> accounts) {
     if (_statusesRequested || accounts.isEmpty) return;
     _statusesRequested = true;
     final repository = ref.read(accountRepositoryProvider);
     for (final account in accounts) {
-      unawaited(repository.checkLoginStatus(account.accountId));
+      if (!_autoChecking.add(account.accountId)) continue;
+      unawaited(
+        repository
+            .checkLoginStatus(account.accountId)
+            .whenComplete(() => _autoChecking.remove(account.accountId)),
+      );
     }
   }
 

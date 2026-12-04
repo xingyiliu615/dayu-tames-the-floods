@@ -699,9 +699,7 @@ data class AccountSummary (
   val alipayLoginStatus: String,
   val deviceSummary: String,
   /** 是否存在用水登录凭据（接水记录、钱包、充值需要）。 */
-  val hasAppToken: Boolean,
-  /** 是否存在积分凭据（旧版「积分登录」产生的 1,5 通道 token；积分读取与积分任务需要）。 */
-  val hasPointsToken: Boolean
+  val hasAppToken: Boolean
 )
  {
   companion object {
@@ -714,8 +712,7 @@ data class AccountSummary (
       val alipayLoginStatus = pigeonVar_list[5] as String
       val deviceSummary = pigeonVar_list[6] as String
       val hasAppToken = pigeonVar_list[7] as Boolean
-      val hasPointsToken = pigeonVar_list[8] as Boolean
-      return AccountSummary(accountId, maskedPhone, title, isCurrent, appLoginStatus, alipayLoginStatus, deviceSummary, hasAppToken, hasPointsToken)
+      return AccountSummary(accountId, maskedPhone, title, isCurrent, appLoginStatus, alipayLoginStatus, deviceSummary, hasAppToken)
     }
   }
   fun toList(): List<Any?> {
@@ -728,7 +725,6 @@ data class AccountSummary (
       alipayLoginStatus,
       deviceSummary,
       hasAppToken,
-      hasPointsToken,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -739,7 +735,7 @@ data class AccountSummary (
       return true
     }
     val other = other as AccountSummary
-    return BridgeApiPigeonUtils.deepEquals(this.accountId, other.accountId) && BridgeApiPigeonUtils.deepEquals(this.maskedPhone, other.maskedPhone) && BridgeApiPigeonUtils.deepEquals(this.title, other.title) && BridgeApiPigeonUtils.deepEquals(this.isCurrent, other.isCurrent) && BridgeApiPigeonUtils.deepEquals(this.appLoginStatus, other.appLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.alipayLoginStatus, other.alipayLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.deviceSummary, other.deviceSummary) && BridgeApiPigeonUtils.deepEquals(this.hasAppToken, other.hasAppToken) && BridgeApiPigeonUtils.deepEquals(this.hasPointsToken, other.hasPointsToken)
+    return BridgeApiPigeonUtils.deepEquals(this.accountId, other.accountId) && BridgeApiPigeonUtils.deepEquals(this.maskedPhone, other.maskedPhone) && BridgeApiPigeonUtils.deepEquals(this.title, other.title) && BridgeApiPigeonUtils.deepEquals(this.isCurrent, other.isCurrent) && BridgeApiPigeonUtils.deepEquals(this.appLoginStatus, other.appLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.alipayLoginStatus, other.alipayLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.deviceSummary, other.deviceSummary) && BridgeApiPigeonUtils.deepEquals(this.hasAppToken, other.hasAppToken)
   }
 
   override fun hashCode(): Int {
@@ -752,11 +748,10 @@ data class AccountSummary (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.alipayLoginStatus)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.deviceSummary)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.hasAppToken)
-    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.hasPointsToken)
     return result
   }
   override fun toString(): String {
-    return "AccountSummary(accountId=$accountId, maskedPhone=$maskedPhone, title=$title, isCurrent=$isCurrent, appLoginStatus=$appLoginStatus, alipayLoginStatus=$alipayLoginStatus, deviceSummary=$deviceSummary, hasAppToken=$hasAppToken, hasPointsToken=$hasPointsToken)"
+    return "AccountSummary(accountId=$accountId, maskedPhone=$maskedPhone, title=$title, isCurrent=$isCurrent, appLoginStatus=$appLoginStatus, alipayLoginStatus=$alipayLoginStatus, deviceSummary=$deviceSummary, hasAppToken=$hasAppToken)"
   }
 }
 
@@ -2695,7 +2690,7 @@ val BridgeApiPigeonMethodCodec = StandardMethodCodec(BridgeApiPigeonCodec())
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface LoginApi {
   suspend fun loadCaptcha(phone: String): Captcha
-  suspend fun sendSms(phone: String, graphCode: String, captchaKey: String, platform: LoginPlatformEnum)
+  suspend fun sendSms(phone: String, graphCode: String, captchaKey: String)
   suspend fun login(phone: String, smsCode: String, platform: LoginPlatformEnum): LoginResult
   suspend fun inspectToken(token: String, expectedPhone: String): TokenInspection
 
@@ -2735,10 +2730,9 @@ interface LoginApi {
             val phoneArg = args[0] as String
             val graphCodeArg = args[1] as String
             val captchaKeyArg = args[2] as String
-            val platformArg = args[3] as LoginPlatformEnum
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                api.sendSms(phoneArg, graphCodeArg, captchaKeyArg, platformArg)
+                api.sendSms(phoneArg, graphCodeArg, captchaKeyArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
