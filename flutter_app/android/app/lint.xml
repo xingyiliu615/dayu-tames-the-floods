@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!--
+        CORE 文件不可修改：F5 的实时更新调用位于 AppNotifications.canPromote，
+        由 LiveUpdateSupport.isSupported(SDK_INT) 间接保证 API 36；lint 无法从间接
+        判断推断版本，因此只对该文件忽略 NewApi，其余文件/规则保持默认。
+        （v1.0.0 的发布 CI 也是因为这条 NewApi 在 lintDebug 失败。）
+    -->
+    <issue id="NewApi">
+        <ignore path="src/main/java/com/dayu/zhishui/AppNotifications.java"/>
+    </issue>
+</lint>

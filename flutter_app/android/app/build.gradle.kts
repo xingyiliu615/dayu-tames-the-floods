@@ -35,6 +35,11 @@ android {
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
+    // 只忽略 CORE 里已知的 NewApi（见 app/lint.xml），其余 lint 错误仍会阻断构建。
+    lint {
+        lintConfig = file("lint.xml")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
