@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HyperOS 适配：根布局用 @android:id/background 让系统裁圆角。
+     会话 8：配色 / 圆角 / 字体对齐新主题（design-spec：卡片 24、按钮胶囊、onSurface 文字），
+     内容在可用高度内垂直居中；文案与数据来源保持不变：文本仍由 WaterWidgetProvider.buildViews 设置。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card_bg"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="12dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="8dp"
+                android:src="@drawable/ic_logo_mark"
+                android:tint="@color/widget_title"
+                android:importantForAccessibility="no"
+                tools:ignore="ContentDescription,UseAppTint" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="出水控制"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/widget_title" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_start"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="点击设置"
+            android:textColor="@color/widget_button_text"
+            android:textSize="15sp"
+            android:fontFamily="sans-serif-medium"
+            android:textAllCaps="false"
+            android:letterSpacing="0"
+            android:background="@drawable/widget_button_bg"
+            android:stateListAnimator="@null"
+            android:elevation="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="16dp" />
+
+        <TextView
+            android:id="@+id/widget_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="未配置 · 点击设置"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif"
+            android:textColor="@color/widget_status_text"
+            android:gravity="center"
+            android:layout_marginTop="10dp" />
+    </LinearLayout>
+</FrameLayout>

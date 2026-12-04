@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 会话 8：Android 12+ 动态取色（浅色）。色调用系统 Material You 资源：
+     页面/卡片取中性色，按钮/通知/启动页图标底取强调色。 -->
+<resources>
+    <color name="widget_bg">@android:color/system_neutral1_50</color>
+    <color name="widget_title">@android:color/system_neutral1_900</color>
+    <color name="widget_status_text">@android:color/system_neutral1_700</color>
+    <color name="widget_button_bg">@android:color/system_accent1_600</color>
+    <color name="widget_button_text">@android:color/system_accent1_10</color>
+
+    <color name="notification_accent">@android:color/system_accent1_600</color>
+
+    <color name="splash_background">@android:color/system_neutral1_50</color>
+    <color name="splash_icon_background">#00677D</color>
+
+    <!-- F6：应用图标固定品牌底色，不用动态取色；保证纸色碗+浅色水珠始终可辨。 -->
+    <color name="ic_launcher_background">#00677D</color>
+</resources>

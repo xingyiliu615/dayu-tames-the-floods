@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 候选 A：水滴 + 播放负形（启动）。单色、无文字；图形位于 108dp 画布的 66dp 安全区内。 -->
+<svg xmlns="http://www.w3.org/2000/svg"
+    width="512"
+    height="512"
+    viewBox="0 0 108 108">
+    <path
+        fill="#0097A7"
+        fill-rule="evenodd"
+        d="M54 26C54 26 31 49.5 31 63C31 74.7 41.3 83 54 83C66.7 83 77 74.7 77 63C77 49.5 54 26 54 26ZM50 51.5L68 62L50 72.5Z" />
+</svg>

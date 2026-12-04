@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F6：Android 13+ themed icon 单色层。实心碗 + 水珠，系统按壁纸着色。
+     图形外接矩形 <=52 x 52dp，居中。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 29 59.357 C 29 67.69 39.714 76.024 54 76.024 C 68.286 76.024 79 67.69 79 59.357 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 29 59.357 A 25 5.357 0 1 1 79 59.357 A 25 5.357 0 1 1 29 59.357 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 46.857 72.452 H 61.143 L 62.81 76.976 C 63.167 77.69 62.69 78.405 61.857 78.405 H 46.143 C 45.31 78.405 44.833 77.69 45.19 76.976 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 54 29.595 C 54 29.595 48.762 37.452 48.762 42.69 C 48.762 47.452 51.143 49.833 54 49.833 C 56.857 49.833 59.238 47.452 59.238 42.69 C 59.238 37.452 54 29.595 54 29.595 Z" />
+</vector>

@@ -1,0 +1,242 @@
+name: Android CI and Release
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Flutter build
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+
+      - name: Install required Android SDK packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Use example secrets for PR builds
+        run: cp secrets.properties.example secrets.properties
+
+      - name: Flutter dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+
+      - name: Flutter analyze
+        working-directory: flutter_app
+        run: flutter analyze
+
+      - name: Flutter tests
+        working-directory: flutter_app
+        run: flutter test
+
+      - name: Kotlin CORE unit tests
+        working-directory: flutter_app
+        run: |
+          FLUTTER_SDK="$(dirname "$(dirname "$(command -v flutter)")")"
+          printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$FLUTTER_SDK" "$ANDROID_HOME" > android/local.properties
+          cd android && ./gradlew testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Build debug APK
+        working-directory: flutter_app
+        run: flutter build apk --debug --target-platform android-arm64
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: DayuZhishui-test-reports
+          path: |
+            flutter_app/build/app/reports/tests/**
+            flutter_app/build/app/test-results/**
+          if-no-files-found: ignore
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: DayuZhishui-debug-apk
+          path: flutter_app/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+
+  release:
+    name: Build and publish Android release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+
+      - name: Install required Android SDK packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Verify release tag matches app version
+        run: |
+          version_name="$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' flutter_app/android/app/build.gradle.kts | head -n 1)"
+          test -n "$version_name"
+          test "$GITHUB_REF_NAME" = "v$version_name"
+
+      - name: Generate secrets.properties
+        env:
+          API_GATEWAY: ${{ secrets.API_GATEWAY }}
+          SIGN_SALT: ${{ secrets.SIGN_SALT }}
+          APP_SIGN_SALT: ${{ secrets.APP_SIGN_SALT }}
+          MINI_SIGN_SALT: ${{ secrets.MINI_SIGN_SALT }}
+          API_CID: ${{ secrets.API_CID }}
+        run: |
+          test -n "$API_GATEWAY"
+          test -n "$SIGN_SALT"
+          test -n "$APP_SIGN_SALT"
+          test -n "$MINI_SIGN_SALT"
+          test -n "$API_CID"
+          printf 'API_GATEWAY=%s\n' "$API_GATEWAY" > secrets.properties
+          printf 'SIGN_SALT=%s\n' "$SIGN_SALT" >> secrets.properties
+          printf 'APP_SIGN_SALT=%s\n' "$APP_SIGN_SALT" >> secrets.properties
+          printf 'MINI_SIGN_SALT=%s\n' "$MINI_SIGN_SALT" >> secrets.properties
+          printf 'API_CID=%s\n' "$API_CID" >> secrets.properties
+
+      - name: Check release signing configuration
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+
+      - name: Run Flutter tests
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Run Kotlin CORE unit tests and Android lint
+        working-directory: flutter_app
+        run: |
+          FLUTTER_SDK="$(dirname "$(dirname "$(command -v flutter)")")"
+          printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$FLUTTER_SDK" "$ANDROID_HOME" > android/local.properties
+          cd android && ./gradlew testDebugUnitTest lintDebug --no-daemon --stacktrace
+
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: flutter_app
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/dayu-zhishui-release.jks"
+          ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/dayu-zhishui-release.jks" flutter build apk --release --target-platform android-arm64
+
+      - name: Verify release APK signature
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPECTED_RELEASE_CERT_SHA256: ${{ secrets.EXPECTED_RELEASE_CERT_SHA256 }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/dayu-zhishui-release.jks"
+          keytool -list -v -keystore "$RUNNER_TEMP/dayu-zhishui-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep "SHA256:"
+          apk_path="flutter_app/build/app/outputs/flutter-apk/app-release.apk"
+          signer_output="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk_path")"
+          printf '%s\n' "$signer_output"
+          actual_cert_sha256="$(printf '%s\n' "$signer_output" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+          test "$actual_cert_sha256" = "$EXPECTED_RELEASE_CERT_SHA256"
+
+      - name: Preserve R8 mapping
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: DayuZhishui-${{ github.ref_name }}-r8-mapping
+          path: flutter_app/build/app/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+
+      - name: Prepare release APK and SHA-256
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          apk_path="flutter_app/build/app/outputs/flutter-apk/app-release.apk"
+          test -f "$apk_path"
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          asset="$RUNNER_TEMP/release-assets/DayuZhishui-${version}-arm64-v8a.apk"
+          cp "$apk_path" "$asset"
+          (cd "$RUNNER_TEMP/release-assets" && sha256sum "DayuZhishui-${version}-arm64-v8a.apk" > "DayuZhishui-${version}-arm64-v8a.apk.sha256")
+          test -s "$asset.sha256"
+
+      - name: Upload signed release APK and checksum
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: DayuZhishui-${{ github.ref_name }}-release-assets
+          path: |
+            ${{ runner.temp }}/release-assets/DayuZhishui-*-arm64-v8a.apk
+            ${{ runner.temp }}/release-assets/DayuZhishui-*-arm64-v8a.apk.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          asset="$RUNNER_TEMP/release-assets/DayuZhishui-${version}-arm64-v8a.apk"
+          checksum="$asset.sha256"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release already exists; keeping its current state and assets unchanged."
+          else
+            gh release create "$GITHUB_REF_NAME" "$asset" "$checksum" --generate-notes
+          fi

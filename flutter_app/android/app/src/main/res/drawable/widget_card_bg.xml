@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 会话 8：小部件卡片背景。圆角取 AppCorner.xl(24dp)，填充取 surface，无描边/阴影（对齐 design-spec 卡片）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_bg" />
+    <corners android:radius="24dp" />
+</shape>

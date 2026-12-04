@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 候选 C：水滴滑钮 + 开关轨道（启动/停止）。单色、无文字；图形位于 108dp 画布的 66dp 安全区内。 -->
+<svg xmlns="http://www.w3.org/2000/svg"
+    width="512"
+    height="512"
+    viewBox="0 0 108 108">
+    <rect
+        x="26"
+        y="35"
+        width="56"
+        height="38"
+        rx="19"
+        fill="none"
+        stroke="#0097A7"
+        stroke-width="7" />
+    <path
+        fill="#0097A7"
+        d="M66 42C66 42 57 50.5 57 57C57 61.9 60.7 66 66 66C71.3 66 75 61.9 75 57C75 50.5 66 42 66 42Z" />
+</svg>
