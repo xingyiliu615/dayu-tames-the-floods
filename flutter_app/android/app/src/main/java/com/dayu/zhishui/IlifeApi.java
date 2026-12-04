@@ -137,7 +137,7 @@ public class IlifeApi {
                     body.put("cid", CID);
                 }
                 String resp = httpRawApp("POST", url, body.toString(), null,
-                        asApp ? "1,1" : "1,5", asApp ? "3.1.9" : "2.0.178");
+                        asApp ? "1,1" : "1,5", "3.1.9");
                 cb.onResult(new JSONObject(resp), null);
             } catch (java.io.IOException | JSONException e) {
                 cb.onResult(null, e.getMessage());

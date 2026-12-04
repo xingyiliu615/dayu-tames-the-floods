@@ -1710,7 +1710,7 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - UI：账号卡在「有 appToken 且无积分凭据」时显示可跳过的「验证积分功能」文字按钮，打开 `LoginPage(platform: alipay)`；文案写明会再收一次验证码、不影响当前登录与设备使用（无「开通」措辞）。
 - 兼容：app 登录只覆盖 `appToken`，不清除 `token`；历史 1,5 凭据保持核心原有行为。
 - 风险：1,5 登录体仍带 `openCode:""`（`IlifeApi.java:130`），服务端是否接受无法从代码判断；失败只影响「验证积分功能」，不影响用水登录。
-- 后续（P3'，经用户授权改 CORE）：实测 1,5 登录被服务端以「登录失败，请升级最新 app」拒绝（`VersionCode=2.0.83` 过旧）；把 `IlifeApi.java` 1,5 登录的 VersionCode 改为 `2.0.178`（与已验证可用的 1,5 积分接口同版本），其余协议/签名/UA 不变；更新既有 Kotlin 单测断言该请求头，已登记 `docs/core-change-allowlist.md` 并由 `check_core_unchanged.sh` 单行归一化。若仍被拒，下一步试 `3.1.9`。
+- 后续（P3'，经用户授权改 CORE）：实测 1,5 登录被服务端以「登录失败，请升级最新 app」拒绝（`VersionCode=2.0.83` 过旧）；先改 `2.0.178`（仍被拒），再与 app 通道统一为 `3.1.9`（`IlifeApi.java` 1,5 登录行），协议/签名/UA 不变；更新 Kotlin 单测断言该请求头，已登记 `docs/core-change-allowlist.md` 并由 `check_core_unchanged.sh` 单行归一化。本地用假验证码探测确认 2.0.83/3.1.9 的请求都能走到「短信验证码错误」，即版本门在验证码校验之后或不存在。
 
 
 

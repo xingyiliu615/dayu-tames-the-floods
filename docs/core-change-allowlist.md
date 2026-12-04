@@ -51,4 +51,4 @@
 | `kotlin/com/water/widget/TaskForegroundService.kt` | 第 640-641 行 | F5：通知构建移交给 `TaskNotifications`（呈现层），服务触发/调度/计分逻辑未改 | 2026-12-03 | F5 |
 | `kotlin/com/water/widget/TaskNotificationTextFormatter.kt` | 全文（138 行） | F5：新增短文本/公开版本字段；标题改为「今日任务」；补第 x/共 y 进度；账号标签脱敏（不出现完整手机号） | 2026-12-03 | F5 |
 | `kotlin/com/water/widget/AppUpdates.kt` | 全文（原 100 行 → F9 版） | F9：更新源改为 `xingyiliu615/-` 与 `liu-xingyi-starrr/dayu-tames-the-floods`；语义化版本、预发布忽略、双源取高版本、8 秒超时、ETag 缓存；固定资产名 `<slug>-<version>-arm64-v8a.apk` 与 `.sha256`；新增主机白名单/哈希/APK 身份校验纯函数。宿主下载/安装与事件流在 bridge 新增文件，不在 CORE。 | 2026-12-04 | F9 |
-| `java/com/water/widget/IlifeApi.java` | 第 139-143 行（1,5 登录 VersionCode） | P3'：服务端对 `POST /acc/login` 的 1,5 旧版本返回「登录失败，请升级最新 app」；仅把 VersionCode `2.0.83` 改为 `2.0.178`（与已验证可用的 1,5 积分接口同版本），协议、签名、UA、请求体不变；`check_core_unchanged.sh` 对该行做单行归一化。 | 2026-12-04 | P3' |
+| `java/com/water/widget/IlifeApi.java` | 第 139-140 行（1,5 登录 VersionCode） | P3'：服务端对 `POST /acc/login` 的 1,5 旧版本返回「登录失败，请升级最新 app」；VersionCode 由 `2.0.83` 先改 `2.0.178`（仍被拒），再改为与 app 通道一致的 `3.1.9`。协议、签名、UA、请求体不变；`check_core_unchanged.sh` 对该行做单行归一化。 | 2026-12-04 | P3' |
