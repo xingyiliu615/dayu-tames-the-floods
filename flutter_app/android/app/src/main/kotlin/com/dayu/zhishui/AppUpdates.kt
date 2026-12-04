@@ -33,7 +33,7 @@ enum class UpdateSource(val label: String) {
 
 enum class AutoUpdateCheck(val label: String, val intervalMillis: Long?) {
     OFF("关闭", null),
-    ON_OPEN("每次打开应用", 0L),
+    ON_OPEN("每天一次（打开应用时）", 0L),
     DAILY("每天一次", 24 * 60 * 60 * 1000L),
     WEEKLY("每周一次", 7 * 24 * 60 * 60 * 1000L);
 
@@ -129,17 +129,19 @@ data class AppRelease(
             val assets = json.optJSONArray("assets") ?: json.optJSONArray("attach_files")
             val apkUrl: String
             val shaUrl: String
-            if (assets != null) {
+            if (assets != null && assets.length() > 0) {
                 apkUrl = findAssetUrl(assets, apkName)
                     ?: throw IOException("新版本安装包尚未就绪，请稍后重试")
                 shaUrl = findAssetUrl(assets, shaName)
                     ?: throw IOException("新版本校验文件尚未就绪，请稍后重试")
-            } else {
-                // Gitee 的 release 对象不一定带 assets；按 Gitee 固定附件路径构造，
+            } else if (source == UpdateSource.GITEE) {
+                // Gitee 的 release 对象常常返回空 assets；按 Gitee 固定附件路径构造，
                 // 下载前仍会校验主机白名单与固定文件名。
                 val base = "$GITEE_PROJECT_URL/releases/download/$tag"
                 apkUrl = "$base/$apkName"
                 shaUrl = "$base/$shaName"
+            } else {
+                throw IOException("新版本安装包尚未就绪，请稍后重试")
             }
             if (!isAllowedUpdateHost(apkUrl) || !isAllowedUpdateHost(shaUrl)) {
                 throw IOException("更新地址不在允许的主机范围内")

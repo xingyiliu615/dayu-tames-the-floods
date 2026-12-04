@@ -131,7 +131,7 @@ abstract final class MeStrings {
   static const String updateChecking = '正在检查更新…';
   static const String updatePolicy = '自动检查更新';
   static const String updatePolicyOff = '关闭';
-  static const String updatePolicyOnOpen = '每次打开应用';
+  static const String updatePolicyOnOpen = '每天一次（打开应用时）';
   static const String updatePolicyDaily = '每天一次';
   static const String updatePolicyWeekly = '每周一次';
   static const String updatePolicySheetMessage = '打开应用时，按所选频率检查新版本；自动检查最多每 24 小时一次。';

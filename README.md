@@ -111,7 +111,43 @@ bash flutter_app/tool/check_core_unchanged.sh   # Flutter 副本 vs legacy/src/m
 bash flutter_app/tool/check_core_vs_tag.sh      # legacy/src/main vs pre-flutter tag
 ```
 
-GitHub PR 验证使用示例配置构建 Flutter（`flutter analyze` / `flutter test` / Kotlin CORE 测试 / debug APK），不需要真实服务参数；标签发布还需配置上述五项 API Secrets，以及 `ANDROID_KEYSTORE_BASE64` 和三个签名密码 / 别名 Secrets。推送 `v*` 标签会触发发布流水线，已有同名 Release 时流水线不会替换其附件。
+GitHub PR 验证使用示例配置构建 Flutter（`flutter analyze` / `flutter test` / Kotlin CORE 测试 / debug APK），不需要真实服务参数；标签发布还需配置上述五项 API Secrets，以及 `ANDROID_KEYSTORE_BASE64`、三个签名密码 / 别名 Secrets 与 `EXPECTED_RELEASE_CERT_SHA256`。推送 `v*` 标签会触发发布流水线，已有同名 Release 时流水线不会替换其附件。
+
+### 发布签名（只给命令，请在本机执行）
+
+仓库不保存 keystore、密码或真实参数。第一次正式发布前，请生成**最终** release keystore 并立即离线备份两次；丢失后无法再给已安装用户发布可覆盖升级的版本。不要把 keystore、base64 或密码发到聊天、Issue 或提交里。
+
+```bash
+# 仅示意，请自行替换路径与 DN；执行时会交互询问密码
+keytool -genkeypair -v -keystore ~/dayu-release.jks \
+  -alias dayu-release -keyalg RSA -keysize 4096 -validity 10000 \
+  -dname "CN=DayuZhishui, O=DayuZhishui, C=CN"
+
+# 仅在本机生成 CI 用的 base64；不要打印到终端或日志
+base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
+```
+
+GitHub Actions Secrets 名称与含义：
+
+| Secret | 含义 |
+|---|---|
+| `API_GATEWAY` / `SIGN_SALT` / `APP_SIGN_SALT` / `MINI_SIGN_SALT` / `API_CID` | 业务构建参数（只在 CI 临时写入 `secrets.properties`） |
+| `ANDROID_KEYSTORE_BASE64` | 最终 release keystore 的 base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore 密码 |
+| `ANDROID_KEY_ALIAS` | key alias |
+| `ANDROID_KEY_PASSWORD` | key 密码 |
+| `EXPECTED_RELEASE_CERT_SHA256` | 最终证书的 SHA-256（用于 CI 校验产物签名） |
+
+> 第一次正式发布必须用最终密钥签名。此前用 debug 或测试密钥安装的版本无法覆盖升级，需要先卸载；卸载会丢失本机数据。发布前请按 [发布清单](docs/RELEASE_CHECKLIST.md) 逐项验证，安全报告见 [SECURITY.md](SECURITY.md)。
+
+Gitee 附件上传（令牌只从环境变量读取，不写入仓库）：
+
+```bash
+GITEE_TOKEN=... bash tool/publish_gitee_release.sh --tag v1.0.0 \
+  --apk /path/DayuZhishui-1.0.0-arm64-v8a.apk --dry-run
+```
+
+确认 dry-run 输出后去掉 `--dry-run` 才会真正上传。GitHub 为主仓库，Gitee 为单向同步/发布副本；不要反向 force-push。
 
 APK 默认输出位置：
 

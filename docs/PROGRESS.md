@@ -169,6 +169,7 @@
 - D120（P1/图标与赞助）：自适应图标前景/单色层的图形外接矩形改为 **50.00 × 48.80dp**（≤52×52dp，居中于 54,54），启动页复用同层时占所在圆直径 **69.44%**（≤70%）；由 `bowl-drop.svg` 的 `data-icon-mark-size="50"` 驱动 `export_logo.py`，不手改生成的 XML。移除关于页「支持开发者」入口、爱发电链接与文案、隐私说明/事实中的对应条目；仓库原本没有 `FUNDING.yml` 与二维码资源。`docs/logo/preview.png` 改为最终图形的圆形/圆角方形/水滴形 × 浅色/深色/单色预览。（2026-12-04）
 - D121（P2/第三方提及）：P2 第 1 步判定存在明确声明的 GPL-3.0 派生源码（D13、`NOTICE.md`、`docs/THIRD_PARTY_REUSE.md`）。按用户 2026-12-04 的决定（选项 A）**保留 GPL-3.0 与必要署名**，只清理非必要提及；新增 `check_forbidden_terms.sh` + `docs/forbidden-terms-allowed.txt`（14 个必要声明文件）。不删除/改写历史。（2026-12-04）
 - D122（F9/更新链路）：更新源改为 GitHub `xingyiliu615/-` 与 Gitee `liu-xingyi-starrr/dayu-tames-the-floods`（BuildConfig 注入）；自动模式两源各 8 秒超时、取版本更高者；语义化版本、预发布不提示、ETag 缓存、自动检查最多 24 小时一次。仅 `AppUpdates.kt` 一个 CORE 文件改写（F9 基线独立比对）；新增 bridge `UpdateDownloader`、下载进度事件流与 `UpdateApiImpl` 适配。应用内下载固定资产名 APK + `.sha256`，校验哈希/包名/版本/签名后交系统安装器。新增 `REQUEST_INSTALL_PACKAGES` 与非导出 `FileProvider`（用户 2026-12-04 批准）。（2026-12-04）
+- D123（F10/发布流水线）：APK 命名统一为 `DayuZhishui-<version>-arm64-v8a.apk`，校验文件为同名 `.sha256`（内容 `hash  APK 文件名`），F9 与 CI 共用。GitHub Actions 只改名称/产物名/签名校验 Secret 与文档，逻辑保持；第三方 Action 固定到 commit SHA。Gitee 采用「GitHub 主 → Gitee 单向同步 + Release 附件」方案，脚本 `tool/publish_gitee_release.sh` 只用环境变量令牌并支持 `--dry-run`。发布清单、SECURITY、Issue 模板已补。**未生成 keystore、未设置 Secrets、未 push/打 tag/建 Release**。（2026-12-04）
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -711,7 +712,7 @@
 6. **钱包与充值（必须真机真实账号）**：首页额度卡 → 钱包段 → 余额/产品来自服务端；选择产品 → 确认框 →「确认并前往支付宝」→ 取消返回提示「已取消支付」；支付成功提示并刷新余额；待核对订单可「查询本次充值结果」。**真实扣款，仅在有需求时测试。**
 7. **统计/账单（必须真机）**：首页三张统计卡显示今日/本月/本年金额+水量；点任一卡 → 消费记录 →「加载更多账单」追加、支付明细可展开、水量/金额与核心一致。
 8. **任务（必须真机，需真实账号）**：首次进入任务页 → 风险提示（不可关闭）→ 确认 →「运行今日任务」→ 通知栏进度；运行中退后台再回来 → 进度与逐账号状态更新；结束后记录按账号分组显示时间/结果/已核验积分；点「仅看失败」→ 只保留失败记录，计数变「N 条失败记录」，无失败时显示「没有失败记录」。
-9. **设置/更新（真机/模拟器）**：水量显示与兑换比例（开关/金额 0 被 Kotlin 拒绝/恢复默认 0.16 与 500）；应用更新（当前版本、检查更新、前往下载、四档自动检查频率）；关于（版本、上游项目、许可证、免责声明）。
+9. **设置/更新（真机/模拟器）**：水量显示与兑换比例（开关/金额 0 被 Kotlin 拒绝/恢复默认 0.16 与 500）；应用更新（当前版本、双源、应用内下载与系统安装器、自动检查频率）；关于（版本、上游项目、许可证、免责声明）。
 10. **自动任务（必须真机）**：我的 →「自动任务」→ 开启 → 预期申请通知权限；点「每日执行时间」→ 时间选择器为中文 24 小时制 → 保存后摘要变「每天 HH:mm」；未授权精确闹钟时显示「待授权」+「允许定时执行」→ 跳系统「闹钟与提醒」页，返回后状态刷新；「忽略电池优化」→ 跳系统页，返回后显示「已忽略电池优化」；关闭开关 → 摘要「已关闭」。
 11. **二次确认（真机）**：删除账号/删除设备/复制敏感凭据/充值确认 → 均先弹出确认框；取消不执行。
 12. **事件流表现（真机）**：启动/停止设备、运行任务、切换账号、检查更新时，页面状态无需手动刷新即可更新（首页设备按钮、任务进度、账号状态 Chip、更新提示）。
@@ -1626,6 +1627,79 @@
 - 换仓库只改 `app/build.gradle.kts` 的两个 BuildConfig 字段；不要散落到 Dart/README/脚本。
 - `AppUpdates.kt` 改动后必须刷新 `tool/core-baseline-f9/AppUpdates.kt`，否则 `check_core_unchanged.sh` 会失败。
 - 安装权限是特殊权限：用户拒绝时 `canRequestPackageInstalls()` 为 false，应用只跳设置页，不静默安装。
+
+## F10（阶段二）：发布流水线（只写不跑）
+
+> 分支 `feature/v2-polish`；tag `f10-done`。**没有生成 keystore、没有设置 Secrets、没有 push/打远程 tag/建 Release、没有改写历史。**
+> 本地只执行了 `flutter analyze` 与一次 release 构建（可构建性验证）；workflow 未运行。
+
+### 1. 命名规则（F9 与 CI 共用）
+
+| 产物 | 规则 | 示例 |
+|---|---|---|
+| APK | `<ASCII slug>-<version>-arm64-v8a.apk` | `DayuZhishui-1.0.0-arm64-v8a.apk` |
+| 校验文件 | `<APK 文件名>.sha256`，内容 `sha256  APK 文件名` | `DayuZhishui-1.0.0-arm64-v8a.apk.sha256` |
+
+`slug=DayuZhishui` 与 R1 改名后的 Gradle 产物名、原 workflow 产物名一致；`version` 不带 `v`，tag 仍为 `v1.0.0`。
+
+### 2. 签名（只给命令，不执行）
+
+```bash
+keytool -genkeypair -v -keystore ~/dayu-release.jks \
+  -alias dayu-release -keyalg RSA -keysize 4096 -validity 10000 \
+  -dname "CN=DayuZhishui, O=DayuZhishui, C=CN"
+base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
+```
+
+- 立即离线备份 keystore 与密码两份；丢失后无法给已安装用户发布可覆盖升级的版本。
+- 第一次正式发布必须用**最终**密钥；此前 debug/测试密钥安装的版本无法覆盖，需要先卸载（会丢本机数据）。
+- 仓库只保留读取环境变量的 Gradle 签名配置；不提交 keystore、base64、密码。
+- CI 用 `EXPECTED_RELEASE_CERT_SHA256` 校验产物证书。
+
+### 3. GitHub Actions（改自上游 workflow）
+
+- PR `validate`：示例 `secrets.properties`，`flutter analyze/test`、Kotlin CORE 测试、debug 构建；不使用真实参数。
+- `v*` 标签 `release`：注入 5 个业务 Secrets 与签名材料，构建 arm64 release，生成 `.sha256`，创建 Release 并同时上传 APK 与 `.sha256`；同名 Release 已存在时保持其附件不变。
+- 所有第三方 Action 固定到 commit SHA：checkout `11d5960…`、setup-java `cf277c6…`、setup-android `9fc6c4e…`、setup-gradle `ed40850…`、flutter-action `1a44944…`、upload-artifact `ea165f8…`。
+- `permissions` 保持最小：PR `contents: read`，release `contents: write`；无 `set -x`，不 echo secret。
+- 需要手动添加的 Secrets：`API_GATEWAY`、`SIGN_SALT`、`APP_SIGN_SALT`、`MINI_SIGN_SALT`、`API_CID`、`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`、`EXPECTED_RELEASE_CERT_SHA256`。值不用发给我。
+
+### 4. Gitee（查证与方案）
+
+- 能力：Gitee API v5 支持 Release 的创建/查询与 `POST /repos/{owner}/{repo}/releases/{id}/attach_files`；匿名 API 约 60 次/小时；免费账号单个 Release 附件常见上限 100 MB、单仓库附件合计 1 GB（以当前配额页为准）；仓库镜像管理可做 GitHub→Gitee 单向同步（[API](https://gitee.com/api/v5)、[镜像说明](https://help.gitee.com/repository/settings/sync-between-gitee-github)）。
+- 方案：GitHub 为主仓库；代码用 Gitee 镜像或手动 `git push gitee` 单向同步；Release 用 `tool/publish_gitee_release.sh` 上传同一份 APK 与 `.sha256`。令牌只从 `GITEE_TOKEN` 读取，不写入仓库；支持 `--dry-run`，已用真实 release APK 验证 dry-run 输出与校验文件格式。
+- 不在 CI 中保存 Gitee 令牌；由维护者本机执行上传。
+
+### 5. 文档与清单
+
+- `README.md`：简介、功能、构建（自备 `secrets.properties`）、更新来源与校验方式、免责声明、许可证与致谢、联系方式、签名/Secrets/Gitee 命令。
+- `SECURITY.md`：漏洞与权利方联系渠道；明确不要粘贴 token、手机号、设备编号、keystore。
+- `.github/ISSUE_TEMPLATE/bug_report.yml`：首屏警告 + 必填脱敏确认。
+- `docs/RELEASE_CHECKLIST.md`：15 条手动勾选（全新安装/须知/跳过登录/登录、设备启停、钱包不真实支付、积分任务默认关闭与保护、扫码、更新检查、主题、小部件与磁贴、关于页许可、卡顿主观检查等）。
+
+### 6. 建议不进入公开仓库的内部文件
+
+`AGENTS.md`、`docs/PROGRESS.md`、`docs/core-vs-ui.md`、`docs/bridge-inventory.md`、`docs/bridge-coverage.md`、`docs/parity-report.md`、`docs/privacy-facts.md`、`docs/core-change-allowlist.md`、`docs/THIRD_PARTY_REUSE.md`、`docs/design-spec.md`、`legacy/`、`flutter_app/tool/core-baseline-*/`、`secrets.properties`。发布前由你决定是否保留。
+
+### 7. 历史处理选项（等你决定，不动历史）
+
+| 选项 | 做法 | 利 | 弊 |
+|---|---|---|---|
+| A. 保留历史 | 直接公开当前仓库 | 审计链完整、GPL 来源清楚 | 含上游/改名/内部文档历史；体积大；需确认历史无 secrets |
+| B. 全新历史发布 | 新建 orphan 分支或新仓库，只提交当前树 | 干净、体积小、无历史泄露 | 丢失与上游 commit 的关联与逐会话审计；GPL 声明仍需保留 |
+| C. 清洗历史 | `git filter-repo` 删除内部文件/敏感路径后 force-push | 保留大部分提交 | 所有 SHA/tag 改变，协作与已有克隆需重来；必须备份 |
+
+> 三个选项都**未执行**。当前 `git log` 与 tag 不变。
+
+### 8. 验证（本机实测，2026-12-04）
+
+| 命令/检查 | 结果 |
+|---|---|
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter build apk --release --target-platform android-arm64`（临时 debug 签名，仅验证可构建） | **成功**（28.8 MB） |
+| `bash tool/publish_gitee_release.sh --tag v1.0.0 --apk <temp>/DayuZhishui-1.0.0-arm64-v8a.apk --dry-run` | **通过**（打印 release/asset/checksum 计划，未联网、未读令牌） |
+| GitHub Actions workflow | 只做静态审阅；未推送、未运行 |
+
 
 
 

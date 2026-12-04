@@ -1,0 +1,57 @@
+name: Bug report
+description: 报告可复现的问题（请先脱敏）
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **不要粘贴 token、cookie、签名盐值、API 地址、完整手机号、设备完整编号、keystore 或密码。**
+        日志中的手机号、凭据、订单号、设备号请替换为 `***`。安全漏洞请先阅读 SECURITY.md。
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本
+      description: 在「我的 → 关于」或系统应用信息中查看
+      placeholder: 1.0.0 (versionCode 1)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 设备与系统
+      placeholder: 例如 Pixel 8 / Android 15；不要填完整设备编号
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 …
+        2. 点击 …
+        3. 看到 …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果（脱敏日志）
+      description: 只贴必要片段；删除 token、手机号、设备号、订单号
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已移除 token、手机号、设备编号等敏感信息
+          required: true
+        - label: 这不是需要私下披露的安全漏洞（如是，请先看 SECURITY.md）
+          required: true
