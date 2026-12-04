@@ -6,7 +6,8 @@ abstract final class LegalStrings {
   // ============================ 通用 ============================
   static const String disclaimerTitle = '免责声明与使用条款';
   static const String privacyTitle = '隐私说明';
-  static const String licensesTitle = '开源许可';
+  static const String licensesTitle = '许可与来源';
+  static const String aboutLicensesValue = '第三方软件许可证';
   static const String docVersionPrefix = '条款版本：';
   static const String docUpdatedPrefix = '更新日期：';
 
@@ -74,6 +75,8 @@ abstract final class LegalStrings {
   static const String aboutNotice = '使用须知';
   static const String aboutPrivacy = '隐私说明';
   static const String aboutLicenses = '开源许可';
+  static const String aboutLicenseSources = '许可与来源';
+  static const String aboutLicenseSourcesValue = 'GPL-3.0、上游 MIT 与第三方组件';
   static const String aboutConsentStatus = '已同意条款版本 v';
   static const String aboutConsentAtPrefix = '同意时间：';
   static const String aboutWithdraw = '撤回同意并退出';

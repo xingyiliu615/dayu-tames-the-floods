@@ -18,6 +18,7 @@
 - [x] F4（阶段二）Material 3 动效体系（按钮形变、波浪进度、刷新指示器、状态过渡）
 - [x] F5（阶段二）系统级实时状态展示（Android 16 Live Updates + 低版本降级）
 - [x] F6（阶段二）品牌标识：碗 + 水滴、自适应图标/启动页/通知/磁贴/小部件/README/关于页
+- [x] F8（阶段二）许可证、归属与合规：上游 MIT 保留、GPL-3.0 主许可、第三方声明、应用内许可页、权利方联系
 
 ## 已确认的环境与命令
 
@@ -158,6 +159,13 @@
 - D110（F6/关于页）：关于页 Logo 徽章 56dp，纸色底，形状用与底部悬浮栏完全相同的 `StadiumBorder`（`app_shell.dart` 的 `_floatingBar`），1dp 种子色 35% 边框；内部 40dp 为 `logo-mark.png`。`StadiumBorder` 在 56dp 方形上呈圆形，与底栏胶囊的圆角语言一致；不是另写一个近似 28dp 的圆角。(2026-12-03)
 - D111（F6/资产与边界）：`docs/logo/tools/export_logo.py` 从 `bowl-drop.svg` 生成 512 SVG/PNG、Android 矢量与应用内 PNG，非「位图唯一源」；新增 `flutter_app/assets/logo/` 并在 pubspec 声明。未改 applicationId、签名、存储键或 CORE；README 增加 512 展示图与 SVG 链接。(2026-12-03)
 - D112（F6/验证）：`flutter analyze` 0 issue；`flutter test` **319 通过**（新增关于页 Logo 测试）；`flutter build apk --debug --target-platform android-arm64` 成功；Kotlin `testDebugUnitTest` BUILD SUCCESSFUL；`check_core_unchanged.sh` OK（34 个 CORE）；secrets 忽略/历史检查通过。API 37 模拟器核对启动页、桌面图标、最近任务、关于页浅/深色、快捷设置磁贴、小部件选择器预览；通知栏真实通知、系统主题图标开关因无真实设备/无主题图标开关，列入手动清单。(2026-12-03)
+- D113（F8/上游核对）：`pre-flutter` 的 `LICENSE` 为 **MIT**，`Copyright (c) 2026 nocookies111`；上游基于 commit `86566185aac1138e80c49ff0267d42a18f3452ec`，日期 2026-10-22（v5.5.0 之后）。上游 README 说明非官方、无隶属/授权关系，致谢 QuickieExtended（MIT）与 miuix（Apache-2.0，旧 Compose 使用），并含「按现状提供」免责声明。上游 MIT 原文逐字节保存为 `LICENSE-MIT`（与 `pre-flutter:LICENSE` 的 Git blob 同为 `aa96fbe...`，`git diff` 为空）。(2026-12-04)
+- D114（F8/许可证选项）：沿用 D13 的选项 A：项目整体 **GPL-3.0**，主 `LICENSE` 为 GPL-3.0 全文；上游 MIT 授权继续有效，`NOTICE.md` 说明两层授权。**按用户 2026-12-04 的决定，不新增个人版权行**；上游版权行与 MIT 全文保留、未删改。本节为常规工程实践记录，不构成法律意见；发布前如需要，请律师复核。(2026-12-04)
+- D115（F8/第三方声明）：新增 `NOTICE.md`（完整版权/上游/FlClash 来源）与 `THIRD_PARTY_NOTICES.md`（逐项列 Dart、Android 原生、`third_party/material_3_expressive`、Alipay SDK、ML Kit 等许可证类型）；`NOTICE` 保留为兼容入口。`material_3_expressive` 1.2.3 为 MIT（Copyright (c) 2026 Paa Developments），源码在 `flutter_app/third_party/material_3_expressive/`，原样保留。(2026-12-04)
+- D116（F8/应用内许可）：`third_party_licenses.dart` 通过 `LicenseRegistry` 登记上游 life-798、FlClash、material_3_expressive、QuickieExtended、Alipay SDK、AndroidX/Kotlin/CameraX、ML Kit、Flutter/Dart 与本项目；关于页「开源许可」打开 Flutter `LicensePage` 汇总 pub 包，另设「许可与来源」打开 `assets/legal/licenses.md` 项目级说明。许可证章节补全但**不提升同意版本**（仍为 `2026-12-03-1`），避免仅因许可说明更新而强制全体用户重新同意；页面更新日期写 2026-12-04。(2026-12-04)
+- D117（F8/R1 与联系）：README「与上游项目的关系」、关于页「1.0.0 · 基于 life-798（MIT）修改」、CHANGELOG 起点说明完整；`check_rename.sh` OK。权利方联系按用户选择只放 GitHub Issues（`https://github.com/dayu-zhishui/dayu-zhishui/issues`，仓库占位，F9 校正），不在应用或 README 公开个人邮箱；收到通知后及时核实/处理。README 明确构建需自备 `secrets.properties`（参考示例文件），仓库不提供真实值来源。(2026-12-04)
+- D118（F8/秘密审计）：`git ls-files` 无 `secrets.properties`、keystore/jks/p12；`git log --all -- secrets.properties` 与 keystore 历史为空；`-S SIGN_SALT/API_GATEWAY` 只命中构建配置键、`secrets.properties.example` 占位值与历史文档，没有真实值；未改写历史。**风险（仅记 PROGRESS，不写用户文档）**：Release APK 的 `BuildConfig` 内嵌 API 地址/签名盐值等参数可被反编译提取；是否公开发布 APK 由用户决定，发布前应假设参数可被读取并评估轮换/分发策略。(2026-12-04)
+- D119（F8/验证）：`flutter analyze` 0 issue；`flutter test` **320 通过**（新增许可证页/许可与来源/联系入口测试）；`flutter build apk --debug --target-platform android-arm64` 成功；`check_core_unchanged.sh` OK（34 个 CORE）；`check_rename.sh` OK；`LICENSE-MIT` 与 `pre-flutter:LICENSE` diff 为空；API 37 模拟器打开关于页、Flutter 许可证页与「许可与来源」页，均正常。当前 Flutter 应用未打包服务方 Logo、服务方截图或第三方字体；`legacy/` 上游基线不参与默认构建。(2026-12-04)
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -1361,3 +1369,84 @@
 - 小尺寸图标是刻意的「水滴单形」；若改回整碗，先在 24dp 真机/模拟器通知栏核对可辨性。
 - `export_logo.py` 是唯一导出入口；改 `bowl-drop.svg` 后重跑，再核对 `logo-512`、Android 矢量与 `assets/logo/logo-mark.png` 是否同步。
 - 关于页徽章用 `StadiumBorder`（与底栏一致）；若产品改为 28dp 圆角方形，需要同时改底栏与徽章，不能只改一处。
+
+## F8（阶段二）：许可证、归属与合规
+
+### 1. 上游核对
+
+| 项目 | 结果 |
+|---|---|
+| 上游 LICENSE（`pre-flutter:LICENSE`） | **MIT License**；`Copyright (c) 2026 nocookies111` |
+| 上游 commit | `86566185aac1138e80c49ff0267d42a18f3452ec` |
+| 上游 commit 日期 | 2026-10-22（v5.5.0 之后，`docs: thank PR contributors and simplify feature list`） |
+| 上游 README | 非官方、与「慧生活798」服务方无隶属/合作/授权；致谢 QuickieExtended（MIT）与 miuix（Apache-2.0）；含「按现状提供」免责声明 |
+| MIT 原文保留 | `LICENSE-MIT` 与 `pre-flutter:LICENSE` 逐字节一致（Git blob `aa96fbe9d93b9d22843e439449634f0e77041727`；`git diff` 空） |
+| 旧声明问题 | 旧 `NOTICE` 里有一段误写成 GPL 的 WaterWidget 声明；F8 改为准确的 `NOTICE.md`（上游 MIT + 本项目 GPL），上游版权行与 MIT 全文未删改 |
+
+### 2. 许可证结论（常规工程实践，不是法律意见）
+
+- D13 已选 **选项 A**：复用/改写 FlClash（GPL-3.0）后，项目整体 **GPL-3.0**；主 `LICENSE` 为 GPL-3.0 全文。
+- 上游代码继续适用 MIT；`LICENSE-MIT` 保留全文与 `Copyright (c) 2026 nocookies111`。两层授权并存，GPL-3.0 不替代上游 MIT。
+- 按用户 2026-12-04 的决定，**不新增个人版权行**；如未来需要，可在 `NOTICE.md`/`LICENSE-MIT` 旁补充，不影响现有授权。
+- 发布前建议由律师复核；本节只记录工程侧核对结果。
+
+### 3. 第三方声明与应用内许可
+
+- `NOTICE.md`：完整版权、上游 MIT、FlClash 来源、派生文件、权利方联系；`NOTICE` 保留为兼容入口。
+- `THIRD_PARTY_NOTICES.md`：逐项列上游、FlClash、`material_3_expressive`（MIT，Paa Developments）、Dart pub 包、AndroidX/Kotlin/QuickieExtended/CameraX/ML Kit/Alipay SDK/JUnit 等许可类型。
+- `docs/THIRD_PARTY_REUSE.md`：FlClash、PiliPlus（仅参考未复制）、InstallerX-Revived（仅参考未复制）、pub 包、`material_3_expressive` 的复用记录。
+- 应用内：
+  - 关于 →「开源许可」→ Flutter `LicensePage`，自动汇总 pub 包；
+  - `LicenseRegistry` 额外登记 life-798、FlClash、material_3_expressive、QuickieExtended、Alipay SDK、AndroidX/Kotlin/CameraX、ML Kit、Flutter/Dart 与本项目；
+  - 关于 →「许可与来源」→ `assets/legal/licenses.md` 项目级说明；
+  - 许可证章节补全但**不提升同意版本**（仍 `2026-12-03-1`），避免仅因说明更新强制全体用户重新同意；文档更新日期 2026-12-04。
+- 素材检查：当前 `flutter_app/assets/` 只有法律文本与 F6 原创 Logo；未打包服务方 Logo、服务方截图或第三方字体。`legacy/` 上游基线不参与默认构建。`docs/screenshots/` 是本应用截图，不含服务方商标素材。
+
+### 4. R1 与联系
+
+- README「与上游项目的关系」、关于页「1.0.0 · 基于 life-798（MIT）修改」、CHANGELOG 起点说明完整；`check_rename.sh` 通过。
+- README 与关于页增加「问题与权利方联系」：只使用 GitHub Issues（`https://github.com/dayu-zhishui/dayu-zhishui/issues`，仓库占位，F9 校正），不公开个人邮箱；说明收到通知后会及时核实/处理，确认侵权素材先移除或替换。
+- README 明确：构建需自备 `secrets.properties`（参考 `secrets.properties.example`）；仓库不提供真实值来源。
+
+### 5. 秘密审计与发布风险
+
+- `git ls-files` 无 `secrets.properties`、keystore/jks/p12；`git log --all -- secrets.properties` 与 keystore 历史为空。
+- `git log --all -S 'SIGN_SALT' / 'API_GATEWAY'` 只命中构建配置键、`secrets.properties.example` 占位值与历史文档，**未发现真实盐值/API 地址**；未改写历史。
+- **发布风险（只记录在 PROGRESS，不写用户文档）**：Release APK 的 `BuildConfig` 内嵌 API 地址与签名盐值，可被反编译提取；是否公开发布 APK 由用户决定，发布前应假设参数可被读取并评估轮换/分发策略。
+
+### 6. 验证
+
+| 命令/场景 | 结果 |
+|---|---|
+| `flutter analyze` | **No issues found!** |
+| `flutter test` | **320 通过**（新增许可证页、许可与来源、联系入口） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功** |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| `LICENSE-MIT` vs `pre-flutter:LICENSE` | **diff 为空**（字节一致） |
+| API 37 模拟器 | 关于页显示「问题与权利方联系」「开源许可（第三方软件许可证）」「许可与来源」；Flutter 许可证页可打开并列出 pub 包/原生依赖；许可与来源页可打开，显示 GPL-3.0 / 上游 MIT / 第三方组件 |
+
+截图：
+
+![关于页（F8 联系与许可入口）](screenshots/f8-about.png)
+
+![Flutter 许可证页](screenshots/f8-licenses.png)
+
+![许可与来源](screenshots/f8-license-doc.png)
+
+### 7. 你需要手动验证的清单（真机 / 法律）
+
+1. **真机打开**：我的 → 关于 →「开源许可」→ 许可证页可滚动、可返回；「许可与来源」→ 文档可滚动、版本与日期正确。
+2. **权利方联系**：点击「问题与权利方联系」→ 系统浏览器打开 Issues；确认仓库地址在 F9 后为真实地址（当前占位）。
+3. **旧版覆盖**：用官方签名 release 覆盖安装 → 关于页、许可证页和数据均正常；`LICENSE-MIT`/`NOTICE.md` 随仓库分发。
+4. **法律复核**：由你或律师确认 GPL-3.0 + 上游 MIT + 第三方声明的最终文本；本会话不是法律意见。
+5. **发布决策**：是否公开发布 APK、是否轮换内嵌签名参数，由你根据 §5 的风险决定。
+6. **素材**：如未来加入服务方截图/Logo/字体，先确认授权并登记 `THIRD_PARTY_NOTICES.md`。
+
+### 8. 下一会话需知
+
+- F9 发布前把 GitHub 仓库占位地址替换为真实地址（README、关于页、NOTICE/THIRD_PARTY_NOTICES、第三方许可页注释）。
+- `LICENSE-MIT` 与 `NOTICE.md` 是 F8 的合规基线；不要再把 `NOTICE` 改回单一 GPL 声明，也不要在 `NOTICE.md` 中删除上游版权行。
+- `THIRD_PARTY_NOTICES.md` 与 `LicenseRegistry` 需要同步更新；新增原生依赖时先在 `build.gradle.kts` 查许可证，再登记并加入 `third_party_licenses.dart`。
+- 许可证说明更新未提升 `kLegalVersion`；如未来改变用户权利义务，才需要提升并接受一次重新同意。
+- 发布 APK 前再次确认 `secrets.properties` 未被跟踪、CI 只使用 Secrets，并评估反编译提取风险。

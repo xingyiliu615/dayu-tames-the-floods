@@ -12,6 +12,7 @@ import 'package:dayu_zhishui/data/repositories/update_repository.dart';
 import 'package:dayu_zhishui/features/legal/consent_store.dart';
 import 'package:dayu_zhishui/features/me/about_page.dart';
 import 'package:dayu_zhishui/l10n/strings_legal.dart';
+import 'package:dayu_zhishui/l10n/strings_me.dart';
 import 'package:dayu_zhishui/theme/theme.dart';
 
 class _RecordingExit implements AppExit {
@@ -57,18 +58,19 @@ void main() {
 
   /// 关于页是列表页：目标项可能在视口外，先滚到可见。
   /// 用 `ListView` 自己的滚动内层（纵向）而不是外部任意 Scrollable。
+  /// 逐次拖动直到目标进入 widget 树，再做 ensureVisible；同文案可能同时出现在
+  /// 标题/副标题，所以只对已构建的 finder 取 `.first`。
   Future<void> scrollTo(WidgetTester tester, Finder target) async {
-    if (target.evaluate().isNotEmpty) return;
     final list = find.descendant(
       of: find.byType(ListView),
       matching: find.byType(Scrollable),
     );
-    await tester.dragUntilVisible(
-      target,
-      list.first,
-      const Offset(0, -200),
-      maxIteration: 60,
-    );
+    for (var i = 0; i < 60 && target.evaluate().isEmpty; i++) {
+      await tester.drag(list.first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+    }
+    if (target.evaluate().isEmpty) return;
+    await tester.ensureVisible(target.first);
     await tester.pumpAndSettle();
   }
 
@@ -83,9 +85,12 @@ void main() {
     expect(find.text(LegalStrings.aboutLicenses), findsWidgets);
   });
 
-  testWidgets('关于页展示应用 Logo', (tester) async {
+  testWidgets('关于页展示应用 Logo 与权利方联系入口', (tester) async {
     await pumpAgreed(tester);
     expect(find.byType(Image), findsOneWidget);
+    await scrollTo(tester, find.text(MeStrings.aboutContact));
+    expect(find.text(MeStrings.aboutContact), findsOneWidget);
+    expect(find.text(MeStrings.aboutContactValue), findsOneWidget);
   });
 
   testWidgets('点「隐私说明」打开阅读页，标题带版本号', (tester) async {
@@ -104,14 +109,28 @@ void main() {
     expect(find.textContaining('本应用在本机保存哪些数据'), findsOneWidget);
   });
 
-  testWidgets('点「开源许可」打开占位页', (tester) async {
+  testWidgets('点「开源许可」打开 Flutter 许可证页', (tester) async {
     await pumpAgreed(tester);
     await scrollTo(tester, find.text(LegalStrings.aboutLicenses));
 
     await tester.tap(find.text(LegalStrings.aboutLicenses).first);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('待补全'), findsOneWidget);
+    expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  testWidgets('点「许可与来源」打开完整许可说明', (tester) async {
+    await pumpAgreed(tester);
+    await scrollTo(tester, find.text(LegalStrings.aboutLicenseSources));
+
+    await tester.tap(find.text(LegalStrings.aboutLicenseSources).first);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining(LegalStrings.licensesTitle),
+      findsWidgets,
+    );
+    expect(find.textContaining('上游'), findsWidgets);
   });
 
   testWidgets('显示已同意的条款版本与时间', (tester) async {

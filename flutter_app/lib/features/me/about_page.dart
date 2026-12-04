@@ -11,6 +11,7 @@ import 'package:dayu_zhishui/l10n/strings_gallery.dart';
 import 'package:dayu_zhishui/features/legal/consent_store.dart';
 import 'package:dayu_zhishui/features/legal/legal_document_page.dart';
 import 'package:dayu_zhishui/features/legal/legal_gate.dart';
+import 'package:dayu_zhishui/features/legal/license_page.dart';
 import 'package:dayu_zhishui/features/me/update_controller.dart';
 import 'package:dayu_zhishui/l10n/strings.dart';
 import 'package:dayu_zhishui/l10n/strings_legal.dart';
@@ -131,6 +132,13 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                     showChevron: true,
                     onTap: _openSupport,
                   ),
+                  ListItem(
+                    title: MeStrings.aboutContact,
+                    subtitle: MeStrings.aboutContactValue,
+                    leading: const Icon(Icons.support_agent),
+                    showChevron: true,
+                    onTap: _openContact,
+                  ),
                 ],
               ),
               const SectionTitle(
@@ -159,7 +167,17 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                   ),
                   ListItem(
                     title: LegalStrings.aboutLicenses,
-                    subtitle: LegalStrings.aboutLicenses,
+                    subtitle: LegalStrings.aboutLicensesValue,
+                    leading: const Icon(Icons.code),
+                    showChevron: true,
+                    onTap: () => openAppLicenses(
+                      context,
+                      version: state.hasVersion ? state.version : null,
+                    ),
+                  ),
+                  ListItem(
+                    title: LegalStrings.aboutLicenseSources,
+                    subtitle: LegalStrings.aboutLicenseSourcesValue,
                     leading: const Icon(Icons.article_outlined),
                     showChevron: true,
                     onTap: () => _openDocument(LegalDocument.licenses),
@@ -230,6 +248,15 @@ class _AboutPageState extends ConsumerState<AboutPage> {
     final outcome = await ref
         .read(updateControllerProvider.notifier)
         .openUrl(MeStrings.aboutSupportUrl);
+    if (!mounted || !outcome.isError) return;
+    _showLinkError(outcome.message);
+  }
+
+  /// 权利方通知与问题反馈：统一走仓库 Issues，不在应用内公开个人邮箱。
+  Future<void> _openContact() async {
+    final outcome = await ref
+        .read(updateControllerProvider.notifier)
+        .openUrl(MeStrings.aboutContactUrl);
     if (!mounted || !outcome.isError) return;
     _showLinkError(outcome.message);
   }

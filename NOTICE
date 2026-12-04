@@ -1,100 +1,10 @@
-大禹治水 (com.dayu.zhishui)
-===========================
-本项目基于 WaterWidget / life-798 修改并重命名：
-  上游项目：https://github.com/nocookies111/life-798
-  上游 commit：86566185aac1138e80c49ff0267d42a18f3452ec
-上游以 MIT License 发布（完整文本见本文件末尾「Upstream MIT License」）；本项目自复用
-FlClash 设计系统起整体按 GPL-3.0 发布（见 LICENSE），上游 MIT 授权对上游代码继续有效。
+NOTICE
+======
 
----
+完整版权与第三方声明见 [`NOTICE.md`](NOTICE.md)。
 
-WaterWidget (com.water.widget)
-Copyright (C) 2026 nocookies111
-
-This program is free software: you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free Software
-Foundation, either version 3 of the License, or (at your option) any later
-version.
-
-This program is distributed in the hope that it will be useful, but WITHOUT
-ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
-FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License along with
-this program. If not, see <https://www.gnu.org/licenses/>.
-
----
-
-FlClash attribution
-===================
-
-Parts of the Flutter design system and common widgets are derived from FlClash:
-
-  FlClash
-  https://github.com/concord-net/FlClash
-  Copyright (c) FlClash contributors
-  Licensed under the GNU General Public License v3.0.
-
-Reference revisions:
-  - v0.9.5 (lib/views, lib/manager/theme_manager.dart)
-  - v0.8.19 (lib/widgets/card.dart, lib/widgets/list.dart)
-  - prism_ui design-system submodule (plugins/prism_ui/lib): shape.dart,
-    color.dart, surface.dart, metrics.dart, motion.dart, card.dart,
-    list_row.dart, list_selected.dart, chip.dart, switch.dart, skeleton.dart,
-    null_status.dart, dialog.dart, snap_sheet.dart, sheet_header.dart,
-    typography.dart, text_style.dart.
-
-Derived files in this repository (each keeps a source comment in its header):
-
-  flutter_app/lib/theme/app_tokens.dart
-  flutter_app/lib/theme/app_color_scheme.dart
-  flutter_app/lib/theme/app_theme.dart
-  flutter_app/lib/theme/app_typography.dart
-  flutter_app/lib/widgets/common_card.dart
-  flutter_app/lib/widgets/info_header.dart
-  flutter_app/lib/widgets/list_item.dart
-  flutter_app/lib/widgets/list_item_group.dart
-  flutter_app/lib/widgets/status_chip.dart
-  flutter_app/lib/widgets/empty_state.dart
-  flutter_app/lib/widgets/loading_skeleton.dart
-  flutter_app/lib/widgets/common_bottom_sheet.dart
-  flutter_app/lib/widgets/common_dialog.dart
-  flutter_app/lib/widgets/switch_list_item.dart
-  flutter_app/lib/widgets/metric_card.dart
-  flutter_app/lib/widgets/amount_text.dart
-
-No FlClash source tree is vendored in this repository; only the adapted files
-listed above are included.
-
-Other third-party components keep their own licenses (QuickieExtended MIT,
-Alipay SDK under its own terms, Flutter/Dart and AndroidX packages under their
-respective licenses, listed in pubspec.lock and the Gradle dependency graph).
-miuix is no longer used: the Flutter UI replaced the Compose pull-to-refresh
-component in session 9.
-
----
-
-Upstream MIT License
-====================
-
-MIT License
-
+Upstream: WaterWidget / life-798
 Copyright (c) 2026 nocookies111
+MIT License；完整文本见 [`LICENSE-MIT`](LICENSE-MIT)，与上游 `pre-flutter:LICENSE` 逐字节一致。
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+本项目主许可证见 [`LICENSE`](LICENSE)（GPL-3.0）。

@@ -7,7 +7,12 @@ docs/rename-allowed.txt|本文件自身必须写出被禁字符串才能说明�
 flutter_app/tool/check_rename.sh|检查脚本自身必须定义禁用串
 flutter_app/tool/check_core_unchanged.sh|核心一致性脚本必须用旧包名做基线归一化
 LICENSE|上游许可证全文，R1 明确不改动
-NOTICE|上游版权与第三方组件声明
+LICENSE-MIT|上游 MIT 原文逐字节保留，必须出现上游版权行
+NOTICE|兼容入口，指向 NOTICE.md / LICENSE-MIT
+NOTICE.md|完整版权、上游致谢与 FlClash 来源声明
+THIRD_PARTY_NOTICES.md|第三方组件、原生依赖与上游名称的逐项许可清单
+flutter_app/lib/features/legal/third_party_licenses.dart|LicenseRegistry 中必须登记上游项目/作者名称
+flutter_app/lib/features/legal/license_page.dart|许可证页的 applicationLegalese 必须说明上游 MIT 来源
 README.md|「与上游项目的关系」与致谢章节
 AGENTS.md|项目规则中的上游出处（阶段二参数表）
 docs/PROGRESS.md|迁移历史记录，旧包名/旧路径是事实记录

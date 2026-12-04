@@ -5,6 +5,7 @@
 > hash、许可证，并登记到本文件。
 
 本项目整体采用 **GPL-3.0**（决定 D13，见 `docs/PROGRESS.md`），与 GPL-3.0 兼容。
+完整版权、上游 MIT 与逐项许可类型见 `NOTICE.md`、`LICENSE-MIT` 与 `THIRD_PARTY_NOTICES.md`。
 
 ## 1. FlClash（含 `prism_ui` 设计系统子模块）
 
@@ -15,7 +16,7 @@
 | 许可证 | GPL-3.0 |
 | 关系 | **复用/改写**（会话 0–3） |
 | 派生文件 | `flutter_app/lib/theme/*`、`flutter_app/lib/widgets/*`（`CommonCard`、`InfoHeader`、`SectionTitle`、`ListItem`、`ListItemGroup`、`StatusChip`、`EmptyState`、`LoadingSkeleton`、`CommonBottomSheet`、`CommonDialog`、`SwitchListItem`、`MetricCard`、`AmountText`） |
-| 文件头声明 | 每个派生文件首行注明「Portions derived from FlClash (GPL-3.0 …)」，见 `NOTICE` |
+| 文件头声明 | 每个派生文件首行注明「Portions derived from FlClash (GPL-3.0 …)」，见 `NOTICE.md` |
 
 ## 2. PiliPlus（F3：悬浮底栏视觉参考）
 
@@ -40,7 +41,7 @@
 复制件与默认色都是 PiliPlus 自有取舍。与其把一份 773 行、含私有 Flutter 实现副本的文件搬进来，
 不如按其视觉思路用官方 `NavigationBar` 重写（本项目实现见
 `flutter_app/lib/widgets/floating_nav_bar.dart`，文件头已写明来源与「未复制代码」）。
-因此本项目**没有** PiliPlus 派生文件，`NOTICE` 无需追加。
+因此本项目**没有** PiliPlus 派生文件，`NOTICE.md` 无需追加。
 
 ## 3. InstallerX-Revived
 
@@ -69,6 +70,6 @@
 | 许可证 | **MIT**（`LICENSE`：MIT License, Copyright (c) 2026 Paa Developments）；与项目 GPL-3.0 兼容 |
 | 发布 | 2026-11-18（pub.dev API） |
 | 关系 | **原样复制**上游包源码到 `flutter_app/third_party/material_3_expressive/`，未改一行；只裁掉 `example/`、`test/`、`analysis_options.yaml` |
-| 文件头声明 | 上游 MIT 头保留在 `LICENSE`/`NOTICE`；`third_party/README.md` 记录版本、复制范围与升级步骤 |
+| 文件头声明 | 上游 MIT 头保留在 `LICENSE`/`NOTICE.md`；`third_party/README.md` 记录版本、复制范围与升级步骤 |
 | 为什么复制而非只依赖 pub | F4.5 要求「官方或已下载到本地的组件库」，固定字节便于评审与复现；版本固定在 1.2.3 |
 

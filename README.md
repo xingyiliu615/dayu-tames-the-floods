@@ -69,6 +69,7 @@ cp secrets.properties.example secrets.properties
 配置项为 `API_GATEWAY`、`SIGN_SALT`、`APP_SIGN_SALT`、`MINI_SIGN_SALT` 与 `API_CID`。App 与支付宝小程序使用各自的积分签名盐值，不可混用。示例值仅用于离线构建和测试，不可用于实际服务请求。
 
 > **说明**：未配置 `secrets.properties` 时项目仍可正常编译，但构建出的 APK 因缺少必要参数无法连接服务端。
+> 仓库只提供占位示例文件，不提供、也不暗示任何真实 secret 的来源；请使用你自己有权使用的配置。
 
 ### 构建命令
 
@@ -129,7 +130,7 @@ cd legacy
 
 - [QuickieExtended](https://github.com/T8RIN/QuickieExtended)：提供基于 CameraX 与 ML Kit 的二维码扫描能力（由 Kotlin bridge 调用，Flutter 不直接依赖）；MIT License。
 - [Flutter](https://flutter.dev) 与 [Riverpod](https://riverpod.dev)、[dynamic_color](https://pub.dev/packages/dynamic_color)、[shared_preferences](https://pub.dev/packages/shared_preferences)、[Pigeon](https://pub.dev/packages/pigeon)：Flutter 应用框架、状态管理、动态取色、本地设置与类型安全通道。
-- [FlClash](https://github.com/concord-net/FlClash)：Material You 视觉、连续圆角、主题 token 与通用组件的参考与部分复用来源；GPL-3.0 License。复用的源码文件在文件头保留来源注释，完整声明见 [NOTICE](NOTICE)。
+- [FlClash](https://github.com/concord-net/FlClash)：Material You 视觉、连续圆角、主题 token 与通用组件的参考与部分复用来源；GPL-3.0 License。复用的源码文件在文件头保留来源注释，完整声明见 [NOTICE.md](NOTICE.md)。
 - 感谢 [wasdwx](https://github.com/wasdwx) 在 [PR #5](https://github.com/nocookies111/life-798/pull/5) 中贡献底部导航栏避让系统导航栏的修复。
 - 感谢 [zhuying66](https://github.com/zhuying66) 在 [PR #22](https://github.com/nocookies111/life-798/pull/22) 中提出刷新验证码后的焦点改进；已结合异步加载流程适配整合。
 - 感谢 [luckjokerwang](https://github.com/luckjokerwang) 在 [PR #24](https://github.com/nocookies111/life-798/pull/24) 中提供官方版本兼容问题的分析与修复建议；当前修复由本项目独立分析实现，未直接合并该 PR。
@@ -144,5 +145,12 @@ cd legacy
 
 本项目自会话 3（Flutter 设计系统复用 FlClash 组件）起采用 [GNU General Public License v3.0](LICENSE)（GPL-3.0）。
 
-- 复用/改写的 FlClash 代码来源、版权与文件清单见 [NOTICE](NOTICE)。
-- 此前以 MIT License 发布的版本，其授权对已发布的副本继续有效。
+- 复用/改写的 FlClash 代码来源、版权与文件清单见 [NOTICE.md](NOTICE.md)。
+- 上游 life-798 的 MIT 全文与版权行完整保留在 [LICENSE-MIT](LICENSE-MIT)；此前以 MIT License 发布的版本，其授权对已发布的副本继续有效。
+- 第三方组件、原生依赖与素材来源逐项见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 权利方联系
+
+- 问题、建议与权利方通知：请通过 [GitHub Issues](https://github.com/dayu-zhishui/dayu-zhishui/issues) 联系。
+- 收到权利方通知后我们会及时核实并处理；确认侵权的素材会先移除或替换，再继续分发。
+- 本项目为非官方客户端，与「慧生活798」服务提供方无隶属、合作或授权关系。

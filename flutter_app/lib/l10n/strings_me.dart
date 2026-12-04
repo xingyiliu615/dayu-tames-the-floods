@@ -168,6 +168,10 @@ abstract final class MeStrings {
       'https://github.com/nocookies111/life-798';
   static const String aboutLicense = '许可证';
   static const String aboutLicenseValue = 'GPL-3.0';
+  static const String aboutContact = '问题与权利方联系';
+  static const String aboutContactValue = 'GitHub Issues · 收到通知后会及时处理';
+  static const String aboutContactUrl =
+      'https://github.com/dayu-zhishui/dayu-zhishui/issues';
   static const String aboutSupport = '支持开发者';
   static const String aboutSupportValue = '通过爱发电支持开发与维护';
   static const String aboutSupportUrl = 'https://afdian.com/a/liaoruo';
