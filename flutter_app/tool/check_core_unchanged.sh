@@ -26,6 +26,10 @@
 #   TaskNotificationTextFormatter.kt。
 # 这 4 个文件改为与 flutter_app/tool/core-baseline-f5/ 下的 F5 基线逐字节比较，
 # 仍能发现 F5 之后的任何改动；其余 CORE 文件继续与 legacy 基线比较。
+#
+# F9（应用内更新）：AppUpdates.kt 需要双源检查、语义化版本、ETag、下载/校验所需的
+# 纯函数与资产命名（经用户确认）。该文件改为与 tool/core-baseline-f9/AppUpdates.kt
+# 逐字节比较，F9 之后的任何改动仍会失败。
 set -euo pipefail
 
 # 仓库根目录（本脚本位于 flutter_app/tool/）
@@ -95,6 +99,12 @@ F5_BASELINE=(
 )
 F5_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-f5"
 
+# F9 更新链路：AppUpdates.kt 与 F9 基线比较。
+F9_BASELINE=(
+  "kotlin/$LEGACY_PKG/AppUpdates.kt"
+)
+F9_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-f9"
+
 is_allowed() {
   local rel="$1"
   for item in "${ALLOWED[@]}"; do
@@ -106,6 +116,14 @@ is_allowed() {
 is_f5_baseline() {
   local rel="$1"
   for item in "${F5_BASELINE[@]}"; do
+    [ "$item" = "$rel" ] && return 0
+  done
+  return 1
+}
+
+is_f9_baseline() {
+  local rel="$1"
+  for item in "${F9_BASELINE[@]}"; do
     [ "$item" = "$rel" ] && return 0
   done
   return 1
@@ -145,6 +163,18 @@ for rel in "${FILES[@]}"; do
     fail=1
     continue
   fi
+  if is_f9_baseline "$rel"; then
+    base="$F9_BASELINE_DIR/$(basename "$rel")"
+    if [ ! -f "$base" ]; then
+      echo "ERROR: 缺少 F9 基线文件：tool/core-baseline-f9/$(basename "$rel")" >&2
+      fail=1
+    elif ! cmp -s "$base" "$b"; then
+      echo "DIFF（F9 更新链路与 F9 基线不一致）：$rel_new" >&2
+      diff -u "$base" "$b" >&2 || true
+      fail=1
+    fi
+    continue
+  fi
   if is_f5_baseline "$rel"; then
     base="$F5_BASELINE_DIR/$(basename "$rel")"
     if [ ! -f "$base" ]; then
@@ -182,4 +212,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；F5 的 4 个通知呈现层文件与 F5 基线一致，其余归一化后与 legacy 一致）"
+echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；F5 的 4 个通知呈现层文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"

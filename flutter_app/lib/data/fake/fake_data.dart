@@ -383,6 +383,9 @@ UpdateCheckResult fakeUpdateCheckResult() => UpdateCheckResult(
   availableVersion: '5.6.0',
   notes: '修复若干问题',
   url: '',
+  downloadUrl: '',
+  sha256Url: '',
+  source: 'auto',
 );
 
 AutoUpdateCheckEnum fakeUpdatePolicy() => AutoUpdateCheckEnum.daily;

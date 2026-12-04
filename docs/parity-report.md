@@ -306,7 +306,7 @@ A 部分小计：**完整 10 / 缺失 0 / 行为不同 2**（共 12 行）。
 |---|---|---|---|
 | 「自动检查更新」对话框：说明 + 四档单选 + 「完成」 | `F/features/me/update_page.dart:118-147` | 完整 | `L/ui/AppUpdateDialogs.kt:26-40` → `F/l10n/strings_me.dart:134-140`（四档一致） |
 | 「发现新版本 vX」对话框：更新内容（可滚动）、「前往下载」、「稍后」 | `F/app/app_shell.dart:104-133`（启动/回前台）+ `F/features/me/update_page.dart:169-207`（手动） | 完整 | `L/ui/AppUpdateDialogs.kt:43-50`、`L/ConfigActivity.kt:79-80` → 同上 |
-| 「前往下载」跳系统浏览器；无应用内 APK 下载/安装 | `F/features/me/update_page.dart:209-215` + 原生 `openExternalUrl` | 行为不同（刻意） | 原文 `L/ConfigActivity.kt:151-157` 本来也只是 `ACTION_VIEW`；新在更新页明写「下载与安装由系统浏览器完成（沿用原有流程，应用内不下载 APK）」（`F/l10n/strings_me.dart:150`） |
+| 「前往下载」对话框与发布页链接 | `F/features/me/update_page.dart`、`F/features/me/update_controller.dart` | F9 已改为应用内下载 + 系统安装器；发布页仍可浏览器打开 | `L/ConfigActivity.kt:151-157`、`L/ui/AppUpdateDialogs.kt:49` |
 | 检查失败/无更新对话框（「检查更新 / 知道了」） | `F/features/me/update_page.dart:187-195` | 完整 | `L/ui/AppUpdateDialogs.kt:51-53` |
 | 启动/回前台按策略自动检查（频率判断在 Kotlin） | `F/app/app_shell.dart:94-124`、`F/features/me/update_controller.dart:130-152` | 完整 | `L/ConfigActivity.kt:143`、`L/AppUpdateViewModel.kt` → `FA/bridge/UpdateApiImpl.kt:29-40` |
 
@@ -363,7 +363,7 @@ B 部分小计：**完整 125 / 缺失 1 / 行为不同 34**（共 160 行。计
 | P2-21 | 「积分与消费记录」单页拆成「额度详情·积分段」+「消费记录」页，标题与说明句变化（刻意 D39） | `L/ui/ScoreDashboardScreen.kt:93-112`、`L/ScoreActivity.kt` | `F/features/quota/quota_page.dart:61,80-98`、`F/features/consumption/consumption_page.dart:39` | 无需处理；如需保留可发现性，可在额度详情加「查看消费记录」文字入口 |
 | P2-22 | 消费记录新增账号筛选（原文只能看全部账号） | 无（原 `L/ScoreActivity.kt` 无筛选） | `F/features/consumption/consumption_page.dart:100-136,201-231` | 属增强，建议保留 |
 | P2-23 | 水量设置由逐字段即时校验 + 保存禁用，改为保存后展示原生错误；错误更晚出现 | `L/ui/WaterUsageSettings.kt:95-107,121-123` | `F/features/me/water_usage_controller.dart:135-155`、`F/features/me/water_usage_page.dart:156-165` | 可在输入时做与 Kotlin 同源的轻量提示（只提示不拦截），或把保存按钮在空输入时禁用 |
-| P2-24 | 无应用内 APK 下载/安装（刻意；原文也只有跳浏览器） | `L/ConfigActivity.kt:151-157`、`L/ui/AppUpdateDialogs.kt:49` | `F/features/me/update_page.dart:209-215` | 无需处理；更新页已明示「下载与安装由系统浏览器完成」 |
+| P2-24 | 无应用内 APK 下载/安装 | `L/ConfigActivity.kt:151-157`、`L/ui/AppUpdateDialogs.kt:49` | `F/features/me/update_page.dart` | F9 已补应用内下载与系统安装器，不再是缺口 |
 | P2-25 | 额度详情页不再显示当前账号名，标题由「钱包充值/积分兑换」变为「额度详情」 | `L/WalletActivity.kt:591-607` | `F/features/quota/quota_page.dart:60-61` | 可在额度详情顶栏显示脱敏账号（`maskedPhone` 已有） |
 | P2-26 | 风险提示弹出时机由「任务页签 settled」改为「数据加载完成」，加载失败/加载中不弹 | `L/ui/DashboardScreen.kt:324-330` | `F/features/tasks/tasks_page.dart:257-280` | 可接受（此时无法运行任务）；若要更严格，在任务页一进入就弹 |
 | P2-27 | 任务页空态与记录条数文案重写（「还没有运行记录」「最近 N 条 · 按账号分组」等） | `L/ui/TaskScreen.kt:166-178,189-195` | `F/l10n/strings_tasks.dart:40-49`、`F/features/tasks/tasks_page.dart:207-216` | 无需处理；如需一致可改回原文案 |

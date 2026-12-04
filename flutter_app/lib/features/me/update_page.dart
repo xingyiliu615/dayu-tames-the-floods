@@ -1,6 +1,6 @@
-﻿// 应用更新：当前版本、手动检查、更新内容与「前往下载」、自动检查频率。
+// 应用更新：当前版本、更新源、检查、应用内下载/校验/安装与自动检查频率。
 //
-// 检查与版本比较在 Kotlin；应用内不下载 APK，下载与安装由系统浏览器完成（沿用原有流程）。
+// 检查、版本比较、下载、SHA-256 与 APK 身份校验全部在 Kotlin；Dart 只展示状态。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,7 +34,10 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     final scheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppTopBar.mediumFlexible(title: MeStrings.updateTitle, automaticallyImplyLeading: true),
+      appBar: AppTopBar.mediumFlexible(
+        title: MeStrings.updateTitle,
+        automaticallyImplyLeading: true,
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSpacing.formMaxWidth),
@@ -76,45 +79,43 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
                   ),
                 ],
               ),
+              const SectionTitle(
+                title: MeStrings.updateSource,
+                padding: EdgeInsets.only(
+                  top: AppSpacing.xxl,
+                  bottom: AppSpacing.sm,
+                ),
+              ),
+              ListItemGroup(
+                semanticLabel: MeStrings.updateSource,
+                children: [
+                  for (final source in UpdateSourceEnum.values)
+                    ListItem(
+                      title: _sourceLabel(source),
+                      selected: state.source == source,
+                      showChevron: false,
+                      leading: Icon(
+                        state.source == source
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        color: state.source == source
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                      onTap: () => _setSource(controller, source),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                MeStrings.updateSourceHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
               if (state.hasAvailable) ...[
                 const SizedBox(height: AppSpacing.lg),
-                CommonCard(
-                  color: scheme.secondaryContainer,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        MeStrings.updateAvailableTitleOf(
-                          state.result?.availableVersion ?? '',
-                        ),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: scheme.onSecondaryContainer,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        (state.result?.notes.isNotEmpty ?? false)
-                            ? state.result!.notes
-                            : MeStrings.updateNotesFallback,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSecondaryContainer,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: FilledButton(
-                          onPressed: () => _openDownload(state.result),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: scheme.onSecondaryContainer,
-                            foregroundColor: scheme.secondaryContainer,
-                          ),
-                          child: const Text(MeStrings.updateGoDownload),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _availableCard(state, controller, theme, scheme),
               ],
               const SectionTitle(
                 title: MeStrings.updatePolicy,
@@ -167,6 +168,137 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     );
   }
 
+  Widget _availableCard(
+    UpdateState state,
+    UpdateController controller,
+    ThemeData theme,
+    ColorScheme scheme,
+  ) {
+    final phase = state.downloadPhase;
+    final downloading = state.downloading;
+    final ready = state.downloadReady;
+    final failed = phase == 'failed';
+    final installed = phase == 'installed';
+
+    return CommonCard(
+      color: scheme.secondaryContainer,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            MeStrings.updateAvailableTitleOf(
+              state.result?.availableVersion ?? '',
+            ),
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: scheme.onSecondaryContainer,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            (state.result?.notes.isNotEmpty ?? false)
+                ? state.result!.notes
+                : MeStrings.updateNotesFallback,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSecondaryContainer,
+            ),
+          ),
+          if (downloading) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              MeStrings.updateDownloading,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSecondaryContainer,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            WavyProgressIndicator(
+              value: state.downloadProgress / 100,
+              semanticsValue: '${state.downloadProgress}%',
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            TextButton(
+              onPressed: () => _cancel(controller),
+              child: const Text(MeStrings.updateCancelDownload),
+            ),
+          ] else if (ready) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              MeStrings.updateDownloadReady,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSecondaryContainer,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              MeStrings.updateInstallHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSecondaryContainer,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton(
+                onPressed: () => _install(controller),
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.onSecondaryContainer,
+                  foregroundColor: scheme.secondaryContainer,
+                ),
+                child: const Text(MeStrings.updateInstall),
+              ),
+            ),
+          ] else ...[
+            if (failed) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '${MeStrings.updateDownloadFailed}${state.downloadMessage}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.error,
+                ),
+              ),
+            ],
+            if (installed) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                state.downloadMessage,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSecondaryContainer,
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => _openDownload(state.result),
+                    child: const Text(MeStrings.updateReleasePage),
+                  ),
+                  FilledButton(
+                    onPressed: () => _startDownload(controller),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: scheme.onSecondaryContainer,
+                      foregroundColor: scheme.secondaryContainer,
+                    ),
+                    child: Text(
+                      failed
+                          ? MeStrings.updateRetry
+                          : MeStrings.updateDownloadAndInstall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Future<void> _check(UpdateController controller) async {
     final result = await controller.check();
     if (!mounted) return;
@@ -175,14 +307,14 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
       return;
     }
     if (result.availableVersion.isNotEmpty) {
-      final open = await showCommonDialog(
+      final download = await showCommonDialog(
         context,
         title: MeStrings.updateAvailableTitleOf(result.availableVersion),
         content: _notes(result),
-        confirmText: MeStrings.updateGoDownload,
+        confirmText: MeStrings.updateDownloadAndInstall,
         cancelText: MeStrings.updateLater,
       );
-      if (open == true) await _openDownload(result);
+      if (download == true) await _startDownload(controller);
       return;
     }
     await showCommonDialog(
@@ -209,6 +341,35 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     );
   }
 
+  Future<void> _startDownload(UpdateController controller) async {
+    final result = await controller.startDownload();
+    if (!mounted) return;
+    if (result.isError) _show(result.message);
+  }
+
+  Future<void> _cancel(UpdateController controller) async {
+    final result = await controller.cancelDownload();
+    if (!mounted) return;
+    _show(result.message);
+  }
+
+  Future<void> _install(UpdateController controller) async {
+    final result = await controller.install();
+    if (!mounted) return;
+    if (!result.isError) {
+      _show(result.message);
+      return;
+    }
+    final allow = await showCommonDialog(
+      context,
+      title: MeStrings.updateInstall,
+      message: result.message,
+      confirmText: MeStrings.updateOpenInstallSettings,
+      cancelText: MeStrings.updateLater,
+    );
+    if (allow == true) await controller.openInstallSettings();
+  }
+
   Future<void> _openDownload(UpdateCheckResult? result) async {
     if (result == null || result.url.isEmpty) return;
     final outcome = await ref
@@ -227,6 +388,15 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     _show(result.message);
   }
 
+  Future<void> _setSource(
+    UpdateController controller,
+    UpdateSourceEnum source,
+  ) async {
+    final result = await controller.setSource(source);
+    if (!mounted) return;
+    _show(result.message);
+  }
+
   void _show(String message) {
     if (message.isEmpty) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -239,5 +409,11 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
     AutoUpdateCheckEnum.onOpen => MeStrings.updatePolicyOnOpen,
     AutoUpdateCheckEnum.daily => MeStrings.updatePolicyDaily,
     AutoUpdateCheckEnum.weekly => MeStrings.updatePolicyWeekly,
+  };
+
+  static String _sourceLabel(UpdateSourceEnum source) => switch (source) {
+    UpdateSourceEnum.auto => MeStrings.updateSourceAuto,
+    UpdateSourceEnum.github => MeStrings.updateSourceGithub,
+    UpdateSourceEnum.gitee => MeStrings.updateSourceGitee,
   };
 }

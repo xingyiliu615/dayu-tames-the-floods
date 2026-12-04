@@ -369,6 +369,34 @@ class SpyUpdateRepository implements UpdateRepository {
       _inner.setUpdatePolicy(policy);
 
   @override
+  Future<Result<UpdateSourceEnum>> readUpdateSource() =>
+      _inner.readUpdateSource();
+
+  @override
+  Future<Result<void>> setUpdateSource(UpdateSourceEnum source) =>
+      _inner.setUpdateSource(source);
+
+  @override
+  Future<Result<void>> startUpdateDownload(
+    String apkUrl,
+    String sha256Url,
+    String version,
+  ) => _inner.startUpdateDownload(apkUrl, sha256Url, version);
+
+  @override
+  Future<Result<void>> cancelUpdateDownload() => _inner.cancelUpdateDownload();
+
+  @override
+  Future<Result<void>> installUpdate() => _inner.installUpdate();
+
+  @override
+  Future<Result<void>> clearUpdateCache() => _inner.clearUpdateCache();
+
+  @override
+  Future<Result<void>> openInstallPermissionSettings() =>
+      _inner.openInstallPermissionSettings();
+
+  @override
   Future<Result<String>> appVersion() => _inner.appVersion();
 
   @override
@@ -377,6 +405,9 @@ class SpyUpdateRepository implements UpdateRepository {
 
   @override
   Stream<UpdateCheckResult> watchStatus() => _inner.watchStatus();
+
+  @override
+  Stream<UpdateDownloadState> watchDownload() => _inner.watchDownload();
 }
 
 class SpyWalletRepository implements WalletRepository {

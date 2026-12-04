@@ -55,6 +55,9 @@ android {
         buildConfigField("String", "APP_SIGN_SALT", "\"${appSignSalt}\"")
         buildConfigField("String", "MINI_SIGN_SALT", "\"${miniSignSalt}\"")
         buildConfigField("String", "API_CID", "\"${apiCid}\"")
+        // F9：发布仓库集中注入，避免更新地址散落在 Kotlin/Dart/CI 多处。
+        buildConfigField("String", "UPDATE_GITHUB_REPO", "\"xingyiliu615/-\"")
+        buildConfigField("String", "UPDATE_GITEE_REPO", "\"liu-xingyi-starrr/dayu-tames-the-floods\"")
 
         // 与原工程一致：仅 arm64-v8a。
         ndk {

@@ -20,21 +20,25 @@
 | 请求携带的内容：登录/短信时是手机号、图形码、短信码；其余请求带 `Authorization: <token>` 与设备号/账单号/页码等参数；请求头含客户端类型（`ApplicationType`）与版本号、`User-Agent: DayuZhishui/<版本> (Android)`。 | `core/IlifeApi.java:21-31`、`:104-114`、`:125-140` |
 | 明文 HTTP 被禁止（`android:usesCleartextTraffic="false"`）。 | `AndroidManifest.xml:34` |
 
-### 1.2 更新检查（GitHub）
+### 1.2 更新检查与下载（GitHub / Gitee）
 
 | 事实 | 证据 |
 |---|---|
-| 检查新版本会请求 GitHub 的发布接口 `https://api.github.com/repos/<上游仓库>/releases/latest`；接口被限流（HTTP 403/429）时改为对 `https://github.com/<上游仓库>/releases/latest` 与对应 `releases/download/...` 发 `HEAD` 请求。 | `core/AppUpdates.kt:8-9,54-99`；`bridge/UpdateApiImpl.kt:77-96` |
-| 仓库路径写死在代码中（R1 起的占位仓库 `dayu-zhishui/dayu-zhishui`，F9 校正）；更新检查在 R1–F9 暂停，恢复后请求头为 `User-Agent: DayuZhishui/<版本>`、`Accept: application/vnd.github+json`。 | `core/AppUpdates.kt:8-9,59-60` |
-| 检查时机：应用启动与每次回到前台时按「自动检查更新」策略（关闭/每次打开/每天一次/每周一次）判断是否到期，到期才请求；用户也可在「我的 → 应用更新」手动检查。**应用内不下载、不安装 APK**，只把发布页交给系统浏览器。 | `lib/app/app_shell.dart:43,56-58,94-124`；`core/AppUpdates.kt:11-19`；`bridge/UpdateApiImpl.kt:56-70` |
+| 检查新版本会按更新源请求 GitHub `https://api.github.com/repos/xingyiliu615/-/releases/latest` 和/或 Gitee `https://gitee.com/api/v5/repos/liu-xingyi-starrr/dayu-tames-the-floods/releases/latest`；每源超时约 8 秒，自动模式两源都成功时取版本更高者。 | `core/AppUpdates.kt`；`bridge/UpdateApiImpl.kt` |
+| 使用 ETag（`If-None-Match`）缓存最近一次成功响应；304 时复用缓存，不重复解析。请求头只带 `User-Agent: DayuZhishui/<版本>`、`Accept` 与 ETag，不带设备标识或账号信息。 | `core/AppUpdates.kt`；`bridge/UpdateApiImpl.kt` |
+| 检查时机：应用启动与每次回到前台时按「自动检查更新」策略（关闭/每次打开/每天一次/每周一次）判断是否到期，**最多每 24 小时一次**；仅前台且联网时请求；未同意使用须知前不会构建外壳，因此不会检查。用户也可在「我的 → 应用更新」手动检查。 | `lib/app/app_shell.dart`；`core/AppUpdates.kt` |
+| 发现新版本后，应用内从同一 Release 下载固定命名的 `DayuZhishui-<version>-arm64-v8a.apk` 与 `.sha256`；主机白名单为 `github.com`、`api.github.com`、`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`github-releases.githubusercontent.com`、`gitee.com`、`api.gitee.com`、`foruda.gitee.com`，每次重定向都校验。 | `core/AppUpdates.kt`；`bridge/UpdateDownloader.kt` |
+| 下载后校验 SHA-256、包名、版本号与签名证书；不一致则删除文件并提示。APK 放在应用缓存 `updates/`，最多保留 7 天；安装由系统安装器由用户确认，不静默安装。 | `bridge/UpdateDownloader.kt`；`AndroidManifest.xml` |
 
 ### 1.3 由用户主动打开的外部页面（应用自身不发请求）
 
 | 地址 | 何时 | 证据 |
 |---|---|---|
-| 上游项目地址（关于页「上游项目」行） | 「我的 → 关于 → 上游项目」 | `lib/l10n/strings_me.dart:164`；`lib/features/me/about_page.dart:211-217` |
-| 新版本发布页 `https://github.com/<上游仓库>/releases/tag/<版本>` | 检查到新版本后点「前往下载」 | `core/AppUpdates.kt:48`；`bridge/UpdateApiImpl.kt:56-70` |
-| 任意 `http(s)` 链接 | 上述入口都走 `openExternalUrl`，由系统浏览器打开 | `bridge/UpdateApiImpl.kt:56-70` |
+| 上游项目地址（关于页「上游项目」行） | 「我的 → 关于 → 上游项目」 | `lib/l10n/strings_me.dart`；`lib/features/me/about_page.dart` |
+| 新版本发布页（GitHub 或 Gitee） | 检查到新版本后点「打开发布页」 | `core/AppUpdates.kt`；`bridge/UpdateApiImpl.kt` |
+| 任意 `http(s)` 链接 | 上述入口都走 `openExternalUrl`，由系统浏览器打开 | `bridge/UpdateApiImpl.kt` |
+
+这些链接打开后访问的是 GitHub / Gitee，其内容与请求由浏览器发起，不属于本应用的联网行为。
 
 这些链接打开后访问的是 GitHub，其内容与请求由浏览器发起，不属于本应用的联网行为。
 
@@ -101,11 +105,12 @@
 
 ## 4. 申请的权限与用途
 
-来源：`AndroidManifest.xml:5-16`（与旧版一致，F2 未新增权限）。系统设置中能看到、或安装时会展示的运行时/特殊权限见"用户是否会看到"列。
+来源：`AndroidManifest.xml`（10 项权限 + 相机可选特性；F9 新增 `REQUEST_INSTALL_PACKAGES`）。系统设置中能看到、或安装时会展示的运行时/特殊权限见"用户是否会看到"列。
 
 | 权限 | 用途（代码依据） | 用户是否会看到申请 |
 |---|---|---|
-| `INTERNET` | 访问服务网关与 GitHub 更新接口。 | 否（安装时自动授予） |
+| `INTERNET` | 访问服务网关、GitHub/Gitee 更新接口与 Release 资源。 | 否（安装时自动授予） |
+| `REQUEST_INSTALL_PACKAGES` | 应用内更新下载完成后调起系统安装器；用户仍需在系统设置中允许本应用安装未知应用。 | 是（首次安装更新时由系统设置确认） |
 | `CAMERA` | 「添加设备 → 扫码添加」拍摄二维码。只在点扫码时申请。 | 是 |
 | `POST_NOTIFICATIONS` | 接水进度/结果、积分任务进度的通知栏提示。在启动设备、运行任务、开启自动任务时申请（Android 13+）。 | 是 |
 | `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_DATA_SYNC` | 接水监测（`WaterService`）与积分任务（`TaskForegroundService`）以前台服务运行，接水中退到后台仍继续。 | 否（安装时授予，系统状态栏显示进行中） |
@@ -118,7 +123,8 @@
 
 补充事实：
 
-- 不申请定位、读取相册/文件、读取通讯录、读取短信、无障碍、设备管理员、安装未知应用等权限。
+- 除应用内更新所需的 `REQUEST_INSTALL_PACKAGES` 外，不申请定位、读取相册/文件、读取通讯录、读取短信、无障碍、设备管理员等权限；安装未知应用的实际开关由用户在系统设置中决定。
+- 新增 `androidx.core.content.FileProvider`（`exported="false"`，只暴露缓存 `updates/`，临时授权给系统安装器），不导出、不接受外部访问。
 - 扫码页 `QRScannerActivity` 无导出（`exported="false"`）；磁贴服务是唯一导出的组件，并受系统权限保护（`AndroidManifest.xml:94-104`）。
 - 不使用 `QUERY_ALL_PACKAGES`，只声明查询支付宝包名（用于拉起支付宝）。
 
@@ -129,7 +135,7 @@
 **没有。** 应用不向本项目开发者（以及任何第三方统计/推送/崩溃服务）发送任何数据。
 
 - 应用发起的所有网络请求只到达两类地址：① 用户所使用服务提供方的网关（地址由构建参数注入）；② 用于检查更新的 GitHub 发布接口/发布页。二者都不是开发者自建服务器。
-- 开发者的唯一接触点：应用内的 GitHub「上游项目」与「前往下载」链接，由用户手动点击后在浏览器中打开。
+- 开发者的唯一接触点：应用内的 GitHub「上游项目」与「打开发布页」链接，由用户手动点击后在浏览器中打开。
 
 ---
 
@@ -145,5 +151,5 @@
 1. 联网目标：服务提供方网关（业务）、GitHub（更新检查）；主动打开的外部页面：GitHub 项目页/发布页。
 2. 数据保存：全部在本机应用私有目录，无系统备份；账号、凭据、设备、统计、设置、同意记录。
 3. 不上传：不向开发者或其选择的任何第三方统计/崩溃服务上传数据。
-4. 权限 9 项 + 相机可选特性；其中相机、通知、精确闹钟、忽略电池优化四项需要用户授权。
+4. 权限 10 项 + 相机可选特性；其中相机、通知、精确闹钟、忽略电池优化与安装未知应用需要用户在系统界面确认。
 5. 第三方 SDK 仅支付宝（用户主动支付）与扫码模型（随包内置，不联网）。

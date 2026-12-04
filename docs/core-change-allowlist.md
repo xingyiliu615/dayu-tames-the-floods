@@ -5,6 +5,8 @@
 > **R1（2026-12-03）**：Flutter 副本包名由 `com.water.widget` 改为 `com.dayu.zhishui`；比较前统一归一化回旧包名（见脚本 `normalize`）。品牌串（User-Agent）与占位更新源只涉及 `IlifeApi.java`、`AppUpdates.kt` 两处，均已登记并对应用 sed 归一化。
 >
 > **F5（2026-12-03）**：通知呈现层改写 4 个 CORE 文件（用户确认「只改样式/渠道/字段」并要求通知内真停止）。`check_core_unchanged.sh` 对这 4 个文件改为与 `flutter_app/tool/core-baseline-f5/` 的 F5 基线逐字节比较：F5 之前的 legacy 差异不再重复校验，F5 之后任何改动仍会失败。
+>
+> **F9（2026-12-04）**：应用内更新链路重建，仅 `AppUpdates.kt` 一个 CORE 文件被改写（双源检查、语义化版本、ETag、固定资产命名、四个纯函数）。`check_core_unchanged.sh` 改为与 `flutter_app/tool/core-baseline-f9/AppUpdates.kt` 逐字节比较。`AppUpdateViewModel.kt` 只存在于 `legacy/`，Flutter 工程没有该文件，因此不在本清单。
 
 | 文件（相对 `legacy/src/main`） | 行范围 | 原因 | 日期 | 会话 |
 |---|---|---|---|---|
@@ -48,3 +50,4 @@
 | `java/com/water/widget/WaterService.java` | 35、107-118、121-124、192-200、377-440、572-605 | F5：新增 `ACTION_STOP_DEVICE` 分支复用既有停止逻辑；通知阶段改为枚举（启动/接水/停止中/查询）；Session 增加 deviceName 与 notificationStage；不新增轮询、不改编排与计费 | 2026-12-03 | F5 |
 | `kotlin/com/water/widget/TaskForegroundService.kt` | 第 640-641 行 | F5：通知构建移交给 `TaskNotifications`（呈现层），服务触发/调度/计分逻辑未改 | 2026-12-03 | F5 |
 | `kotlin/com/water/widget/TaskNotificationTextFormatter.kt` | 全文（138 行） | F5：新增短文本/公开版本字段；标题改为「今日任务」；补第 x/共 y 进度；账号标签脱敏（不出现完整手机号） | 2026-12-03 | F5 |
+| `kotlin/com/water/widget/AppUpdates.kt` | 全文（原 100 行 → F9 版） | F9：更新源改为 `xingyiliu615/-` 与 `liu-xingyi-starrr/dayu-tames-the-floods`；语义化版本、预发布忽略、双源取高版本、8 秒超时、ETag 缓存；固定资产名 `<slug>-<version>-arm64-v8a.apk` 与 `.sha256`；新增主机白名单/哈希/APK 身份校验纯函数。宿主下载/安装与事件流在 bridge 新增文件，不在 CORE。 | 2026-12-04 | F9 |

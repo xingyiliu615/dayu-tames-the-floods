@@ -136,13 +136,13 @@ class _AppShellState extends ConsumerState<AppShell>
       context,
       title: MeStrings.updateAvailableTitleOf(result.availableVersion),
       content: _notes(result.notes),
-      confirmText: MeStrings.updateGoDownload,
+      confirmText: MeStrings.updateDownloadAndInstall,
       cancelText: MeStrings.updateLater,
     );
     if (open != true || !mounted) return;
     final outcome = await ref
         .read(updateControllerProvider.notifier)
-        .openUrl(result.url);
+        .startDownload();
     if (!mounted || !outcome.isError) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();

@@ -64,6 +64,6 @@ Android/Gradle 的其余传递依赖（OkHttp、Guava、Protobuf 等，若被引
 ## 6. 素材与权利方联系
 
 - 当前 Flutter 应用不打包服务方 Logo、服务方截图或第三方字体；应用图标为原创「碗 + 水滴」（`docs/logo/`）。
-- 权利方通知、侵权投诉与一般问题：https://github.com/dayu-zhishui/dayu-zhishui/issues
+- 权利方通知、侵权投诉与一般问题：https://github.com/xingyiliu615/-/issues
 - 收到通知后会及时核实并处理；确认侵权的素材会先移除或替换。
 - 许可证全文：`LICENSE`（GPL-3.0）、`LICENSE-MIT`（上游 MIT）、`NOTICE.md`、本文件。

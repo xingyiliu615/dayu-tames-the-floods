@@ -339,6 +339,21 @@ enum class AutoUpdateCheckEnum(val raw: Int) {
   }
 }
 
+/** 更新源：自动（两源取高版本）/ GitHub / Gitee。 */
+enum class UpdateSourceEnum(val raw: Int) {
+  AUTO(0),
+  GITHUB(1),
+  GITEE(2);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): UpdateSourceEnum? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 enum class LoginPlatformEnum(val raw: Int) {
   APP(0),
   ALIPAY(1);
@@ -2069,7 +2084,13 @@ data class UpdateCheckResult (
   val message: String,
   val availableVersion: String,
   val notes: String,
-  val url: String
+  /** 发布页（供浏览器打开）。 */
+  val url: String,
+  /** 应用内下载使用的固定命名 APK 与同 Release 的 .sha256 资源。 */
+  val downloadUrl: String,
+  val sha256Url: String,
+  /** github / gitee / auto。 */
+  val source: String
 )
  {
   companion object {
@@ -2079,7 +2100,10 @@ data class UpdateCheckResult (
       val availableVersion = pigeonVar_list[2] as String
       val notes = pigeonVar_list[3] as String
       val url = pigeonVar_list[4] as String
-      return UpdateCheckResult(status, message, availableVersion, notes, url)
+      val downloadUrl = pigeonVar_list[5] as String
+      val sha256Url = pigeonVar_list[6] as String
+      val source = pigeonVar_list[7] as String
+      return UpdateCheckResult(status, message, availableVersion, notes, url, downloadUrl, sha256Url, source)
     }
   }
   fun toList(): List<Any?> {
@@ -2089,6 +2113,9 @@ data class UpdateCheckResult (
       availableVersion,
       notes,
       url,
+      downloadUrl,
+      sha256Url,
+      source,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -2099,7 +2126,7 @@ data class UpdateCheckResult (
       return true
     }
     val other = other as UpdateCheckResult
-    return BridgeApiPigeonUtils.deepEquals(this.status, other.status) && BridgeApiPigeonUtils.deepEquals(this.message, other.message) && BridgeApiPigeonUtils.deepEquals(this.availableVersion, other.availableVersion) && BridgeApiPigeonUtils.deepEquals(this.notes, other.notes) && BridgeApiPigeonUtils.deepEquals(this.url, other.url)
+    return BridgeApiPigeonUtils.deepEquals(this.status, other.status) && BridgeApiPigeonUtils.deepEquals(this.message, other.message) && BridgeApiPigeonUtils.deepEquals(this.availableVersion, other.availableVersion) && BridgeApiPigeonUtils.deepEquals(this.notes, other.notes) && BridgeApiPigeonUtils.deepEquals(this.url, other.url) && BridgeApiPigeonUtils.deepEquals(this.downloadUrl, other.downloadUrl) && BridgeApiPigeonUtils.deepEquals(this.sha256Url, other.sha256Url) && BridgeApiPigeonUtils.deepEquals(this.source, other.source)
   }
 
   override fun hashCode(): Int {
@@ -2109,10 +2136,13 @@ data class UpdateCheckResult (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.availableVersion)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.notes)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.url)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.downloadUrl)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.sha256Url)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.source)
     return result
   }
   override fun toString(): String {
-    return "UpdateCheckResult(status=$status, message=$message, availableVersion=$availableVersion, notes=$notes, url=$url)"
+    return "UpdateCheckResult(status=$status, message=$message, availableVersion=$availableVersion, notes=$notes, url=$url, downloadUrl=$downloadUrl, sha256Url=$sha256Url, source=$source)"
   }
 }
 
@@ -2158,6 +2188,64 @@ data class AutoCheckResult (
   }
   override fun toString(): String {
     return "AutoCheckResult(checked=$checked, result=$result)"
+  }
+}
+
+/**
+ * 应用内下载/安装状态（进度 0..100，未知时为 -1）。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class UpdateDownloadState (
+  val active: Boolean,
+  /** idle / downloading / verifying / ready / failed / cancelled / installed。 */
+  val phase: String,
+  val progress: Long,
+  val message: String,
+  val version: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): UpdateDownloadState {
+      val active = pigeonVar_list[0] as Boolean
+      val phase = pigeonVar_list[1] as String
+      val progress = pigeonVar_list[2] as Long
+      val message = pigeonVar_list[3] as String
+      val version = pigeonVar_list[4] as String
+      return UpdateDownloadState(active, phase, progress, message, version)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      active,
+      phase,
+      progress,
+      message,
+      version,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as UpdateDownloadState
+    return BridgeApiPigeonUtils.deepEquals(this.active, other.active) && BridgeApiPigeonUtils.deepEquals(this.phase, other.phase) && BridgeApiPigeonUtils.deepEquals(this.progress, other.progress) && BridgeApiPigeonUtils.deepEquals(this.message, other.message) && BridgeApiPigeonUtils.deepEquals(this.version, other.version)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.active)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.phase)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.progress)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.message)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.version)
+    return result
+  }
+  override fun toString(): String {
+    return "UpdateDownloadState(active=$active, phase=$phase, progress=$progress, message=$message, version=$version)"
   }
 }
 private open class BridgeApiPigeonCodec : StandardMessageCodec() {
@@ -2210,182 +2298,192 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
       }
       138.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          LoginPlatformEnum.ofRaw(it.toInt())
+          UpdateSourceEnum.ofRaw(it.toInt())
         }
       }
       139.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          Captcha.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          LoginPlatformEnum.ofRaw(it.toInt())
         }
       }
       140.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LoginResult.fromList(it)
+          Captcha.fromList(it)
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TokenInspection.fromList(it)
+          LoginResult.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceInfo.fromList(it)
+          TokenInspection.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          UsageSummary.fromList(it)
+          DeviceInfo.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DashboardSummary.fromList(it)
+          UsageSummary.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AccountSummary.fromList(it)
+          DashboardSummary.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AccountLoginStatus.fromList(it)
+          AccountSummary.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceStartResult.fromList(it)
+          AccountLoginStatus.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceControlState.fromList(it)
+          DeviceStartResult.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceInspection.fromList(it)
+          DeviceControlState.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScanResult.fromList(it)
+          DeviceInspection.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WalletInfo.fromList(it)
+          ScanResult.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          RechargeProductInfo.fromList(it)
+          WalletInfo.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AlipayResultData.fromList(it)
+          RechargeProductInfo.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          RechargeCheckResult.fromList(it)
+          AlipayResultData.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExchangeResult.fromList(it)
+          RechargeCheckResult.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExchangeOption.fromList(it)
+          ExchangeResult.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExchangeOptions.fromList(it)
+          ExchangeOption.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExchangeQuote.fromList(it)
+          ExchangeOptions.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScoreLogEntry.fromList(it)
+          ExchangeQuote.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScoreAccountOverview.fromList(it)
+          ScoreLogEntry.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskLaneSnapshot.fromList(it)
+          ScoreAccountOverview.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskRunRecord.fromList(it)
+          TaskLaneSnapshot.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskRunSnapshot.fromList(it)
+          TaskRunRecord.fromList(it)
         }
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskOverview.fromList(it)
+          TaskRunSnapshot.fromList(it)
         }
       }
       165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskStartResult.fromList(it)
+          TaskOverview.fromList(it)
         }
       }
       166.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PaymentPart.fromList(it)
+          TaskStartResult.fromList(it)
         }
       }
       167.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillRecord.fromList(it)
+          PaymentPart.fromList(it)
         }
       }
       168.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillPage.fromList(it)
+          BillRecord.fromList(it)
         }
       }
       169.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WaterUsageSettingsData.fromList(it)
+          BillPage.fromList(it)
         }
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppearanceSettings.fromList(it)
+          WaterUsageSettingsData.fromList(it)
         }
       }
       171.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutoTaskSettingsData.fromList(it)
+          AppearanceSettings.fromList(it)
         }
       }
       172.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          UpdateCheckResult.fromList(it)
+          AutoTaskSettingsData.fromList(it)
         }
       }
       173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          UpdateCheckResult.fromList(it)
+        }
+      }
+      174.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           AutoCheckResult.fromList(it)
+        }
+      }
+      175.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          UpdateDownloadState.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -2429,148 +2527,156 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
         stream.write(137)
         writeValue(stream, value.raw.toLong())
       }
-      is LoginPlatformEnum -> {
+      is UpdateSourceEnum -> {
         stream.write(138)
         writeValue(stream, value.raw.toLong())
       }
-      is Captcha -> {
+      is LoginPlatformEnum -> {
         stream.write(139)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is LoginResult -> {
+      is Captcha -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is TokenInspection -> {
+      is LoginResult -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is DeviceInfo -> {
+      is TokenInspection -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is UsageSummary -> {
+      is DeviceInfo -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is DashboardSummary -> {
+      is UsageSummary -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is AccountSummary -> {
+      is DashboardSummary -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is AccountLoginStatus -> {
+      is AccountSummary -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is DeviceStartResult -> {
+      is AccountLoginStatus -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is DeviceControlState -> {
+      is DeviceStartResult -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is DeviceInspection -> {
+      is DeviceControlState -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is ScanResult -> {
+      is DeviceInspection -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is WalletInfo -> {
+      is ScanResult -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is RechargeProductInfo -> {
+      is WalletInfo -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is AlipayResultData -> {
+      is RechargeProductInfo -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is RechargeCheckResult -> {
+      is AlipayResultData -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is ExchangeResult -> {
+      is RechargeCheckResult -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is ExchangeOption -> {
+      is ExchangeResult -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is ExchangeOptions -> {
+      is ExchangeOption -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is ExchangeQuote -> {
+      is ExchangeOptions -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is ScoreLogEntry -> {
+      is ExchangeQuote -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is ScoreAccountOverview -> {
+      is ScoreLogEntry -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is TaskLaneSnapshot -> {
+      is ScoreAccountOverview -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is TaskRunRecord -> {
+      is TaskLaneSnapshot -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is TaskRunSnapshot -> {
+      is TaskRunRecord -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is TaskOverview -> {
+      is TaskRunSnapshot -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is TaskStartResult -> {
+      is TaskOverview -> {
         stream.write(165)
         writeValue(stream, value.toList())
       }
-      is PaymentPart -> {
+      is TaskStartResult -> {
         stream.write(166)
         writeValue(stream, value.toList())
       }
-      is BillRecord -> {
+      is PaymentPart -> {
         stream.write(167)
         writeValue(stream, value.toList())
       }
-      is BillPage -> {
+      is BillRecord -> {
         stream.write(168)
         writeValue(stream, value.toList())
       }
-      is WaterUsageSettingsData -> {
+      is BillPage -> {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is AppearanceSettings -> {
+      is WaterUsageSettingsData -> {
         stream.write(170)
         writeValue(stream, value.toList())
       }
-      is AutoTaskSettingsData -> {
+      is AppearanceSettings -> {
         stream.write(171)
         writeValue(stream, value.toList())
       }
-      is UpdateCheckResult -> {
+      is AutoTaskSettingsData -> {
         stream.write(172)
         writeValue(stream, value.toList())
       }
-      is AutoCheckResult -> {
+      is UpdateCheckResult -> {
         stream.write(173)
+        writeValue(stream, value.toList())
+      }
+      is AutoCheckResult -> {
+        stream.write(174)
+        writeValue(stream, value.toList())
+      }
+      is UpdateDownloadState -> {
+        stream.write(175)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -3664,6 +3770,16 @@ interface UpdateApi {
   suspend fun checkUpdateIfDue(): AutoCheckResult
   suspend fun readUpdatePolicy(): AutoUpdateCheckEnum
   suspend fun setUpdatePolicy(policy: AutoUpdateCheckEnum)
+  suspend fun readUpdateSource(): UpdateSourceEnum
+  suspend fun setUpdateSource(source: UpdateSourceEnum)
+  /** 应用内下载并校验固定命名的 APK 与 .sha256；进度经 watchUpdateDownload 推送。 */
+  suspend fun startUpdateDownload(apkUrl: String, sha256Url: String, version: String)
+  suspend fun cancelUpdateDownload()
+  /** 调起系统安装器（用户确认；不静默安装）。 */
+  suspend fun installUpdate()
+  suspend fun clearUpdateCache()
+  /** 跳到系统「安装未知应用」授权页。 */
+  suspend fun openInstallPermissionSettings()
   /** 当前安装包版本名（BuildConfig.VERSION_NAME）。 */
   suspend fun appVersion(): String
   /** 用系统浏览器打开 http(s) 链接（登录/更新/关于页的对外链接）。 */
@@ -3738,6 +3854,137 @@ interface UpdateApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.setUpdatePolicy(policyArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.UpdateApi.readUpdateSource$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.readUpdateSource())
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.UpdateApi.setUpdateSource$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sourceArg = args[0] as UpdateSourceEnum
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setUpdateSource(sourceArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.UpdateApi.startUpdateDownload$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val apkUrlArg = args[0] as String
+            val sha256UrlArg = args[1] as String
+            val versionArg = args[2] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.startUpdateDownload(apkUrlArg, sha256UrlArg, versionArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.UpdateApi.cancelUpdateDownload$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.cancelUpdateDownload()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.UpdateApi.installUpdate$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.installUpdate()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.UpdateApi.clearUpdateCache$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.clearUpdateCache()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.UpdateApi.openInstallPermissionSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.openInstallPermissionSettings()
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
@@ -4002,6 +4249,51 @@ abstract class WatchUpdateStatusStreamHandler : BridgeApiPigeonEventChannelWrapp
 
   // Implement methods from BridgeApiPigeonEventChannelWrapper
   override fun onListen(p0: Any?, sink: PigeonEventSink<UpdateCheckResult>) {}
+
+  override fun onCancel(p0: Any?) {}
+}
+      
+/** A typed channel for communicating with the Flutter application using asynchronous event streams. */
+class WatchUpdateDownloadEventChannel(messenger: BinaryMessenger, instanceName: String = "") {
+  private val channel: EventChannel
+
+  init {
+    var channelName = "dev.flutter.pigeon.dayu_zhishui.BridgeEventStream.watchUpdateDownload"
+    if (instanceName.isNotEmpty()) {
+      channelName += ".$instanceName"
+    }
+    channel = EventChannel(messenger, channelName, BridgeApiPigeonMethodCodec)
+  }
+
+  /**
+   * Sets the stream handler for this channel, replacing any previous handler.
+   *
+   * Pass `null` to remove the event channel registration.
+   */
+  fun setStreamHandler(streamHandler: WatchUpdateDownloadStreamHandler?) {
+    val internalHandler = streamHandler?.let { BridgeApiPigeonStreamHandler<UpdateDownloadState>(it) }
+    channel.setStreamHandler(internalHandler)
+  }
+}
+
+abstract class WatchUpdateDownloadStreamHandler : BridgeApiPigeonEventChannelWrapper<UpdateDownloadState> {
+  companion object {
+    /**
+     * Creates and returns a new event channel that calls the provided stream handler.
+     *
+     * The returned channel can be stored to allow changing or removing the stream handler.
+     * If the handler will not be changed for the lifetime of the engine associated with the messenger,
+     * the return value can be ignored.
+     */
+    fun register(messenger: BinaryMessenger, streamHandler: WatchUpdateDownloadStreamHandler, instanceName: String = ""): WatchUpdateDownloadEventChannel {
+      val channel = WatchUpdateDownloadEventChannel(messenger, instanceName)
+      channel.setStreamHandler(streamHandler)
+      return channel
+    }
+  }
+
+  // Implement methods from BridgeApiPigeonEventChannelWrapper
+  override fun onListen(p0: Any?, sink: PigeonEventSink<UpdateDownloadState>) {}
 
   override fun onCancel(p0: Any?) {}
 }

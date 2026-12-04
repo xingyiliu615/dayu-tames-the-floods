@@ -147,6 +147,9 @@ void main() {
         availableVersion: '',
         notes: '',
         url: '',
+        downloadUrl: '',
+        sha256Url: '',
+        source: 'auto',
       ),
     );
     await Future<void>.delayed(Duration.zero);

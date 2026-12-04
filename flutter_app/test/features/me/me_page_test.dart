@@ -36,8 +36,8 @@ void main() {
     expect(find.text(MeStrings.settingsWater), findsOneWidget);
     expect(find.text(MeStrings.autoTaskTitle), findsOneWidget);
     expect(find.text('2 台设备'), findsWidgets);
-    // R1：F9 前隐藏更新入口（kAppUpdateCheckEnabled = false）。
-    expect(find.text(MeStrings.settingsUpdate), findsNothing);
+    // F9：R1 隐藏的更新入口已恢复。
+    expect(find.text(MeStrings.settingsUpdate), findsOneWidget);
   });
 
   testWidgets('每个账号只有一个登录状态 Chip', (tester) async {

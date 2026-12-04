@@ -46,6 +46,9 @@ enum AppThemeModeEnum { system, light, dark }
 
 enum AutoUpdateCheckEnum { off, onOpen, daily, weekly }
 
+/// 更新源：自动（两源取高版本）/ GitHub / Gitee。
+enum UpdateSourceEnum { auto, github, gitee }
+
 enum LoginPlatformEnum { app, alipay }
 
 // ============================ 登录 ============================
@@ -337,13 +340,33 @@ class UpdateCheckResult {
   String message;
   String availableVersion;
   String notes;
+
+  /// 发布页（供浏览器打开）。
   String url;
+
+  /// 应用内下载使用的固定命名 APK 与同 Release 的 .sha256 资源。
+  String downloadUrl;
+  String sha256Url;
+
+  /// github / gitee / auto。
+  String source;
 }
 
 /// 自动检查结果：`checked=false` 表示策略未到期（不发起网络请求）。
 class AutoCheckResult {
   bool checked;
   UpdateCheckResult? result;
+}
+
+/// 应用内下载/安装状态（进度 0..100，未知时为 -1）。
+class UpdateDownloadState {
+  bool active;
+
+  /// idle / downloading / verifying / ready / failed / cancelled / installed。
+  String phase;
+  int progress;
+  String message;
+  String version;
 }
 
 // ============================ Host API（Dart 调 Kotlin） ============================
@@ -542,6 +565,30 @@ abstract class UpdateApi {
   @async
   void setUpdatePolicy(AutoUpdateCheckEnum policy);
 
+  @async
+  UpdateSourceEnum readUpdateSource();
+
+  @async
+  void setUpdateSource(UpdateSourceEnum source);
+
+  /// 应用内下载并校验固定命名的 APK 与 .sha256；进度经 watchUpdateDownload 推送。
+  @async
+  void startUpdateDownload(String apkUrl, String sha256Url, String version);
+
+  @async
+  void cancelUpdateDownload();
+
+  /// 调起系统安装器（用户确认；不静默安装）。
+  @async
+  void installUpdate();
+
+  @async
+  void clearUpdateCache();
+
+  /// 跳到系统「安装未知应用」授权页。
+  @async
+  void openInstallPermissionSettings();
+
   /// 当前安装包版本名（BuildConfig.VERSION_NAME）。
   @async
   String appVersion();
@@ -563,4 +610,6 @@ abstract class BridgeEventStream {
   List<AccountLoginStatus> watchLoginStatus();
 
   UpdateCheckResult watchUpdateStatus();
+
+  UpdateDownloadState watchUpdateDownload();
 }

@@ -34,7 +34,7 @@
 | B-024 | `StatsApi.loadBills(accountId, page)` | `StatsApiImpl` | 已实现 | `billListWithToken` 翻页 + `WaterBillUiStateFactory.records` 过滤。 |
 | B-025 | `StatsApi.loadBillPayment(accountId, billId)` | `StatsApiImpl` | 已实现 | `exchangeBillWithToken` + `WaterBillUiStateFactory.payment`。 |
 | B-026 | `SettingsApi.readWaterUsageSettings / saveWaterUsageSettings` | `SettingsApiImpl` | 已实现 | `WaterUsageSettings` 读写 + 比例校验（文案逐字搬运）。 |
-| B-027 | `UpdateApi.checkUpdate()` | `UpdateApiImpl` | 已实现 | `AppUpdateClient.latest`；仅「前往下载」跳浏览器，无进程内安装。 |
+| B-027 | `UpdateApi.checkUpdate()` | `UpdateApiImpl` | 已实现 | 双源检查（GitHub/Gitee），返回版本、更新说明、发布页与应用内下载/校验 URL；版本比较与资产名校验在 Kotlin。 |
 | B-028 | `UpdateApi.readUpdatePolicy / setUpdatePolicy` | `UpdateApiImpl` | 已实现 | `app_updates` 的 `policy` 读写。 |
 | B-029 | `SettingsApi.readAppearanceSettings / setThemeMode / setDynamicColor` | `SettingsApiImpl` | 已实现（当前 UI 不调用） | 读写核心 `ThemeSettings`；会话 3 起 Flutter 主题用独立键 `flutter.theme.*`（D14），旧的 `appearance_settings` 键保持不动、新 UI 不读取；通道保留用于读取旧值/未来迁移，不是死代码清理对象。 |
 | B-030 | — | 不需要 | 桌面小部件 `WaterWidgetProvider` 直接调 `WaterService.start`，属原生组件，逻辑不变；Flutter 不参与。会话 8：未配置时点击改为「带路由参数打开 MainActivity」（`NativeRoutes`），样式经资源对齐新主题。 |
@@ -47,7 +47,7 @@
 |---|---|---|---|---|
 | B-033 | `UpdateApi.checkUpdateIfDue()` | `UpdateApiImpl` | 已实现 | 把原 `AppUpdateViewModel.checkAutomatically` 的「策略是否到期」判断留在 Kotlin（`AutoUpdateCheck.isDue`）；到期才发起检查，结果同时写入 `UpdateStatusBus`；未到期返回 `checked=false`，不产生网络请求（D32）。 |
 | B-034 | `UpdateApi.appVersion()` | `UpdateApiImpl` | 已实现 | 返回 `BuildConfig.VERSION_NAME`，供「我的 → 应用更新」与「关于」显示，避免在 Dart 复制版本号。 |
-| B-035 | `UpdateApi.openExternalUrl(url)` | `UpdateApiImpl` | 已实现 | 用系统浏览器打开 http(s) 链接（`// moved from ConfigActivity.kt:151-157`）；更新页「前往下载」、关于页「上游项目 / 问题与权利方联系」使用；非 http(s) 抛 `INVALID_INPUT`。 |
+| B-035 | `UpdateApi.openExternalUrl(url)` | `UpdateApiImpl` | 已实现 | 用系统浏览器打开 http(s) 链接（`// moved from ConfigActivity.kt:151-157`）；更新页「打开发布页」、关于页「上游项目 / 问题与权利方联系」使用；非 http(s) 抛 `INVALID_INPUT`。 |
 
 ## 1.2 会话 6 新增/扩展的任务通道
 

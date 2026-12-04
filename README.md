@@ -32,6 +32,15 @@ Logo 源文件：[展示版 SVG](docs/logo/logo-512.svg) · [应用内/图标版
 - 可隐藏预估水量或自定义金额与水量的统一兑换比例（不区分账号与设备）
 - 桌面小部件、设备启动快捷设置磁贴
 - 浅色、深色和跟随系统的显示模式
+- 应用内更新：GitHub / Gitee 双源、SHA-256 与 APK 身份校验，安装交由系统安装器确认
+
+## 更新机制
+
+- 更新源可在「我的 → 应用更新」选择 **自动 / GitHub / Gitee**。自动模式依次尝试两个源（每源约 8 秒），都成功时取版本更高者；请求使用 ETag 缓存，只带版本与 User-Agent，不带设备标识或账号信息。
+- 自动检查最多每 24 小时一次，仅在应用前台且联网时进行；首次使用须知同意前不会构建应用外壳，因此不会检查。可随时关闭。
+- 只从同一个 Release 下载固定命名的 `DayuZhishui-<version>-arm64-v8a.apk` 与 `.sha256`。仅允许 HTTPS 与白名单主机（GitHub / Gitee 的 API、发布页与附件域），每次重定向都重新校验。
+- 下载后校验 SHA-256、包名、版本号与签名证书；任一不一致都会删除文件并提示。APK 放在应用缓存，最多保留 7 天；安装由系统安装器由你确认，应用不会静默安装；首次使用需在系统设置中允许本应用安装未知应用。
+- 发布仓库：[GitHub](https://github.com/xingyiliu615/-) · [Gitee](https://gitee.com/liu-xingyi-starrr/dayu-tames-the-floods)。
 
 ## 积分任务风险
 
@@ -151,6 +160,6 @@ cd legacy
 
 ## 权利方联系
 
-- 问题、建议与权利方通知：请通过 [GitHub Issues](https://github.com/dayu-zhishui/dayu-zhishui/issues) 联系。
+- 问题、建议与权利方通知：请通过 [GitHub Issues](https://github.com/xingyiliu615/-/issues) 联系。
 - 收到权利方通知后我们会及时核实并处理；确认侵权的素材会先移除或替换，再继续分发。
 - 本项目为非官方客户端，与「慧生活798」服务提供方无隶属、合作或授权关系。

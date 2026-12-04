@@ -1,4 +1,4 @@
-// 关于：版本、开源地址（系统浏览器）、法律信息（使用须知/隐私说明/开源许可/撤回同意）
+// 关于：版本、上游项目（系统浏览器）、法律信息（使用须知/隐私说明/开源许可/撤回同意）
 // 与免责声明。
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -168,6 +168,7 @@
 - D119（F8/验证）：`flutter analyze` 0 issue；`flutter test` **320 通过**（新增许可证页/许可与来源/联系入口测试）；`flutter build apk --debug --target-platform android-arm64` 成功；`check_core_unchanged.sh` OK（34 个 CORE）；`check_rename.sh` OK；`LICENSE-MIT` 与 `pre-flutter:LICENSE` diff 为空；API 37 模拟器打开关于页、Flutter 许可证页与「许可与来源」页，均正常。当前 Flutter 应用未打包服务方 Logo、服务方截图或第三方字体；`legacy/` 上游基线不参与默认构建。(2026-12-04)
 - D120（P1/图标与赞助）：自适应图标前景/单色层的图形外接矩形改为 **50.00 × 48.80dp**（≤52×52dp，居中于 54,54），启动页复用同层时占所在圆直径 **69.44%**（≤70%）；由 `bowl-drop.svg` 的 `data-icon-mark-size="50"` 驱动 `export_logo.py`，不手改生成的 XML。移除关于页「支持开发者」入口、爱发电链接与文案、隐私说明/事实中的对应条目；仓库原本没有 `FUNDING.yml` 与二维码资源。`docs/logo/preview.png` 改为最终图形的圆形/圆角方形/水滴形 × 浅色/深色/单色预览。（2026-12-04）
 - D121（P2/第三方提及）：P2 第 1 步判定存在明确声明的 GPL-3.0 派生源码（D13、`NOTICE.md`、`docs/THIRD_PARTY_REUSE.md`）。按用户 2026-12-04 的决定（选项 A）**保留 GPL-3.0 与必要署名**，只清理非必要提及；新增 `check_forbidden_terms.sh` + `docs/forbidden-terms-allowed.txt`（14 个必要声明文件）。不删除/改写历史。（2026-12-04）
+- D122（F9/更新链路）：更新源改为 GitHub `xingyiliu615/-` 与 Gitee `liu-xingyi-starrr/dayu-tames-the-floods`（BuildConfig 注入）；自动模式两源各 8 秒超时、取版本更高者；语义化版本、预发布不提示、ETag 缓存、自动检查最多 24 小时一次。仅 `AppUpdates.kt` 一个 CORE 文件改写（F9 基线独立比对）；新增 bridge `UpdateDownloader`、下载进度事件流与 `UpdateApiImpl` 适配。应用内下载固定资产名 APK + `.sha256`，校验哈希/包名/版本/签名后交系统安装器。新增 `REQUEST_INSTALL_PACKAGES` 与非导出 `FileProvider`（用户 2026-12-04 批准）。（2026-12-04）
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -274,7 +275,7 @@
 
 | 原功能 | 新位置 | 入口数 | 备注 |
 |---|---|---|---|
-| 检查更新 / 前往下载 | `features/me/update_page.dart` | 1 | 仅跳系统浏览器，无应用内安装（D12/D32） |
+| 检查更新 / 应用内安装 | `features/me/update_page.dart` | 1 | F9：双源检查、应用内下载、SHA-256/APK 身份校验、系统安装器确认 |
 | 自动检查策略 | `update_page.dart` + `app_shell.dart` | 1 | |
 | 桌面小部件 | 原生 `WaterWidgetProvider` | 原生 | 点击回 Flutter 首页 |
 | 快捷设置磁贴 | 原生 `WaterTileService` | 原生 | 点击回 Flutter 首页 |
@@ -609,8 +610,8 @@
 | 项目 | 结论 |
 |---|---|
 | 业务联网 | 全部经 `IlifeApi`（`HttpURLConnection`）发往**服务提供方网关**（地址由构建参数 `API_GATEWAY` 注入，仓库无真实域名），路径 `/captcha/`、`/acc/*`、`/bill/*`、`/prd/lst`、`/trans/prepay/21`、`/ui/app/master`、`/dev/*` |
-| 更新检查 | `api.github.com/repos/<上游>/releases/latest`；被限流时改 `github.com/.../releases/latest` 与 `releases/download/...` 做 HEAD 探测；应用内不下载/不安装 |
-| 用户主动打开 | 关于页的上游项目（GitHub）、问题与权利方联系（GitHub Issues）、更新对话框的「前往下载」（GitHub 发布页），均由系统浏览器打开 |
+| 更新检查 | GitHub / Gitee 的 latest Release API（8 秒超时、ETag），自动模式两源取高版本；应用内下载固定资产名 APK 与 `.sha256` |
+| 用户主动打开 | 关于页的上游项目（GitHub）、问题与权利方联系（GitHub Issues）、更新页「打开发布页」（GitHub/Gitee 发布页），均由系统浏览器打开 |
 | 图片/字体 CDN | **无**（Dart 无 `NetworkImage`/`FontLoader`，未声明资源与字体，图标为内置 Material Icons） |
 | 本地数据 | 全部在应用私有目录、`allowBackup=false`：`accounts_cfg`（账号/完整手机号/凭据/设备与别名）、`usage_history_v1`（本地用水账本）、`water_usage_settings`、`auto_tasks`、`task_risk_consent`、`app_updates`、`appearance_settings`（旧键保留）、Flutter 的 `flutter.theme.*`、`flutter.wallet.pending_recharge.*`，以及 F2 新增的 `flutter.legal.*` |
 | 统计 / 崩溃上报 / 广告 | **无**（依赖清单与代码均无相关 SDK） |
@@ -730,7 +731,7 @@
 24. **删除账号二次确认（会话 5）**：账号「⋮」→「删除账号」→ 弹出「删除账号？」并显示脱敏手机号；点「取消」→ 账号保留；再删并确认 → 账号移除、出现 Snackbar「账号已删除」；若删除的是当前账号 → 自动回退到剩余第一个账号（或空态）。
 25. **外观（会话 5）**：我的 →「外观」→ 种子色：打开色板选「靛蓝」→ 全应用主色立即变化；动态取色：Android 12+ 可开/关（开启后提示主题色由系统壁纸决定；Android 12 以下应显示「当前系统不支持…」且开关禁用）；深色模式三档「跟随系统/浅色/深色」逐档切换；纯黑开关打开 → 背景为 `#000000`。杀掉进程重开 → 以上选择保留。
 26. **水量显示与兑换比例（会话 5，真机/模拟器）**：我的 →「水量显示与兑换比例」→ 关闭「显示预估水量」→ 保存 → 首页统计与完成通知不再显示水量，设置分组摘要变「已隐藏预估水量」；金额输入 `0` → 保存 → 预期显示来自 Kotlin 的错误「请输入大于 0 的有效金额」且不退出页面；改 `0.2` / `500` → 保存成功 → 分组摘要变「¥0.2 对应 500 ml · 统一比例」；「恢复默认比例」→ 0.16 / 500。
-27. **应用更新（会话 5，真机/模拟器）**：我的 →「应用更新」→ 确认「当前版本 v5.5.0」；点「检查更新」→ 显示「正在检查更新…」→ 有新版弹「发现新版本 vX」+ 更新内容 +「前往下载」（跳到系统浏览器）/「稍后」；无新版提示「当前已是最新正式版」；断网检查 → 显示「检查更新失败：…」且可重试。切换「自动检查更新」为「每次打开应用/每天一次/每周一次/关闭」→ 重开应用后按策略检查（关闭时不自动检查；仍有上次结果时下拉刷新可读策略）。**应用内不下载 APK**。
+27. **应用更新（会话 5，真机/模拟器；F9 更新）**：我的 →「应用更新」→ 确认版本；选择更新源「自动 / GitHub / Gitee」；点「检查更新」→ 有新版弹「发现新版本 vX」+「下载并安装」/「稍后」；下载中显示波浪进度与「取消下载」；完成后显示「安装更新」→ 系统安装器确认（首次需允许安装未知应用）；校验失败会删除文件并提示；无新版提示「当前已是最新正式版」；断网检查显示失败且可重试；自动检查最多每 24 小时一次。
 28. **登录表单（会话 5，模拟器可验证）**：登录页手机号键盘为电话键盘、验证码为数字键盘；粘贴 `138 0013 8000` 之类的文本 → 只保留数字；输错首位（如 2 开头）或不足 11 位 → 发送/登录按钮禁用并显示具体错误；空手机号点刷新 → 提示「请输入正确的手机号」；刷新图形码后焦点回到图形码输入框；发送短信后 60 秒内按钮显示倒计时且不可点；用 `adb logcat` 检索手机号/验证码 → 预期无日志输出。
 29. **复制登录信息（会话 5，真机；F1 更新为单一入口）**：账号「⋮」→「复制登录信息」→ 先弹出「复制敏感登录信息？」确认 → 确认后 Snackbar「已复制敏感凭据」；粘贴到别处应得到 token（本清单不要求查看/记录 token），未登录账号的菜单项为禁用。历史 1,5 凭据不再有独立复制入口。
 30. **我的页无障碍与宽屏（会话 5）**：系统字体 200% → 当前账号卡、账号卡（状态 Chip/重新登录按钮/菜单）、设置分组不截断不溢出；横屏/平板 ≥600dp → 内容最大宽度 720 居中；TalkBack 下当前账号卡、账号单选（selected）、状态 Chip、重新登录按钮、删除确认均有完整语义；触控目标 ≥48dp。
@@ -1553,5 +1554,78 @@
 | `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE） |
 | `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
 | 密钥检查 | 忽略规则有输出；历史为空 |
+
+## F9（阶段二）：更新迁移到我的仓库
+
+> 分支 `feature/v2-polish`；tag `f9-done`。**唯一改写的 CORE 文件是 `AppUpdates.kt`**（已登记 `docs/core-change-allowlist.md`，`check_core_unchanged.sh` 与 `tool/core-baseline-f9/` 逐字节比较）。`AppUpdateViewModel.kt` 只存在于 `legacy/`，Flutter 工程没有该文件。
+> 经用户 2026-12-04 批准，新增 `REQUEST_INSTALL_PACKAGES` 权限与非导出 `FileProvider`；无新增依赖。
+
+### 1. 只读分析与查证
+
+- 现有链路：`AppUpdates.kt`（GitHub latest API + 官网 HEAD 回退，资产名 `DayuZhishui-<tag>-release.apk`）→ `bridge/UpdateApiImpl.kt`（策略/检查/事件）→ `watchUpdateStatus` → `update_controller.dart`/`update_page.dart`（仅打开浏览器）。
+- 现有单测：`AppUpdatesTest.kt`（版本比较、预发布/资产、自动检查、限流回退）。F9 改为新 API 并保留版本/资产/自动检查断言。
+- GitHub API：`GET https://api.github.com/repos/xingyiliu615/-/releases/latest`（当前仓库无 Release → 404）；未认证限流约 60 次/小时；Release 对象含 `tag_name/prerelease/draft/body/assets[]`（`browser_download_url`）。
+- Gitee API：`GET https://gitee.com/api/v5/repos/liu-xingyi-starrr/dayu-tames-the-floods/releases/latest`（当前无 Release → 404）；GitHub 风格 JSON，未认证限流约 60 次/小时（[Gitee API](https://gitee.com/api/v5)、[限流说明](https://apis.io/rate-limits/gitee/gitee-rate-limits/)）。
+- 资产域：GitHub 为 `github.com` / `api.github.com` / `objects.githubusercontent.com` / `release-assets.githubusercontent.com` / `github-releases.githubusercontent.com`；Gitee 为 `gitee.com` / `api.gitee.com`，附件重定向到 `foruda.gitee.com`（[Gitee 附件示例](https://foruda.gitee.com/)）。
+- 官方安装要求：targetSdk ≥ 26 调 `ACTION_INSTALL_PACKAGE` 需 `REQUEST_INSTALL_PACKAGES`；共享缓存 APK 需 `FileProvider`（[Google Play 权限说明](https://support.google.com/googleplay/android-developer/answer/16558241)、[FileProvider](https://developer.android.com/reference/androidx/core/content/FileProvider)）。
+
+### 2. 实现
+
+| 需求 | 落点 |
+|---|---|
+| 更新源 自动/GitHub/Gitee | `UpdateSource`；设置页单选；`readUpdateSource/setUpdateSource` |
+| 自动 = 两源各约 8 秒、取高版本 | `AppUpdateClient.fetch` + `UpdateApiImpl.fetchBest`；`UPDATE_TIMEOUT_MS=8_000` |
+| 语义化版本、忽略 v、预发布不提示 | `compareVersions/parseSemver`；`AppRelease.isNewerThan` |
+| 自动检查最多 24h、前台/联网、可关 | `AutoUpdateCheck.isDue` 的 24h 下限；`NetworkCapabilities` 检查；`AppGate` 保证同意前不构建外壳；`AppShell` 启动/回前台触发 |
+| ETag 缓存 | `app_updates.etag_<source>` + `json_<source>`；304 复用缓存 |
+| 固定资产名 | `DayuZhishui-<version>-arm64-v8a.apk` + `.sha256`；`UPDATE_APK_SLUG/SUFFIX` |
+| HTTPS + 主机白名单 + 每次重定向校验 | `isAllowedUpdateHost`；`UpdateDownloader.openFollowingRedirects` |
+| SHA-256 | 同 Release `.sha256`；`verifySha256/parseSha256File`；不一致删除 |
+| APK 身份 | `PackageManager` 解析；包名/版本码/签名证书 SHA-256；`verifyApkIdentity` |
+| 系统安装器 | `FileProvider` + `ACTION_VIEW(application/vnd.android.package-archive)`；`canRequestPackageInstalls` 引导 |
+| 进度/取消/重试/缓存清理 | `UpdateDownloadBus` + `watchUpdateDownload`；`WavyProgressIndicator`；取消标志；`updates/` 7 天清理 |
+| 更新说明纯文本 | 继续用 `Text` 渲染，不解析链接、不执行内联链接 |
+| 最少请求信息 | 仅 `User-Agent: DayuZhishui/<版本>`、`Accept`、ETag；无设备标识/账号 |
+
+### 3. 变更文件
+
+- CORE：`flutter_app/android/.../AppUpdates.kt`（全文；已登记 allowlist）。
+- bridge：`bridge/UpdateApiImpl.kt`、`bridge/EventStreams.kt`、新增 `bridge/UpdateDownloader.kt`、Pigeon 生成文件。
+- Android：`AndroidManifest.xml`（权限 + 非导出 FileProvider）、`res/xml/file_paths.xml`、`app/build.gradle.kts`（BuildConfig 仓库地址）。
+- Dart：`update_repository.dart`、`update_controller.dart`、`update_page.dart`、`strings_me.dart`、`app_shell.dart`、`feature_flags.dart`、`fake_data.dart`、Pigeon 生成文件；关于页/法律文本/README 链接。
+- 测试：新增 `UpdateSecurityTest.kt`（表驱动 4 个纯函数）；更新 `AppUpdatesTest.kt`（新 API）、`me_page_test.dart`（恢复入口）、`update_controller_test.dart`/`network_spy.dart`（构造参数与委托）。
+
+### 4. 验证（本机实测，2026-12-04）
+
+| 命令 | 结果 |
+|---|---|
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter test` | **320 通过** |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（202 用例，含新增 4 个纯函数表驱动用例） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功** |
+| `flutter build apk --release --target-platform android-arm64`（临时 debug 签名） | **成功**（28.8 MB） |
+| release Manifest | `REQUEST_INSTALL_PACKAGES` 存在；`FileProvider` `exported=false`、`authorities=com.dayu.zhishui.fileprovider`；无 `debuggable/testOnly` |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE；AppUpdates 与 F9 基线一致） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| `bash flutter_app/tool/check_forbidden_terms.sh` | **OK**（豁免外 0 命中） |
+| 密钥检查 | 忽略规则有输出；历史为空 |
+
+### 5. 你需要手动验证的清单（真机）
+
+1. 在 GitHub/Gitee 各创建一个测试 Release（资产名严格按 F10 命名 + `.sha256`），设置里分别选 GitHub、Gitee、自动 → 检查更新；自动模式两源都有时应取较高版本。
+2. 断网/限流 → 显示可重试错误；自动检查失败不弹错误框。
+3. 下载中 → 波浪进度、取消有效；取消后重试可重新下载。
+4. 篡改 `.sha256` 或换一个签名/包名的 APK → 下载后应删除并提示，不进入安装器。
+5. 正常 APK → 首次「安装更新」跳到系统「安装未知应用」设置；授权后回到应用再点安装 → 系统安装器确认，覆盖安装成功、数据保留。
+6. 杀进程重开 → 下载缓存最多保留 7 天；已安装的文件不应阻止再次更新。
+7. 自动检查：连续杀进程重开多次 → 24 小时内不会重复请求（可抓包/看服务端日志）。
+
+### 6. 下一会话需知
+
+- 更新资产命名必须与 F10 一致：`DayuZhishui-<version>-arm64-v8a.apk` + 同名 `.sha256`；Gitee Release 的附件名也必须一致。
+- 换仓库只改 `app/build.gradle.kts` 的两个 BuildConfig 字段；不要散落到 Dart/README/脚本。
+- `AppUpdates.kt` 改动后必须刷新 `tool/core-baseline-f9/AppUpdates.kt`，否则 `check_core_unchanged.sh` 会失败。
+- 安装权限是特殊权限：用户拒绝时 `canRequestPackageInstalls()` 为 false，应用只跳设置页，不静默安装。
+
 
 

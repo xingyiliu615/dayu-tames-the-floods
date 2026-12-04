@@ -7,27 +7,78 @@ import org.junit.Test
 import java.io.IOException
 
 class AppUpdatesTest {
-    private fun release(tag: String) = JSONObject().put("tag_name", tag).put("body", "修复问题")
-        .put("assets", JSONArray().put(JSONObject().put("name", "DayuZhishui-$tag-release.apk").put("size", 123)))
+    private fun release(tag: String): JSONObject {
+        val version = tag.removePrefix("v")
+        return JSONObject().put("tag_name", tag).put("body", "修复问题")
+            .put(
+                "assets",
+                JSONArray()
+                    .put(
+                        JSONObject()
+                            .put("name", "DayuZhishui-$version-arm64-v8a.apk")
+                            .put("size", 123)
+                            .put(
+                                "browser_download_url",
+                                "$PROJECT_URL/releases/download/$tag/DayuZhishui-$version-arm64-v8a.apk",
+                            )
+                    )
+                    .put(
+                        JSONObject()
+                            .put("name", "DayuZhishui-$version-arm64-v8a.apk.sha256")
+                            .put("size", 80)
+                            .put(
+                                "browser_download_url",
+                                "$PROJECT_URL/releases/download/$tag/DayuZhishui-$version-arm64-v8a.apk.sha256",
+                            )
+                    ),
+            )
+    }
 
     @Test
     fun versionComparisonIsNumericAndNeverOffersDowngrade() {
-        assertTrue(AppRelease.fromJson(release("v5.10.0")).isNewerThan("5.9.9"))
-        assertFalse(AppRelease.fromJson(release("v5.4.3")).isNewerThan("5.4.3"))
-        assertFalse(AppRelease.fromJson(release("v5.4.2")).isNewerThan("5.4.3"))
-        assertEquals("$PROJECT_URL/releases/tag/v5.4.4", AppRelease.fromJson(release("v5.4.4")).url)
+        assertTrue(AppRelease.fromJson(release("v5.10.0"), UpdateSource.GITHUB).isNewerThan("5.9.9"))
+        assertFalse(AppRelease.fromJson(release("v5.4.3"), UpdateSource.GITHUB).isNewerThan("5.4.3"))
+        assertFalse(AppRelease.fromJson(release("v5.4.2"), UpdateSource.GITHUB).isNewerThan("5.4.3"))
+        assertEquals(
+            "$PROJECT_URL/releases/tag/v5.4.4",
+            AppRelease.fromJson(release("v5.4.4"), UpdateSource.GITHUB).pageUrl,
+        )
     }
 
     @Test
-    fun onlyPublishedStableReleaseWithApkCanBeOffered() {
-        assertThrows(IOException::class.java) { AppRelease.fromJson(release("v5.4.4").put("draft", true)) }
-        assertThrows(IOException::class.java) { AppRelease.fromJson(release("v5.4.4").put("prerelease", true)) }
-        assertThrows(IOException::class.java) { AppRelease.fromJson(release("v5.4.4").put("assets", JSONArray())) }
-        assertThrows(IOException::class.java) { AppRelease.fromJson(release("https://other.example")) }
+    fun onlyPublishedStableReleaseWithBothFixedAssetsCanBeOffered() {
+        assertThrows(IOException::class.java) {
+            AppRelease.fromJson(release("v5.4.4").put("draft", true), UpdateSource.GITHUB)
+        }
+        assertThrows(IOException::class.java) {
+            AppRelease.fromJson(release("v5.4.4").put("prerelease", true), UpdateSource.GITHUB)
+        }
+        assertThrows(IOException::class.java) {
+            AppRelease.fromJson(release("v5.4.4").put("assets", JSONArray()), UpdateSource.GITHUB)
+        }
+        assertThrows(IOException::class.java) {
+            AppRelease.fromJson(release("https://other.example"), UpdateSource.GITHUB)
+        }
     }
 
     @Test
-    fun automaticChecksRespectOffDailyWeeklyAndOnOpen() {
+    fun giteeReleaseWithoutAssetsUsesFixedDownloadPath() {
+        val json = JSONObject().put("tag_name", "v1.2.3").put("body", "说明")
+        val release = AppRelease.fromJson(json, UpdateSource.GITEE)
+        assertEquals("1.2.3", release.version)
+        assertEquals(
+            "$GITEE_PROJECT_URL/releases/download/v1.2.3/DayuZhishui-1.2.3-arm64-v8a.apk",
+            release.apkUrl,
+        )
+        assertEquals(
+            "$GITEE_PROJECT_URL/releases/download/v1.2.3/DayuZhishui-1.2.3-arm64-v8a.apk.sha256",
+            release.sha256Url,
+        )
+        assertEquals("$GITEE_PROJECT_URL/releases/tag/v1.2.3", release.pageUrl)
+    }
+
+    @Test
+    fun automaticChecksAreNeverMoreFrequentThan24Hours() {
         val day = 86_400_000L
         assertFalse(AutoUpdateCheck.OFF.isDue(10 * day, 0))
         assertTrue(AutoUpdateCheck.DAILY.isDue(day, 0))
@@ -35,51 +86,8 @@ class AppUpdatesTest {
         assertTrue(AutoUpdateCheck.DAILY.isDue(2 * day, day))
         assertFalse(AutoUpdateCheck.WEEKLY.isDue(7 * day, day))
         assertTrue(AutoUpdateCheck.WEEKLY.isDue(8 * day, day))
-        assertTrue(AutoUpdateCheck.ON_OPEN.isDue(day, day))
-    }
-
-    private class Response(url: String, private val status: Int, private val location: String? = null) : java.net.HttpURLConnection(java.net.URL(url)) {
-        var closed = false
-        override fun getResponseCode() = status
-        override fun getHeaderField(name: String): String? = if (name == "Location") location else null
-        override fun disconnect() { closed = true }
-        override fun usingProxy() = false
-        override fun connect() = Unit
-    }
-
-    @Test fun limitedApiUsesOfficialWebsiteWithoutDownloadingApk() {
-        for (status in listOf(403, 429)) {
-            val responses = mutableListOf<Response>()
-            val result = AppUpdateClient.latest { url ->
-                val response = when (url) {
-                    LATEST_RELEASE_API -> Response(url, status)
-                    "$PROJECT_URL/releases/latest" -> Response(url, 302, "$PROJECT_URL/releases/tag/v5.4.4")
-                    "$PROJECT_URL/releases/download/v5.4.4/DayuZhishui-v5.4.4-release.apk" -> Response(url, 302)
-                    else -> error("Unexpected URL: $url")
-                }
-                responses.add(response)
-                response
-            }
-            assertEquals("5.4.4", result.version)
-            assertEquals("", result.notes)
-            assertEquals(3, responses.size)
-            assertTrue(responses.all { it.closed })
-            assertTrue(responses.drop(1).all { it.requestMethod == "HEAD" && !it.instanceFollowRedirects })
-        }
-    }
-
-    @Test fun websiteRejectsForeignRedirectAndMissingApk() {
-        for (foreign in listOf(true, false)) {
-            assertThrows(IOException::class.java) {
-                AppUpdateClient.latest { url ->
-                    when (url) {
-                        LATEST_RELEASE_API -> Response(url, 403)
-                        "$PROJECT_URL/releases/latest" -> Response(url, 302,
-                            if (foreign) "https://other.example/releases/tag/v5.4.4" else "$PROJECT_URL/releases/tag/v5.4.4")
-                        else -> { assertFalse(foreign); Response(url, 404) }
-                    }
-                }
-            }
-        }
+        // ON_OPEN 仍受 24 小时下限约束。
+        assertFalse(AutoUpdateCheck.ON_OPEN.isDue(day, 1))
+        assertTrue(AutoUpdateCheck.ON_OPEN.isDue(day + 1, 1))
     }
 }

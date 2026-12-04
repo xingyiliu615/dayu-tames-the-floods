@@ -134,10 +134,16 @@ abstract final class MeStrings {
   static const String updatePolicyOnOpen = '每次打开应用';
   static const String updatePolicyDaily = '每天一次';
   static const String updatePolicyWeekly = '每周一次';
-  static const String updatePolicySheetMessage = '打开应用时，按所选频率检查新版本。';
+  static const String updatePolicySheetMessage = '打开应用时，按所选频率检查新版本；自动检查最多每 24 小时一次。';
   static const String updatePolicySaved = '自动检查频率已保存';
+  static const String updateSource = '更新源';
+  static const String updateSourceAuto = '自动（两源取较高版本）';
+  static const String updateSourceGithub = 'GitHub Releases';
+  static const String updateSourceGitee = 'Gitee Releases';
+  static const String updateSourceHint = '自动会依次尝试 GitHub 与 Gitee（每源约 8 秒）；两源都成功时取版本更高者。';
+  static const String updateSourceSaved = '更新源已保存';
   static const String updateAvailableTitle = '发现新版本';
-  static const String updateNotesFallback = '前往发布页查看更新内容并下载安装包。';
+  static const String updateNotesFallback = '暂无更新说明。';
   static const String updateGoDownload = '前往下载';
   static const String updateLater = '稍后';
   static const String updateNoUpdateTitle = '检查更新';
@@ -145,9 +151,23 @@ abstract final class MeStrings {
   static const String updateLatest = '已是最新正式版';
   static const String updateFailed = '检查更新失败：';
   static const String updateCheckFailed = '检查失败，可点击重试';
-  static const String updateExternal = '下载与安装由系统浏览器完成（沿用原有流程，应用内不下载 APK）。';
+  static const String updateExternal = '下载与 SHA-256 校验在本应用内完成；安装由系统安装器确认后执行。';
   static const String updateStatusIdle = '未检查';
   static const String updatePolicyTitle = '自动检查更新';
+  static const String updateDownloadAndInstall = '下载并安装';
+  static const String updateCancelDownload = '取消下载';
+  static const String updateRetry = '重试';
+  static const String updateInstall = '安装更新';
+  static const String updateOpenInstallSettings = '去允许安装';
+  static const String updateDownloading = '正在下载安装包…';
+  static const String updateVerifying = '正在校验安装包…';
+  static const String updateDownloadReady = '下载完成，可以安装';
+  static const String updateDownloadFailed = '下载失败：';
+  static const String updateDownloadUnavailable = '这个版本没有可下载的安装包，请打开发布页。';
+  static const String updateDownloadCancelled = '已取消下载';
+  static const String updateInstallOpened = '已打开系统安装器';
+  static const String updateInstallHint = '安装前会校验包名、版本号与签名；系统安装器还会再次向你确认。';
+  static const String updateReleasePage = '打开发布页';
 
   static String updateVersionLabel(String version) => '当前版本 v$version';
 
@@ -171,7 +191,7 @@ abstract final class MeStrings {
   static const String aboutContact = '问题与权利方联系';
   static const String aboutContactValue = 'GitHub Issues · 收到通知后会及时处理';
   static const String aboutContactUrl =
-      'https://github.com/dayu-zhishui/dayu-zhishui/issues';
+      'https://github.com/xingyiliu615/-/issues';
   static const String aboutDisclaimerTitle = '免责声明';
   static const String aboutDisclaimer =
       '本项目为非官方客户端，与慧生活798服务提供方无关；按现状提供，不对可用性、准确性或使用结果作保证，'
