@@ -178,6 +178,67 @@ enum LoginPlatformEnum {
   alipay;
 }
 
+/// 停止接水的结果：区分“已停止 / 本机没有会话 / 服务端拒绝 / 网络失败 / 登录失效”。
+/// 页面据此决定是否提供「结束本次监测」兜底，而不是把错误当成成功。
+enum DeviceStopOutcomeEnum {
+  stopped,
+  notMonitoring,
+  serverRejected,
+  network,
+  loginExpired;
+}
+
+/// 添加设备的结果：`favorited` 表示是否同步加入服务端收藏（用于拿到官方设备名）。
+class DeviceAddResult {
+  DeviceAddResult({
+    required this.favorited,
+    required this.message,
+  });
+
+  bool favorited;
+
+  String message;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      favorited,
+      message,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static DeviceAddResult decode(Object result) {
+    result as List<Object?>;
+    return DeviceAddResult(
+      favorited: result[0]! as bool,
+      message: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DeviceAddResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(favorited, other.favorited) && _deepEquals(message, other.message);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DeviceAddResult(favorited: $favorited, message: $message)';
+  }
+}
+
 class Captcha {
   Captcha({
     required this.bytes,
@@ -342,6 +403,7 @@ class DeviceInfo {
   DeviceInfo({
     required this.id,
     required this.name,
+    required this.alias,
     required this.isControlCenterDevice,
   });
 
@@ -349,12 +411,17 @@ class DeviceInfo {
 
   String name;
 
+  /// 用户设置的本地别名；空串表示未设置。用于撤销删除时只恢复真正的别名，
+  /// 不把回退显示名（“设备 123456”）固化成别名。
+  String alias;
+
   bool isControlCenterDevice;
 
   List<Object?> _toList() {
     return <Object?>[
       id,
       name,
+      alias,
       isControlCenterDevice,
     ];
   }
@@ -367,7 +434,8 @@ class DeviceInfo {
     return DeviceInfo(
       id: result[0]! as String,
       name: result[1]! as String,
-      isControlCenterDevice: result[2]! as bool,
+      alias: result[2]! as String,
+      isControlCenterDevice: result[3]! as bool,
     );
   }
 
@@ -380,7 +448,7 @@ class DeviceInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(name, other.name) && _deepEquals(isControlCenterDevice, other.isControlCenterDevice);
+    return _deepEquals(id, other.id) && _deepEquals(name, other.name) && _deepEquals(alias, other.alias) && _deepEquals(isControlCenterDevice, other.isControlCenterDevice);
   }
 
   @override
@@ -389,7 +457,7 @@ class DeviceInfo {
 
   @override
   String toString() {
-    return 'DeviceInfo(id: $id, name: $name, isControlCenterDevice: $isControlCenterDevice)';
+    return 'DeviceInfo(id: $id, name: $name, alias: $alias, isControlCenterDevice: $isControlCenterDevice)';
   }
 }
 
@@ -583,6 +651,7 @@ class AccountSummary {
     required this.alipayLoginStatus,
     required this.deviceSummary,
     required this.hasAppToken,
+    required this.hasLegacyPointsToken,
   });
 
   String accountId;
@@ -602,6 +671,10 @@ class AccountSummary {
   /// 是否存在用水登录凭据（接水记录、钱包、充值需要）。
   bool hasAppToken;
 
+  /// 是否仍有历史 1,5（支付宝小程序）凭据。任务链路会优先使用它，
+  /// 过期的 1,5 token 会遮住有效的 appToken；UI 需要能看见并允许清除。
+  bool hasLegacyPointsToken;
+
   List<Object?> _toList() {
     return <Object?>[
       accountId,
@@ -612,6 +685,7 @@ class AccountSummary {
       alipayLoginStatus,
       deviceSummary,
       hasAppToken,
+      hasLegacyPointsToken,
     ];
   }
 
@@ -629,6 +703,7 @@ class AccountSummary {
       alipayLoginStatus: result[5]! as String,
       deviceSummary: result[6]! as String,
       hasAppToken: result[7]! as bool,
+      hasLegacyPointsToken: result[8]! as bool,
     );
   }
 
@@ -641,7 +716,7 @@ class AccountSummary {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(accountId, other.accountId) && _deepEquals(maskedPhone, other.maskedPhone) && _deepEquals(title, other.title) && _deepEquals(isCurrent, other.isCurrent) && _deepEquals(appLoginStatus, other.appLoginStatus) && _deepEquals(alipayLoginStatus, other.alipayLoginStatus) && _deepEquals(deviceSummary, other.deviceSummary) && _deepEquals(hasAppToken, other.hasAppToken);
+    return _deepEquals(accountId, other.accountId) && _deepEquals(maskedPhone, other.maskedPhone) && _deepEquals(title, other.title) && _deepEquals(isCurrent, other.isCurrent) && _deepEquals(appLoginStatus, other.appLoginStatus) && _deepEquals(alipayLoginStatus, other.alipayLoginStatus) && _deepEquals(deviceSummary, other.deviceSummary) && _deepEquals(hasAppToken, other.hasAppToken) && _deepEquals(hasLegacyPointsToken, other.hasLegacyPointsToken);
   }
 
   @override
@@ -650,7 +725,7 @@ class AccountSummary {
 
   @override
   String toString() {
-    return 'AccountSummary(accountId: $accountId, maskedPhone: $maskedPhone, title: $title, isCurrent: $isCurrent, appLoginStatus: $appLoginStatus, alipayLoginStatus: $alipayLoginStatus, deviceSummary: $deviceSummary, hasAppToken: $hasAppToken)';
+    return 'AccountSummary(accountId: $accountId, maskedPhone: $maskedPhone, title: $title, isCurrent: $isCurrent, appLoginStatus: $appLoginStatus, alipayLoginStatus: $alipayLoginStatus, deviceSummary: $deviceSummary, hasAppToken: $hasAppToken, hasLegacyPointsToken: $hasLegacyPointsToken)';
   }
 }
 
@@ -764,6 +839,7 @@ class DeviceControlState {
     required this.active,
     required this.deviceId,
     required this.starting,
+    required this.accountId,
   });
 
   bool active;
@@ -772,11 +848,16 @@ class DeviceControlState {
 
   bool starting;
 
+  /// 该会话所属账号的不透明 accountId（SHA-256(手机号)）；空串表示未知。
+  /// Dart 只对当前账号展示运行态，避免切换账号后把旧账号的会话显示成新账号的。
+  String accountId;
+
   List<Object?> _toList() {
     return <Object?>[
       active,
       deviceId,
       starting,
+      accountId,
     ];
   }
 
@@ -789,6 +870,7 @@ class DeviceControlState {
       active: result[0]! as bool,
       deviceId: result[1]! as String,
       starting: result[2]! as bool,
+      accountId: result[3]! as String,
     );
   }
 
@@ -801,7 +883,7 @@ class DeviceControlState {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(active, other.active) && _deepEquals(deviceId, other.deviceId) && _deepEquals(starting, other.starting);
+    return _deepEquals(active, other.active) && _deepEquals(deviceId, other.deviceId) && _deepEquals(starting, other.starting) && _deepEquals(accountId, other.accountId);
   }
 
   @override
@@ -810,7 +892,58 @@ class DeviceControlState {
 
   @override
   String toString() {
-    return 'DeviceControlState(active: $active, deviceId: $deviceId, starting: $starting)';
+    return 'DeviceControlState(active: $active, deviceId: $deviceId, starting: $starting, accountId: $accountId)';
+  }
+}
+
+/// 停止接水的结构化结果；message 为服务端/本机提示，outcome 决定页面动作。
+class DeviceStopResult {
+  DeviceStopResult({
+    required this.outcome,
+    required this.message,
+  });
+
+  DeviceStopOutcomeEnum outcome;
+
+  String message;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      outcome,
+      message,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static DeviceStopResult decode(Object result) {
+    result as List<Object?>;
+    return DeviceStopResult(
+      outcome: result[0]! as DeviceStopOutcomeEnum,
+      message: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DeviceStopResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(outcome, other.outcome) && _deepEquals(message, other.message);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DeviceStopResult(outcome: $outcome, message: $message)';
   }
 }
 
@@ -1776,6 +1909,7 @@ class TaskOverview {
     required this.dualPlatformAccounts,
     required this.canRun,
     required this.summary,
+    required this.pointsBlockedAccounts,
   });
 
   int totalAccounts;
@@ -1788,6 +1922,9 @@ class TaskOverview {
 
   String summary;
 
+  /// 有登录但服务端没有积分档案/未启用积分的账号数；0 表示全部可用。
+  int pointsBlockedAccounts;
+
   List<Object?> _toList() {
     return <Object?>[
       totalAccounts,
@@ -1795,6 +1932,7 @@ class TaskOverview {
       dualPlatformAccounts,
       canRun,
       summary,
+      pointsBlockedAccounts,
     ];
   }
 
@@ -1809,6 +1947,7 @@ class TaskOverview {
       dualPlatformAccounts: result[2]! as int,
       canRun: result[3]! as bool,
       summary: result[4]! as String,
+      pointsBlockedAccounts: result[5]! as int,
     );
   }
 
@@ -1821,7 +1960,7 @@ class TaskOverview {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(totalAccounts, other.totalAccounts) && _deepEquals(runnableAccounts, other.runnableAccounts) && _deepEquals(dualPlatformAccounts, other.dualPlatformAccounts) && _deepEquals(canRun, other.canRun) && _deepEquals(summary, other.summary);
+    return _deepEquals(totalAccounts, other.totalAccounts) && _deepEquals(runnableAccounts, other.runnableAccounts) && _deepEquals(dualPlatformAccounts, other.dualPlatformAccounts) && _deepEquals(canRun, other.canRun) && _deepEquals(summary, other.summary) && _deepEquals(pointsBlockedAccounts, other.pointsBlockedAccounts);
   }
 
   @override
@@ -1830,7 +1969,7 @@ class TaskOverview {
 
   @override
   String toString() {
-    return 'TaskOverview(totalAccounts: $totalAccounts, runnableAccounts: $runnableAccounts, dualPlatformAccounts: $dualPlatformAccounts, canRun: $canRun, summary: $summary)';
+    return 'TaskOverview(totalAccounts: $totalAccounts, runnableAccounts: $runnableAccounts, dualPlatformAccounts: $dualPlatformAccounts, canRun: $canRun, summary: $summary, pointsBlockedAccounts: $pointsBlockedAccounts)';
   }
 }
 
@@ -2488,113 +2627,122 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is LoginPlatformEnum) {
       buffer.putUint8(139);
       writeValue(buffer, value.index);
-    }    else if (value is Captcha) {
+    }    else if (value is DeviceStopOutcomeEnum) {
       buffer.putUint8(140);
-      writeValue(buffer, value.encode());
-    }    else if (value is LoginResult) {
+      writeValue(buffer, value.index);
+    }    else if (value is DeviceAddResult) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is TokenInspection) {
+    }    else if (value is Captcha) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is DeviceInfo) {
+    }    else if (value is LoginResult) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is UsageSummary) {
+    }    else if (value is TokenInspection) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is DashboardSummary) {
+    }    else if (value is DeviceInfo) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    }    else if (value is AccountSummary) {
+    }    else if (value is UsageSummary) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    }    else if (value is AccountLoginStatus) {
+    }    else if (value is DashboardSummary) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    }    else if (value is DeviceStartResult) {
+    }    else if (value is AccountSummary) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    }    else if (value is DeviceControlState) {
+    }    else if (value is AccountLoginStatus) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    }    else if (value is DeviceInspection) {
+    }    else if (value is DeviceStartResult) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    }    else if (value is ScanResult) {
+    }    else if (value is DeviceControlState) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    }    else if (value is WalletInfo) {
+    }    else if (value is DeviceStopResult) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    }    else if (value is RechargeProductInfo) {
+    }    else if (value is DeviceInspection) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    }    else if (value is AlipayResultData) {
+    }    else if (value is ScanResult) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    }    else if (value is RechargeCheckResult) {
+    }    else if (value is WalletInfo) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    }    else if (value is ExchangeResult) {
+    }    else if (value is RechargeProductInfo) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    }    else if (value is ExchangeOption) {
+    }    else if (value is AlipayResultData) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    }    else if (value is ExchangeOptions) {
+    }    else if (value is RechargeCheckResult) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    }    else if (value is ExchangeQuote) {
+    }    else if (value is ExchangeResult) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    }    else if (value is ScoreLogEntry) {
+    }    else if (value is ExchangeOption) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    }    else if (value is ScoreAccountOverview) {
+    }    else if (value is ExchangeOptions) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskLaneSnapshot) {
+    }    else if (value is ExchangeQuote) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskRunRecord) {
+    }    else if (value is ScoreLogEntry) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskRunSnapshot) {
+    }    else if (value is ScoreAccountOverview) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskOverview) {
+    }    else if (value is TaskLaneSnapshot) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskStartResult) {
+    }    else if (value is TaskRunRecord) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    }    else if (value is PaymentPart) {
+    }    else if (value is TaskRunSnapshot) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    }    else if (value is BillRecord) {
+    }    else if (value is TaskOverview) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    }    else if (value is BillPage) {
+    }    else if (value is TaskStartResult) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    }    else if (value is WaterUsageSettingsData) {
+    }    else if (value is PaymentPart) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    }    else if (value is AppearanceSettings) {
+    }    else if (value is BillRecord) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    }    else if (value is AutoTaskSettingsData) {
+    }    else if (value is BillPage) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    }    else if (value is UpdateCheckResult) {
+    }    else if (value is WaterUsageSettingsData) {
       buffer.putUint8(173);
       writeValue(buffer, value.encode());
-    }    else if (value is AutoCheckResult) {
+    }    else if (value is AppearanceSettings) {
       buffer.putUint8(174);
       writeValue(buffer, value.encode());
-    }    else if (value is UpdateDownloadState) {
+    }    else if (value is AutoTaskSettingsData) {
       buffer.putUint8(175);
+      writeValue(buffer, value.encode());
+    }    else if (value is UpdateCheckResult) {
+      buffer.putUint8(176);
+      writeValue(buffer, value.encode());
+    }    else if (value is AutoCheckResult) {
+      buffer.putUint8(177);
+      writeValue(buffer, value.encode());
+    }    else if (value is UpdateDownloadState) {
+      buffer.putUint8(178);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -2638,76 +2786,83 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : LoginPlatformEnum.values[value];
       case 140:
-        return Captcha.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : DeviceStopOutcomeEnum.values[value];
       case 141:
-        return LoginResult.decode(readValue(buffer)!);
+        return DeviceAddResult.decode(readValue(buffer)!);
       case 142:
-        return TokenInspection.decode(readValue(buffer)!);
+        return Captcha.decode(readValue(buffer)!);
       case 143:
-        return DeviceInfo.decode(readValue(buffer)!);
+        return LoginResult.decode(readValue(buffer)!);
       case 144:
-        return UsageSummary.decode(readValue(buffer)!);
+        return TokenInspection.decode(readValue(buffer)!);
       case 145:
-        return DashboardSummary.decode(readValue(buffer)!);
+        return DeviceInfo.decode(readValue(buffer)!);
       case 146:
-        return AccountSummary.decode(readValue(buffer)!);
+        return UsageSummary.decode(readValue(buffer)!);
       case 147:
-        return AccountLoginStatus.decode(readValue(buffer)!);
+        return DashboardSummary.decode(readValue(buffer)!);
       case 148:
-        return DeviceStartResult.decode(readValue(buffer)!);
+        return AccountSummary.decode(readValue(buffer)!);
       case 149:
-        return DeviceControlState.decode(readValue(buffer)!);
+        return AccountLoginStatus.decode(readValue(buffer)!);
       case 150:
-        return DeviceInspection.decode(readValue(buffer)!);
+        return DeviceStartResult.decode(readValue(buffer)!);
       case 151:
-        return ScanResult.decode(readValue(buffer)!);
+        return DeviceControlState.decode(readValue(buffer)!);
       case 152:
-        return WalletInfo.decode(readValue(buffer)!);
+        return DeviceStopResult.decode(readValue(buffer)!);
       case 153:
-        return RechargeProductInfo.decode(readValue(buffer)!);
+        return DeviceInspection.decode(readValue(buffer)!);
       case 154:
-        return AlipayResultData.decode(readValue(buffer)!);
+        return ScanResult.decode(readValue(buffer)!);
       case 155:
-        return RechargeCheckResult.decode(readValue(buffer)!);
+        return WalletInfo.decode(readValue(buffer)!);
       case 156:
-        return ExchangeResult.decode(readValue(buffer)!);
+        return RechargeProductInfo.decode(readValue(buffer)!);
       case 157:
-        return ExchangeOption.decode(readValue(buffer)!);
+        return AlipayResultData.decode(readValue(buffer)!);
       case 158:
-        return ExchangeOptions.decode(readValue(buffer)!);
+        return RechargeCheckResult.decode(readValue(buffer)!);
       case 159:
-        return ExchangeQuote.decode(readValue(buffer)!);
+        return ExchangeResult.decode(readValue(buffer)!);
       case 160:
-        return ScoreLogEntry.decode(readValue(buffer)!);
+        return ExchangeOption.decode(readValue(buffer)!);
       case 161:
-        return ScoreAccountOverview.decode(readValue(buffer)!);
+        return ExchangeOptions.decode(readValue(buffer)!);
       case 162:
-        return TaskLaneSnapshot.decode(readValue(buffer)!);
+        return ExchangeQuote.decode(readValue(buffer)!);
       case 163:
-        return TaskRunRecord.decode(readValue(buffer)!);
+        return ScoreLogEntry.decode(readValue(buffer)!);
       case 164:
-        return TaskRunSnapshot.decode(readValue(buffer)!);
+        return ScoreAccountOverview.decode(readValue(buffer)!);
       case 165:
-        return TaskOverview.decode(readValue(buffer)!);
+        return TaskLaneSnapshot.decode(readValue(buffer)!);
       case 166:
-        return TaskStartResult.decode(readValue(buffer)!);
+        return TaskRunRecord.decode(readValue(buffer)!);
       case 167:
-        return PaymentPart.decode(readValue(buffer)!);
+        return TaskRunSnapshot.decode(readValue(buffer)!);
       case 168:
-        return BillRecord.decode(readValue(buffer)!);
+        return TaskOverview.decode(readValue(buffer)!);
       case 169:
-        return BillPage.decode(readValue(buffer)!);
+        return TaskStartResult.decode(readValue(buffer)!);
       case 170:
-        return WaterUsageSettingsData.decode(readValue(buffer)!);
+        return PaymentPart.decode(readValue(buffer)!);
       case 171:
-        return AppearanceSettings.decode(readValue(buffer)!);
+        return BillRecord.decode(readValue(buffer)!);
       case 172:
-        return AutoTaskSettingsData.decode(readValue(buffer)!);
+        return BillPage.decode(readValue(buffer)!);
       case 173:
-        return UpdateCheckResult.decode(readValue(buffer)!);
+        return WaterUsageSettingsData.decode(readValue(buffer)!);
       case 174:
-        return AutoCheckResult.decode(readValue(buffer)!);
+        return AppearanceSettings.decode(readValue(buffer)!);
       case 175:
+        return AutoTaskSettingsData.decode(readValue(buffer)!);
+      case 176:
+        return UpdateCheckResult.decode(readValue(buffer)!);
+      case 177:
+        return AutoCheckResult.decode(readValue(buffer)!);
+      case 178:
         return UpdateDownloadState.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -2926,6 +3081,25 @@ class AccountApi {
     )
     ;
   }
+
+  /// 清除历史 1,5（支付宝小程序）积分凭据，保留 appToken。
+  /// 用于过期 1,5 token 遮住有效 appToken 的账号；不改变当前账号与设备。
+  Future<void> clearLegacyPointsToken(String accountId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.AccountApi.clearLegacyPointsToken$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[accountId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 class DeviceApi {
@@ -2982,7 +3156,7 @@ class DeviceApi {
     return pigeonVar_replyValue! as DeviceInspection;
   }
 
-  Future<void> addDevice(String rawDeviceId) async {
+  Future<DeviceAddResult> addDevice(String rawDeviceId) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.addDevice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -2991,12 +3165,13 @@ class DeviceApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[rawDeviceId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,
         pigeonVar_channelName,
-        isNullValid: true,
+        isNullValid: false,
     )
     ;
+    return pigeonVar_replyValue! as DeviceAddResult;
   }
 
   Future<void> editDeviceAlias(String deviceId, String alias) async {
@@ -3069,7 +3244,7 @@ class DeviceApi {
     return pigeonVar_replyValue! as DeviceStartResult;
   }
 
-  Future<String> stopDevice(String deviceId) async {
+  Future<DeviceStopResult> stopDevice(String deviceId) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.stopDevice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -3084,7 +3259,26 @@ class DeviceApi {
         isNullValid: false,
     )
     ;
-    return pigeonVar_replyValue! as String;
+    return pigeonVar_replyValue! as DeviceStopResult;
+  }
+
+  /// 仅结束本机监测会话（复用 WaterService 的 STOP_MONITORING），不再向设备发 /dev/end。
+  /// 用于设备已物理停止、但本机会话卡在运行中/查询中的场景；页面必须二次确认并说明风险。
+  Future<void> forceEndMonitoring() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.forceEndMonitoring$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 

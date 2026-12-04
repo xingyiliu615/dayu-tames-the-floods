@@ -367,6 +367,71 @@ enum class LoginPlatformEnum(val raw: Int) {
   }
 }
 
+/**
+ * 停止接水的结果：区分“已停止 / 本机没有会话 / 服务端拒绝 / 网络失败 / 登录失效”。
+ * 页面据此决定是否提供「结束本次监测」兜底，而不是把错误当成成功。
+ */
+enum class DeviceStopOutcomeEnum(val raw: Int) {
+  STOPPED(0),
+  NOT_MONITORING(1),
+  SERVER_REJECTED(2),
+  NETWORK(3),
+  LOGIN_EXPIRED(4);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): DeviceStopOutcomeEnum? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+/**
+ * 添加设备的结果：`favorited` 表示是否同步加入服务端收藏（用于拿到官方设备名）。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class DeviceAddResult (
+  val favorited: Boolean,
+  val message: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DeviceAddResult {
+      val favorited = pigeonVar_list[0] as Boolean
+      val message = pigeonVar_list[1] as String
+      return DeviceAddResult(favorited, message)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      favorited,
+      message,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DeviceAddResult
+    return BridgeApiPigeonUtils.deepEquals(this.favorited, other.favorited) && BridgeApiPigeonUtils.deepEquals(this.message, other.message)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.favorited)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.message)
+    return result
+  }
+  override fun toString(): String {
+    return "DeviceAddResult(favorited=$favorited, message=$message)"
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class Captcha (
   val bytes: ByteArray,
@@ -502,6 +567,11 @@ data class TokenInspection (
 data class DeviceInfo (
   val id: String,
   val name: String,
+  /**
+   * 用户设置的本地别名；空串表示未设置。用于撤销删除时只恢复真正的别名，
+   * 不把回退显示名（“设备 123456”）固化成别名。
+   */
+  val alias: String,
   val isControlCenterDevice: Boolean
 )
  {
@@ -509,14 +579,16 @@ data class DeviceInfo (
     fun fromList(pigeonVar_list: List<Any?>): DeviceInfo {
       val id = pigeonVar_list[0] as String
       val name = pigeonVar_list[1] as String
-      val isControlCenterDevice = pigeonVar_list[2] as Boolean
-      return DeviceInfo(id, name, isControlCenterDevice)
+      val alias = pigeonVar_list[2] as String
+      val isControlCenterDevice = pigeonVar_list[3] as Boolean
+      return DeviceInfo(id, name, alias, isControlCenterDevice)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       id,
       name,
+      alias,
       isControlCenterDevice,
     )
   }
@@ -528,18 +600,19 @@ data class DeviceInfo (
       return true
     }
     val other = other as DeviceInfo
-    return BridgeApiPigeonUtils.deepEquals(this.id, other.id) && BridgeApiPigeonUtils.deepEquals(this.name, other.name) && BridgeApiPigeonUtils.deepEquals(this.isControlCenterDevice, other.isControlCenterDevice)
+    return BridgeApiPigeonUtils.deepEquals(this.id, other.id) && BridgeApiPigeonUtils.deepEquals(this.name, other.name) && BridgeApiPigeonUtils.deepEquals(this.alias, other.alias) && BridgeApiPigeonUtils.deepEquals(this.isControlCenterDevice, other.isControlCenterDevice)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.id)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.name)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.alias)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.isControlCenterDevice)
     return result
   }
   override fun toString(): String {
-    return "DeviceInfo(id=$id, name=$name, isControlCenterDevice=$isControlCenterDevice)"
+    return "DeviceInfo(id=$id, name=$name, alias=$alias, isControlCenterDevice=$isControlCenterDevice)"
   }
 }
 
@@ -699,7 +772,12 @@ data class AccountSummary (
   val alipayLoginStatus: String,
   val deviceSummary: String,
   /** 是否存在用水登录凭据（接水记录、钱包、充值需要）。 */
-  val hasAppToken: Boolean
+  val hasAppToken: Boolean,
+  /**
+   * 是否仍有历史 1,5（支付宝小程序）凭据。任务链路会优先使用它，
+   * 过期的 1,5 token 会遮住有效的 appToken；UI 需要能看见并允许清除。
+   */
+  val hasLegacyPointsToken: Boolean
 )
  {
   companion object {
@@ -712,7 +790,8 @@ data class AccountSummary (
       val alipayLoginStatus = pigeonVar_list[5] as String
       val deviceSummary = pigeonVar_list[6] as String
       val hasAppToken = pigeonVar_list[7] as Boolean
-      return AccountSummary(accountId, maskedPhone, title, isCurrent, appLoginStatus, alipayLoginStatus, deviceSummary, hasAppToken)
+      val hasLegacyPointsToken = pigeonVar_list[8] as Boolean
+      return AccountSummary(accountId, maskedPhone, title, isCurrent, appLoginStatus, alipayLoginStatus, deviceSummary, hasAppToken, hasLegacyPointsToken)
     }
   }
   fun toList(): List<Any?> {
@@ -725,6 +804,7 @@ data class AccountSummary (
       alipayLoginStatus,
       deviceSummary,
       hasAppToken,
+      hasLegacyPointsToken,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -735,7 +815,7 @@ data class AccountSummary (
       return true
     }
     val other = other as AccountSummary
-    return BridgeApiPigeonUtils.deepEquals(this.accountId, other.accountId) && BridgeApiPigeonUtils.deepEquals(this.maskedPhone, other.maskedPhone) && BridgeApiPigeonUtils.deepEquals(this.title, other.title) && BridgeApiPigeonUtils.deepEquals(this.isCurrent, other.isCurrent) && BridgeApiPigeonUtils.deepEquals(this.appLoginStatus, other.appLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.alipayLoginStatus, other.alipayLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.deviceSummary, other.deviceSummary) && BridgeApiPigeonUtils.deepEquals(this.hasAppToken, other.hasAppToken)
+    return BridgeApiPigeonUtils.deepEquals(this.accountId, other.accountId) && BridgeApiPigeonUtils.deepEquals(this.maskedPhone, other.maskedPhone) && BridgeApiPigeonUtils.deepEquals(this.title, other.title) && BridgeApiPigeonUtils.deepEquals(this.isCurrent, other.isCurrent) && BridgeApiPigeonUtils.deepEquals(this.appLoginStatus, other.appLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.alipayLoginStatus, other.alipayLoginStatus) && BridgeApiPigeonUtils.deepEquals(this.deviceSummary, other.deviceSummary) && BridgeApiPigeonUtils.deepEquals(this.hasAppToken, other.hasAppToken) && BridgeApiPigeonUtils.deepEquals(this.hasLegacyPointsToken, other.hasLegacyPointsToken)
   }
 
   override fun hashCode(): Int {
@@ -748,10 +828,11 @@ data class AccountSummary (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.alipayLoginStatus)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.deviceSummary)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.hasAppToken)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.hasLegacyPointsToken)
     return result
   }
   override fun toString(): String {
-    return "AccountSummary(accountId=$accountId, maskedPhone=$maskedPhone, title=$title, isCurrent=$isCurrent, appLoginStatus=$appLoginStatus, alipayLoginStatus=$alipayLoginStatus, deviceSummary=$deviceSummary, hasAppToken=$hasAppToken)"
+    return "AccountSummary(accountId=$accountId, maskedPhone=$maskedPhone, title=$title, isCurrent=$isCurrent, appLoginStatus=$appLoginStatus, alipayLoginStatus=$alipayLoginStatus, deviceSummary=$deviceSummary, hasAppToken=$hasAppToken, hasLegacyPointsToken=$hasLegacyPointsToken)"
   }
 }
 
@@ -845,7 +926,12 @@ data class DeviceStartResult (
 data class DeviceControlState (
   val active: Boolean,
   val deviceId: String,
-  val starting: Boolean
+  val starting: Boolean,
+  /**
+   * 该会话所属账号的不透明 accountId（SHA-256(手机号)）；空串表示未知。
+   * Dart 只对当前账号展示运行态，避免切换账号后把旧账号的会话显示成新账号的。
+   */
+  val accountId: String
 )
  {
   companion object {
@@ -853,7 +939,8 @@ data class DeviceControlState (
       val active = pigeonVar_list[0] as Boolean
       val deviceId = pigeonVar_list[1] as String
       val starting = pigeonVar_list[2] as Boolean
-      return DeviceControlState(active, deviceId, starting)
+      val accountId = pigeonVar_list[3] as String
+      return DeviceControlState(active, deviceId, starting, accountId)
     }
   }
   fun toList(): List<Any?> {
@@ -861,6 +948,7 @@ data class DeviceControlState (
       active,
       deviceId,
       starting,
+      accountId,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -871,7 +959,7 @@ data class DeviceControlState (
       return true
     }
     val other = other as DeviceControlState
-    return BridgeApiPigeonUtils.deepEquals(this.active, other.active) && BridgeApiPigeonUtils.deepEquals(this.deviceId, other.deviceId) && BridgeApiPigeonUtils.deepEquals(this.starting, other.starting)
+    return BridgeApiPigeonUtils.deepEquals(this.active, other.active) && BridgeApiPigeonUtils.deepEquals(this.deviceId, other.deviceId) && BridgeApiPigeonUtils.deepEquals(this.starting, other.starting) && BridgeApiPigeonUtils.deepEquals(this.accountId, other.accountId)
   }
 
   override fun hashCode(): Int {
@@ -879,10 +967,56 @@ data class DeviceControlState (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.active)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.deviceId)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.starting)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.accountId)
     return result
   }
   override fun toString(): String {
-    return "DeviceControlState(active=$active, deviceId=$deviceId, starting=$starting)"
+    return "DeviceControlState(active=$active, deviceId=$deviceId, starting=$starting, accountId=$accountId)"
+  }
+}
+
+/**
+ * 停止接水的结构化结果；message 为服务端/本机提示，outcome 决定页面动作。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class DeviceStopResult (
+  val outcome: DeviceStopOutcomeEnum,
+  val message: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DeviceStopResult {
+      val outcome = pigeonVar_list[0] as DeviceStopOutcomeEnum
+      val message = pigeonVar_list[1] as String
+      return DeviceStopResult(outcome, message)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      outcome,
+      message,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DeviceStopResult
+    return BridgeApiPigeonUtils.deepEquals(this.outcome, other.outcome) && BridgeApiPigeonUtils.deepEquals(this.message, other.message)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.outcome)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.message)
+    return result
+  }
+  override fun toString(): String {
+    return "DeviceStopResult(outcome=$outcome, message=$message)"
   }
 }
 
@@ -1694,7 +1828,9 @@ data class TaskOverview (
   val runnableAccounts: Long,
   val dualPlatformAccounts: Long,
   val canRun: Boolean,
-  val summary: String
+  val summary: String,
+  /** 有登录但服务端没有积分档案/未启用积分的账号数；0 表示全部可用。 */
+  val pointsBlockedAccounts: Long
 )
  {
   companion object {
@@ -1704,7 +1840,8 @@ data class TaskOverview (
       val dualPlatformAccounts = pigeonVar_list[2] as Long
       val canRun = pigeonVar_list[3] as Boolean
       val summary = pigeonVar_list[4] as String
-      return TaskOverview(totalAccounts, runnableAccounts, dualPlatformAccounts, canRun, summary)
+      val pointsBlockedAccounts = pigeonVar_list[5] as Long
+      return TaskOverview(totalAccounts, runnableAccounts, dualPlatformAccounts, canRun, summary, pointsBlockedAccounts)
     }
   }
   fun toList(): List<Any?> {
@@ -1714,6 +1851,7 @@ data class TaskOverview (
       dualPlatformAccounts,
       canRun,
       summary,
+      pointsBlockedAccounts,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1724,7 +1862,7 @@ data class TaskOverview (
       return true
     }
     val other = other as TaskOverview
-    return BridgeApiPigeonUtils.deepEquals(this.totalAccounts, other.totalAccounts) && BridgeApiPigeonUtils.deepEquals(this.runnableAccounts, other.runnableAccounts) && BridgeApiPigeonUtils.deepEquals(this.dualPlatformAccounts, other.dualPlatformAccounts) && BridgeApiPigeonUtils.deepEquals(this.canRun, other.canRun) && BridgeApiPigeonUtils.deepEquals(this.summary, other.summary)
+    return BridgeApiPigeonUtils.deepEquals(this.totalAccounts, other.totalAccounts) && BridgeApiPigeonUtils.deepEquals(this.runnableAccounts, other.runnableAccounts) && BridgeApiPigeonUtils.deepEquals(this.dualPlatformAccounts, other.dualPlatformAccounts) && BridgeApiPigeonUtils.deepEquals(this.canRun, other.canRun) && BridgeApiPigeonUtils.deepEquals(this.summary, other.summary) && BridgeApiPigeonUtils.deepEquals(this.pointsBlockedAccounts, other.pointsBlockedAccounts)
   }
 
   override fun hashCode(): Int {
@@ -1734,10 +1872,11 @@ data class TaskOverview (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.dualPlatformAccounts)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.canRun)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.summary)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.pointsBlockedAccounts)
     return result
   }
   override fun toString(): String {
-    return "TaskOverview(totalAccounts=$totalAccounts, runnableAccounts=$runnableAccounts, dualPlatformAccounts=$dualPlatformAccounts, canRun=$canRun, summary=$summary)"
+    return "TaskOverview(totalAccounts=$totalAccounts, runnableAccounts=$runnableAccounts, dualPlatformAccounts=$dualPlatformAccounts, canRun=$canRun, summary=$summary, pointsBlockedAccounts=$pointsBlockedAccounts)"
   }
 }
 
@@ -2307,181 +2446,196 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
         }
       }
       140.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          Captcha.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          DeviceStopOutcomeEnum.ofRaw(it.toInt())
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LoginResult.fromList(it)
+          DeviceAddResult.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TokenInspection.fromList(it)
+          Captcha.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceInfo.fromList(it)
+          LoginResult.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          UsageSummary.fromList(it)
+          TokenInspection.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DashboardSummary.fromList(it)
+          DeviceInfo.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AccountSummary.fromList(it)
+          UsageSummary.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AccountLoginStatus.fromList(it)
+          DashboardSummary.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceStartResult.fromList(it)
+          AccountSummary.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceControlState.fromList(it)
+          AccountLoginStatus.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceInspection.fromList(it)
+          DeviceStartResult.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScanResult.fromList(it)
+          DeviceControlState.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WalletInfo.fromList(it)
+          DeviceStopResult.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          RechargeProductInfo.fromList(it)
+          DeviceInspection.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AlipayResultData.fromList(it)
+          ScanResult.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          RechargeCheckResult.fromList(it)
+          WalletInfo.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExchangeResult.fromList(it)
+          RechargeProductInfo.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExchangeOption.fromList(it)
+          AlipayResultData.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExchangeOptions.fromList(it)
+          RechargeCheckResult.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExchangeQuote.fromList(it)
+          ExchangeResult.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScoreLogEntry.fromList(it)
+          ExchangeOption.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScoreAccountOverview.fromList(it)
+          ExchangeOptions.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskLaneSnapshot.fromList(it)
+          ExchangeQuote.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskRunRecord.fromList(it)
+          ScoreLogEntry.fromList(it)
         }
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskRunSnapshot.fromList(it)
+          ScoreAccountOverview.fromList(it)
         }
       }
       165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskOverview.fromList(it)
+          TaskLaneSnapshot.fromList(it)
         }
       }
       166.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskStartResult.fromList(it)
+          TaskRunRecord.fromList(it)
         }
       }
       167.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PaymentPart.fromList(it)
+          TaskRunSnapshot.fromList(it)
         }
       }
       168.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillRecord.fromList(it)
+          TaskOverview.fromList(it)
         }
       }
       169.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillPage.fromList(it)
+          TaskStartResult.fromList(it)
         }
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WaterUsageSettingsData.fromList(it)
+          PaymentPart.fromList(it)
         }
       }
       171.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppearanceSettings.fromList(it)
+          BillRecord.fromList(it)
         }
       }
       172.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutoTaskSettingsData.fromList(it)
+          BillPage.fromList(it)
         }
       }
       173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          UpdateCheckResult.fromList(it)
+          WaterUsageSettingsData.fromList(it)
         }
       }
       174.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutoCheckResult.fromList(it)
+          AppearanceSettings.fromList(it)
         }
       }
       175.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AutoTaskSettingsData.fromList(it)
+        }
+      }
+      176.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          UpdateCheckResult.fromList(it)
+        }
+      }
+      177.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AutoCheckResult.fromList(it)
+        }
+      }
+      178.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           UpdateDownloadState.fromList(it)
         }
@@ -2535,148 +2689,160 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
         stream.write(139)
         writeValue(stream, value.raw.toLong())
       }
-      is Captcha -> {
+      is DeviceStopOutcomeEnum -> {
         stream.write(140)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is LoginResult -> {
+      is DeviceAddResult -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is TokenInspection -> {
+      is Captcha -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is DeviceInfo -> {
+      is LoginResult -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is UsageSummary -> {
+      is TokenInspection -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is DashboardSummary -> {
+      is DeviceInfo -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is AccountSummary -> {
+      is UsageSummary -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is AccountLoginStatus -> {
+      is DashboardSummary -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is DeviceStartResult -> {
+      is AccountSummary -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is DeviceControlState -> {
+      is AccountLoginStatus -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is DeviceInspection -> {
+      is DeviceStartResult -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is ScanResult -> {
+      is DeviceControlState -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is WalletInfo -> {
+      is DeviceStopResult -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is RechargeProductInfo -> {
+      is DeviceInspection -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is AlipayResultData -> {
+      is ScanResult -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is RechargeCheckResult -> {
+      is WalletInfo -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is ExchangeResult -> {
+      is RechargeProductInfo -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is ExchangeOption -> {
+      is AlipayResultData -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is ExchangeOptions -> {
+      is RechargeCheckResult -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is ExchangeQuote -> {
+      is ExchangeResult -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is ScoreLogEntry -> {
+      is ExchangeOption -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is ScoreAccountOverview -> {
+      is ExchangeOptions -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is TaskLaneSnapshot -> {
+      is ExchangeQuote -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is TaskRunRecord -> {
+      is ScoreLogEntry -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is TaskRunSnapshot -> {
+      is ScoreAccountOverview -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is TaskOverview -> {
+      is TaskLaneSnapshot -> {
         stream.write(165)
         writeValue(stream, value.toList())
       }
-      is TaskStartResult -> {
+      is TaskRunRecord -> {
         stream.write(166)
         writeValue(stream, value.toList())
       }
-      is PaymentPart -> {
+      is TaskRunSnapshot -> {
         stream.write(167)
         writeValue(stream, value.toList())
       }
-      is BillRecord -> {
+      is TaskOverview -> {
         stream.write(168)
         writeValue(stream, value.toList())
       }
-      is BillPage -> {
+      is TaskStartResult -> {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is WaterUsageSettingsData -> {
+      is PaymentPart -> {
         stream.write(170)
         writeValue(stream, value.toList())
       }
-      is AppearanceSettings -> {
+      is BillRecord -> {
         stream.write(171)
         writeValue(stream, value.toList())
       }
-      is AutoTaskSettingsData -> {
+      is BillPage -> {
         stream.write(172)
         writeValue(stream, value.toList())
       }
-      is UpdateCheckResult -> {
+      is WaterUsageSettingsData -> {
         stream.write(173)
         writeValue(stream, value.toList())
       }
-      is AutoCheckResult -> {
+      is AppearanceSettings -> {
         stream.write(174)
         writeValue(stream, value.toList())
       }
-      is UpdateDownloadState -> {
+      is AutoTaskSettingsData -> {
         stream.write(175)
+        writeValue(stream, value.toList())
+      }
+      is UpdateCheckResult -> {
+        stream.write(176)
+        writeValue(stream, value.toList())
+      }
+      is AutoCheckResult -> {
+        stream.write(177)
+        writeValue(stream, value.toList())
+      }
+      is UpdateDownloadState -> {
+        stream.write(178)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -2796,6 +2962,11 @@ interface AccountApi {
   suspend fun checkLoginStatus(accountId: String)
   suspend fun deleteAccount(accountId: String)
   suspend fun copyTokenToClipboard(accountId: String, app: Boolean)
+  /**
+   * 清除历史 1,5（支付宝小程序）积分凭据，保留 appToken。
+   * 用于过期 1,5 token 遮住有效 appToken 的账号；不改变当前账号与设备。
+   */
+  suspend fun clearLegacyPointsToken(accountId: String)
 
   companion object {
     /** The codec used by AccountApi. */
@@ -2921,6 +3092,26 @@ interface AccountApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.AccountApi.clearLegacyPointsToken$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val accountIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.clearLegacyPointsToken(accountIdArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
     }
   }
 }
@@ -2929,12 +3120,17 @@ interface DeviceApi {
   suspend fun syncFavoriteDevices(): List<DeviceInfo>
   /** 只读检查：经核心 DeviceIdParser.normalize 解析，并判断是否已在本地设备列表。 */
   suspend fun inspectDevice(rawDeviceId: String): DeviceInspection
-  suspend fun addDevice(rawDeviceId: String)
+  suspend fun addDevice(rawDeviceId: String): DeviceAddResult
   suspend fun editDeviceAlias(deviceId: String, alias: String)
   suspend fun removeDevice(deviceId: String): String
   suspend fun selectControlCenterDevice(deviceId: String)
   suspend fun startDevice(deviceId: String): DeviceStartResult
-  suspend fun stopDevice(deviceId: String): String
+  suspend fun stopDevice(deviceId: String): DeviceStopResult
+  /**
+   * 仅结束本机监测会话（复用 WaterService 的 STOP_MONITORING），不再向设备发 /dev/end。
+   * 用于设备已物理停止、但本机会话卡在运行中/查询中的场景；页面必须二次确认并说明风险。
+   */
+  suspend fun forceEndMonitoring()
 
   companion object {
     /** The codec used by DeviceApi. */
@@ -2989,8 +3185,7 @@ interface DeviceApi {
             val rawDeviceIdArg = args[0] as String
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                api.addDevice(rawDeviceIdArg)
-                listOf(null)
+                listOf(api.addDevice(rawDeviceIdArg))
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
               }
@@ -3089,6 +3284,24 @@ interface DeviceApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.stopDevice(deviceIdArg))
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.DeviceApi.forceEndMonitoring$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.forceEndMonitoring()
+                listOf(null)
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
               }

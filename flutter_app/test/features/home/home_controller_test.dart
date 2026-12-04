@@ -211,7 +211,10 @@ void main() {
         devices: FakeDeviceRepository(
           FakeScenario.data,
           stateful: true,
-          stopResult: '停止请求失败',
+          stopResult: DeviceStopResult(
+            outcome: DeviceStopOutcomeEnum.serverRejected,
+            message: '停止请求失败',
+          ),
         ),
       );
       final controller = container.read(homeControllerProvider.notifier);
@@ -221,6 +224,7 @@ void main() {
 
       expect(result.isError, isTrue);
       expect(result.message, '停止请求失败');
+      expect(result.canForceEnd, isTrue);
     });
 
     test('删除默认设备后可撤销并恢复默认', () async {
@@ -291,7 +295,12 @@ void main() {
       await controller.load();
 
       stateRepository.emit(
-        DeviceControlState(active: true, deviceId: 'dev-1', starting: false),
+        DeviceControlState(
+          active: true,
+          deviceId: 'dev-1',
+          starting: false,
+          accountId: 'acct-1',
+        ),
       );
       await pumpEventQueue();
 
@@ -371,7 +380,12 @@ void main() {
       expect(devices.syncCalls, 1);
 
       stateRepository.emit(
-        DeviceControlState(active: true, deviceId: 'dev-1', starting: true),
+        DeviceControlState(
+          active: true,
+          deviceId: 'dev-1',
+          starting: true,
+          accountId: 'acct-1',
+        ),
       );
       await pumpEventQueue();
       var state = container.read(homeControllerProvider);
@@ -379,7 +393,12 @@ void main() {
       expect(state.isRunning('dev-1'), isFalse);
 
       stateRepository.emit(
-        DeviceControlState(active: true, deviceId: 'dev-1', starting: false),
+        DeviceControlState(
+          active: true,
+          deviceId: 'dev-1',
+          starting: false,
+          accountId: 'acct-1',
+        ),
       );
       await pumpEventQueue();
       state = container.read(homeControllerProvider);
@@ -387,10 +406,65 @@ void main() {
       expect(state.isStarting('dev-1'), isFalse);
 
       stateRepository.emit(
-        DeviceControlState(active: false, deviceId: '', starting: false),
+        DeviceControlState(
+          active: false,
+          deviceId: '',
+          starting: false,
+          accountId: 'acct-1',
+        ),
       );
       await pumpEventQueue();
       expect(devices.syncCalls, 2);
+      expect(
+        container.read(homeControllerProvider).isRunning('dev-1'),
+        isFalse,
+      );
+    });
+
+    test('其他账号的运行事件不显示在当前账号', () async {
+      final stateRepository = FakeDeviceStateRepository();
+      final container = _container(state: stateRepository);
+      final controller = container.read(homeControllerProvider.notifier);
+      await controller.load();
+
+      stateRepository.emit(
+        DeviceControlState(
+          active: true,
+          deviceId: 'dev-1',
+          starting: false,
+          accountId: 'acct-2',
+        ),
+      );
+      await pumpEventQueue();
+
+      final state = container.read(homeControllerProvider);
+      expect(state.isRunning('dev-1'), isFalse);
+      expect(state.otherAccountRunning, isTrue);
+    });
+
+    test('强制结束监测清除运行态', () async {
+      final stateRepository = FakeDeviceStateRepository();
+      final container = _container(state: stateRepository);
+      final controller = container.read(homeControllerProvider.notifier);
+      await controller.load();
+
+      stateRepository.emit(
+        DeviceControlState(
+          active: true,
+          deviceId: 'dev-1',
+          starting: false,
+          accountId: 'acct-1',
+        ),
+      );
+      await pumpEventQueue();
+      expect(
+        container.read(homeControllerProvider).isRunning('dev-1'),
+        isTrue,
+      );
+
+      final result = await controller.forceEndMonitoring();
+      await pumpEventQueue();
+      expect(result.isError, isFalse);
       expect(
         container.read(homeControllerProvider).isRunning('dev-1'),
         isFalse,
@@ -513,5 +587,9 @@ class _ScriptedAccountRepository implements AccountRepository {
 
   @override
   Future<Result<void>> copyTokenToClipboard(String accountId, bool app) async =>
+      const Ok<void>(null);
+
+  @override
+  Future<Result<void>> clearLegacyPointsToken(String accountId) async =>
       const Ok<void>(null);
 }

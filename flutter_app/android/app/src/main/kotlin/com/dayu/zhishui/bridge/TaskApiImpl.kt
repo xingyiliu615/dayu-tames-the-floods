@@ -2,6 +2,7 @@ package com.dayu.zhishui.bridge
 
 import android.content.Context
 import com.dayu.zhishui.AccountStore
+import com.dayu.zhishui.IlifeApi
 import com.dayu.zhishui.TaskForegroundService
 import com.dayu.zhishui.TaskRiskConsent
 import com.dayu.zhishui.TaskRunRepository
@@ -32,6 +33,16 @@ class TaskApiImpl(
 
     override suspend fun startTasks(): TaskStartResult {
         // moved from ConfigActivity.kt:169-188（runTasksInHome）
+        // C3：先探一次积分档案。全部账号都未开通时直接返回，避免服务启动后 1 秒失败、
+        // 只在日志里留下“用户不存在积分信息”。
+        val blocked = probePointsBlockedPhones()
+        val withToken = AccountStore.list(context).filter { it.hasToken() || it.hasAppToken() }
+        if (withToken.isNotEmpty() && withToken.all { it.phone in blocked }) {
+            return TaskStartResult(
+                TaskStartResultEnum.NO_ACCOUNTS,
+                "当前账号未开通积分，请先在官方客户端启用积分功能"
+            )
+        }
         val result = withContext(Dispatchers.Main) { TaskForegroundService.start(context) }
         // moved from ConfigActivity.kt:105/193-204（runWithNotificationPermission）：
         // 启动成功或已在运行时申请通知权限，失败不申请。
@@ -47,7 +58,7 @@ class TaskApiImpl(
             TaskForegroundService.StartResult.RISK_NOT_CONFIRMED ->
                 TaskStartResult(TaskStartResultEnum.RISK_NOT_CONFIRMED, "请先进入积分任务页，阅读风险提示并确认")
             TaskForegroundService.StartResult.NO_ACCOUNTS ->
-                TaskStartResult(TaskStartResultEnum.NO_ACCOUNTS, "没有可运行账号，请先登录账号")
+                TaskStartResult(TaskStartResultEnum.NO_ACCOUNTS, "当前账号未开通积分，请先在官方客户端启用积分功能")
             TaskForegroundService.StartResult.FAILED ->
                 TaskStartResult(TaskStartResultEnum.FAILED, "积分任务启动失败，请保持应用在前台后重试")
         }
@@ -60,21 +71,49 @@ class TaskApiImpl(
     /** 可运行账号统计：复用核心 TaskUiStateFactory，不在 Dart 侧重新判断登录状态。 */
     override suspend fun taskOverview(): TaskOverview = withContext(Dispatchers.IO) {
         val run = TaskRunRepository.state.value
+        val accounts = AccountStore.list(context)
+        val blocked = probePointsBlockedPhones()
         val ui = TaskUiStateFactory.from(
-            accounts = AccountStore.list(context),
+            accounts = accounts,
             running = run.running,
             totalGained = run.totalGained,
             logs = run.logs,
             lanes = run.lanes,
-            result = run.result
+            result = run.result,
+            pointsBlockedPhones = blocked
         )
         TaskOverview(
             totalAccounts = ui.totalAccounts.toLong(),
             runnableAccounts = ui.runnableAccounts.toLong(),
             dualPlatformAccounts = ui.dualPlatformAccounts.toLong(),
             canRun = ui.canRun,
-            summary = ui.summary
+            summary = ui.summary,
+            pointsBlockedAccounts = blocked.count { phone ->
+                accounts.any { it.phone == phone && (it.hasToken() || it.hasAppToken()) }
+            }.toLong()
         )
+    }
+
+    /**
+     * 用 /acc/score/acc-score 探测积分档案（与任务服务实际读取的接口一致）。
+     * 只有服务端明确返回“不存在积分”才判为未开通；网络失败/登录失效/其它错误不阻断任务，
+     * 避免一次超时把可用账号全禁掉。
+     */
+    private suspend fun probePointsBlockedPhones(): Set<String> {
+        val blocked = mutableSetOf<String>()
+        for (account in AccountStore.list(context)) {
+            val useApp = !account.hasToken()
+            val token = if (useApp) account.appToken else account.token
+            if (token.isBlank()) continue
+            val (json, _) = awaitJson { IlifeApi.accountScoreWithToken(token, useApp, it) }
+            if (json == null) continue
+            val code = json.optInt("code", -999)
+            if (code == 0) continue
+            if (code == 1 && json.optString("msg").contains("不存在积分")) {
+                blocked += account.phone
+            }
+        }
+        return blocked
     }
 }
 

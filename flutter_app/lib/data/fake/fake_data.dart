@@ -73,6 +73,7 @@ List<AccountSummary> fakeAccounts() => <AccountSummary>[
     alipayLoginStatus: '随用水登录可用',
     deviceSummary: '2 台设备',
     hasAppToken: true,
+    hasLegacyPointsToken: false,
   ),
   AccountSummary(
     accountId: 'acct-2',
@@ -83,6 +84,7 @@ List<AccountSummary> fakeAccounts() => <AccountSummary>[
     alipayLoginStatus: '未登录',
     deviceSummary: '无设备',
     hasAppToken: false,
+    hasLegacyPointsToken: false,
   ),
 ];
 
@@ -115,13 +117,26 @@ DashboardSummary fakeDashboard() => DashboardSummary(
 // ============================ 设备 ============================
 
 List<DeviceInfo> fakeDevices() => <DeviceInfo>[
-  DeviceInfo(id: 'dev-1', name: '客厅水表', isControlCenterDevice: true),
-  DeviceInfo(id: 'dev-2', name: '厨房水表', isControlCenterDevice: false),
+  DeviceInfo(
+    id: 'dev-1',
+    name: '客厅水表',
+    alias: '',
+    isControlCenterDevice: true,
+  ),
+  DeviceInfo(
+    id: 'dev-2',
+    name: '厨房水表',
+    alias: '',
+    isControlCenterDevice: false,
+  ),
 ];
 
 String fakeRemoveDeviceResult() => '设备已从本地移除';
 
-String fakeStopDeviceResult() => '';
+DeviceStopResult fakeStopDeviceResult() => DeviceStopResult(
+  outcome: DeviceStopOutcomeEnum.stopped,
+  message: '',
+);
 
 DeviceStartResult fakeDeviceStartResult() =>
     DeviceStartResult(result: WaterStartResultEnum.started, message: '已启动');

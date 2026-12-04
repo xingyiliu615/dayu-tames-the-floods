@@ -1,4 +1,4 @@
-﻿// 首页：额度卡 + 消费统计 + 设备列表。四种状态 + 登录失效；只用下拉刷新。
+// 首页：额度卡 + 消费统计 + 设备列表。四种状态 + 登录失效；只用下拉刷新。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -148,6 +148,18 @@ class _HomePageState extends ConsumerState<HomePage>
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
+        ],
+        if (state.otherAccountRunning) ...[
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: width),
+            child: Text(
+              AppStrings.deviceOtherAccountRunning,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
         ],
         Padding(
           padding: EdgeInsets.symmetric(horizontal: width),
@@ -301,17 +313,45 @@ class _HomePageState extends ConsumerState<HomePage>
     if (result.message.isEmpty) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
+    final forceEnd = result.canForceEnd
+        ? SnackBarAction(
+            label: result.retryDeviceId.isNotEmpty
+                ? AppStrings.deviceForceEndRetry
+                : AppStrings.deviceForceEnd,
+            onPressed: () => _forceEnd(result.retryDeviceId),
+          )
+        : null;
     messenger.showSnackBar(
       SnackBar(
         content: Text(result.message),
-        action: result.canUndo
+        action: forceEnd ?? (result.canUndo
             ? SnackBarAction(
                 label: AppStrings.undo,
                 onPressed: () => _undo(messenger),
               )
-            : null,
+            : null),
       ),
     );
+  }
+
+  /// 设备可能已停止但本机会话仍占着：只结束本机监测，不向设备发停止指令。
+  Future<void> _forceEnd(String retryDeviceId) async {
+    final confirmed = await showCommonDialog(
+      context,
+      title: AppStrings.deviceForceEndTitle,
+      message: AppStrings.deviceForceEndMessage,
+      confirmText: retryDeviceId.isNotEmpty
+          ? AppStrings.deviceForceEndRetry
+          : AppStrings.deviceForceEnd,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    final result = await ref
+        .read(homeControllerProvider.notifier)
+        .forceEndMonitoring(retryDeviceId: retryDeviceId);
+    if (!mounted) return;
+    _feedback(result);
+    _showResult(result);
   }
 
   void _showMessage(String message) {

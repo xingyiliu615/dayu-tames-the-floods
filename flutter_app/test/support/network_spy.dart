@@ -103,6 +103,10 @@ class SpyAccountRepository implements AccountRepository {
   @override
   Future<Result<void>> copyTokenToClipboard(String accountId, bool app) =>
       _inner.copyTokenToClipboard(accountId, app);
+
+  @override
+  Future<Result<void>> clearLegacyPointsToken(String accountId) =>
+      _inner.clearLegacyPointsToken(accountId);
 }
 
 class SpyDeviceRepository implements DeviceRepository {
@@ -122,7 +126,7 @@ class SpyDeviceRepository implements DeviceRepository {
       _inner.inspectDevice(rawDeviceId);
 
   @override
-  Future<Result<void>> addDevice(String rawDeviceId) =>
+  Future<Result<DeviceAddResult>> addDevice(String rawDeviceId) =>
       _inner.addDevice(rawDeviceId);
 
   @override
@@ -146,9 +150,15 @@ class SpyDeviceRepository implements DeviceRepository {
   }
 
   @override
-  Future<Result<String>> stopDevice(String deviceId) {
+  Future<Result<DeviceStopResult>> stopDevice(String deviceId) {
     _spy.record('device.stopDevice');
     return _inner.stopDevice(deviceId);
+  }
+
+  @override
+  Future<Result<void>> forceEndMonitoring() {
+    _spy.record('device.forceEndMonitoring');
+    return _inner.forceEndMonitoring();
   }
 }
 

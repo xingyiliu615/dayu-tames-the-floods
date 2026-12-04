@@ -137,6 +137,9 @@ public class WaterService extends Service {
                 stopForeground(STOP_FOREGROUND_REMOVE);
                 stopSelf();
             } else if (current == null) {
+                // 强制结束可能发生在 STARTING 阶段（服务还没创建 Session），
+                // 此时必须按 Intent 里的 reservationId 释放，否则 ACTIVE 会一直占着。
+                releaseReservation(intent.getLongExtra(EXTRA_RESERVATION_ID, ownedReservationId));
                 stopForeground(STOP_FOREGROUND_REMOVE);
                 stopSelf(startId);
             }
@@ -249,7 +252,9 @@ public class WaterService extends Service {
     private void beginDeviceStart(Session current) {
         if (!isActive(current) || current.baselineFrozen || expireIfNeeded(current)) return;
         current.baselineFrozen = true;
-        current.monitoringStartedAt = System.currentTimeMillis() / 1_000L * 1_000L;
+        // 用服务端时间（HTTP Date 偏移）而不是本机时钟：本机时间偏快/偏慢时，
+        // 账单的 utime 会被 sinceMillis 过滤掉，导致物理停止后一直显示运行中。
+        current.monitoringStartedAt = IlifeApi.serverNowMillis() / 1_000L * 1_000L;
         WaterApi.startWithToken(current.billToken, current.did, status ->
                 onMain(() -> {
                     if (!isActive(current)) return;
@@ -315,9 +320,10 @@ public class WaterService extends Service {
     }
 
     private void readScores(Session current, IlifeApi.JsonCallback callback) {
-        IlifeApi.scoreLstWithToken(current.scoreToken, (json, err) -> {
+        boolean useApp = current.scoreToken.equals(current.billToken);
+        IlifeApi.scoreLstWithToken(current.scoreToken, useApp, (json, err) -> {
             if (json != null && json.optInt("code", 0) == -99 && !current.scoreToken.equals(current.billToken)) {
-                IlifeApi.scoreLstWithToken(current.billToken, callback);
+                IlifeApi.scoreLstWithToken(current.billToken, true, callback);
             } else {
                 callback.onResult(json, err);
             }

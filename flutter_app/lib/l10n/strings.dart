@@ -69,7 +69,7 @@ abstract final class AppStrings {
   static const String deviceDeleteMessage = '将从这台手机移除设备，并取消官方账号中的收藏。';
   static const String deviceDeleteWhileRunning = '请先停止接水，再删除设备';
   static const String deviceRemoved = '设备已移除';
-  static const String deviceUndoHint = '已撤销删除（仅恢复本地记录）';
+  static const String deviceUndoHint = '已撤销删除（本地记录已恢复）';
   static const String deviceStart = '启动';
   static const String deviceStop = '停止';
   static const String deviceStarting = '启动中';
@@ -78,6 +78,13 @@ abstract final class AppStrings {
   static const String deviceStarted = '已开始接水';
   static const String deviceStopped = '已停止接水';
   static const String deviceSyncFailed = '设备列表同步失败，可能不是最新。';
+  static const String deviceMonitoringEnded = '已结束本次接水监测';
+  static const String deviceForceEnd = '结束监测';
+  static const String deviceForceEndRetry = '结束并重试';
+  static const String deviceForceEndTitle = '结束本次监测？';
+  static const String deviceForceEndMessage =
+      '只结束本机的接水监测，不会再次向设备发送停止指令。若设备仍在出水，请先在设备上停止；本次账单稍后可在消费记录中查看。';
+  static const String deviceOtherAccountRunning = '另一个账号正在接水，请切换到该账号查看。';
 
   static const String continueWaterLogin = '尚未登录';
   static const String continueWaterLoginMessage =

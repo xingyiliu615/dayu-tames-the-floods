@@ -15,6 +15,7 @@ AccountSummary _account({bool hasAppToken = true, String status = '未检测'}) 
       alipayLoginStatus: '未登录',
       deviceSummary: '暂无设备',
       hasAppToken: hasAppToken,
+      hasLegacyPointsToken: false,
     );
 
 void main() {

@@ -61,6 +61,14 @@ public class IlifeApi {
         return Signer.sign(adId, token, uid, SIGN_SALT);
     }
 
+    /**
+     * 近似服务端当前时间（毫秒）。偏移来自任意 1,1/3.1.9 响应的 HTTP Date；
+     * 尚未收到该类响应时退回本机时钟。用于账单/积分流水的时间窗，避免本机时钟快慢造成漏单。
+     */
+    public static long serverNowMillis() {
+        return System.currentTimeMillis() + appServerTimeOffsetMillis;
+    }
+
     // ====== 登录流程 ======
 
     public static String newCaptchaKey() {
@@ -276,10 +284,22 @@ public class IlifeApi {
 
     /** 用指定 token 获取积分明细。 */
     public static void scoreLstWithToken(final String token, final JsonCallback cb) {
+        scoreLstWithToken(token, false, cb);
+    }
+
+    /** 用指定 token 获取积分明细；通道与调用方持有的 token 类型保持一致。 */
+    public static void scoreLstWithToken(final String token, final boolean useApp, final JsonCallback cb) {
         new Thread(() -> {
             final JSONObject result;
             try {
-                String body = httpRaw("GET", GATEWAY + "/acc/score/score-lst?page=0&size=200&hasCount=1", null, token);
+                String body = httpRawApp(
+                        "GET",
+                        GATEWAY + "/acc/score/score-lst?page=0&size=200&hasCount=1",
+                        null,
+                        token,
+                        useApp ? "1,1" : "1,5",
+                        useApp ? "3.1.9" : "2.0.83"
+                );
                 result = new JSONObject(body);
             } catch (java.io.IOException | JSONException e) {
                 cb.onResult(null, e.getMessage());

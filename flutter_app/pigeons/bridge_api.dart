@@ -51,6 +51,22 @@ enum UpdateSourceEnum { auto, github, gitee }
 
 enum LoginPlatformEnum { app, alipay }
 
+/// 停止接水的结果：区分“已停止 / 本机没有会话 / 服务端拒绝 / 网络失败 / 登录失效”。
+/// 页面据此决定是否提供「结束本次监测」兜底，而不是把错误当成成功。
+enum DeviceStopOutcomeEnum {
+  stopped,
+  notMonitoring,
+  serverRejected,
+  network,
+  loginExpired,
+}
+
+/// 添加设备的结果：`favorited` 表示是否同步加入服务端收藏（用于拿到官方设备名）。
+class DeviceAddResult {
+  bool favorited;
+  String message;
+}
+
 // ============================ 登录 ============================
 
 class Captcha {
@@ -75,6 +91,10 @@ class TokenInspection {
 class DeviceInfo {
   String id;
   String name;
+
+  /// 用户设置的本地别名；空串表示未设置。用于撤销删除时只恢复真正的别名，
+  /// 不把回退显示名（“设备 123456”）固化成别名。
+  String alias;
   bool isControlCenterDevice;
 }
 
@@ -115,6 +135,10 @@ class AccountSummary {
 
   /// 是否存在用水登录凭据（接水记录、钱包、充值需要）。
   bool hasAppToken;
+
+  /// 是否仍有历史 1,5（支付宝小程序）凭据。任务链路会优先使用它，
+  /// 过期的 1,5 token 会遮住有效的 appToken；UI 需要能看见并允许清除。
+  bool hasLegacyPointsToken;
 }
 
 class AccountLoginStatus {
@@ -134,6 +158,16 @@ class DeviceControlState {
   bool active;
   String deviceId;
   bool starting;
+
+  /// 该会话所属账号的不透明 accountId（SHA-256(手机号)）；空串表示未知。
+  /// Dart 只对当前账号展示运行态，避免切换账号后把旧账号的会话显示成新账号的。
+  String accountId;
+}
+
+/// 停止接水的结构化结果；message 为服务端/本机提示，outcome 决定页面动作。
+class DeviceStopResult {
+  DeviceStopOutcomeEnum outcome;
+  String message;
 }
 
 /// 只读的设备编号检查结果：解析与重复判断都在 Kotlin（DeviceIdParser + AccountStore）。
@@ -276,6 +310,9 @@ class TaskOverview {
   int dualPlatformAccounts;
   bool canRun;
   String summary;
+
+  /// 有登录但服务端没有积分档案/未启用积分的账号数；0 表示全部可用。
+  int pointsBlockedAccounts;
 }
 
 class TaskStartResult {
@@ -405,6 +442,11 @@ abstract class AccountApi {
 
   @async
   void copyTokenToClipboard(String accountId, bool app);
+
+  /// 清除历史 1,5（支付宝小程序）积分凭据，保留 appToken。
+  /// 用于过期 1,5 token 遮住有效 appToken 的账号；不改变当前账号与设备。
+  @async
+  void clearLegacyPointsToken(String accountId);
 }
 
 @HostApi()
@@ -417,7 +459,7 @@ abstract class DeviceApi {
   DeviceInspection inspectDevice(String rawDeviceId);
 
   @async
-  void addDevice(String rawDeviceId);
+  DeviceAddResult addDevice(String rawDeviceId);
 
   @async
   void editDeviceAlias(String deviceId, String alias);
@@ -432,7 +474,12 @@ abstract class DeviceApi {
   DeviceStartResult startDevice(String deviceId);
 
   @async
-  String stopDevice(String deviceId);
+  DeviceStopResult stopDevice(String deviceId);
+
+  /// 仅结束本机监测会话（复用 WaterService 的 STOP_MONITORING），不再向设备发 /dev/end。
+  /// 用于设备已物理停止、但本机会话卡在运行中/查询中的场景；页面必须二次确认并说明风险。
+  @async
+  void forceEndMonitoring();
 }
 
 @HostApi()

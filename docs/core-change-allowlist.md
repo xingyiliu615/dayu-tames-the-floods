@@ -7,6 +7,8 @@
 > **F5（2026-12-03）**：通知呈现层改写 4 个 CORE 文件（用户确认「只改样式/渠道/字段」并要求通知内真停止）。`check_core_unchanged.sh` 对这 4 个文件改为与 `flutter_app/tool/core-baseline-f5/` 的 F5 基线逐字节比较：F5 之前的 legacy 差异不再重复校验，F5 之后任何改动仍会失败。
 >
 > **F9（2026-12-04）**：应用内更新链路重建，仅 `AppUpdates.kt` 一个 CORE 文件被改写（双源检查、语义化版本、ETag、固定资产命名、四个纯函数）。`check_core_unchanged.sh` 改为与 `flutter_app/tool/core-baseline-f9/AppUpdates.kt` 逐字节比较。`AppUpdateViewModel.kt` 只存在于 `legacy/`，Flutter 工程没有该文件，因此不在本清单。
+>
+> **P11（2026-12-04）**：设备停止后状态不同步的修复需要 CORE 支持服务端时间与积分明细通道；仅 `IlifeApi.java`、`WaterService.java` 两个文件改动，`check_core_unchanged.sh` 改为与 `flutter_app/tool/core-baseline-p11/` 逐字节比较。
 
 | 文件（相对 `legacy/src/main`） | 行范围 | 原因 | 日期 | 会话 |
 |---|---|---|---|---|
@@ -51,3 +53,5 @@
 | `kotlin/com/water/widget/TaskForegroundService.kt` | 第 640-641 行 | F5：通知构建移交给 `TaskNotifications`（呈现层），服务触发/调度/计分逻辑未改 | 2026-12-03 | F5 |
 | `kotlin/com/water/widget/TaskNotificationTextFormatter.kt` | 全文（138 行） | F5：新增短文本/公开版本字段；标题改为「今日任务」；补第 x/共 y 进度；账号标签脱敏（不出现完整手机号） | 2026-12-03 | F5 |
 | `kotlin/com/water/widget/AppUpdates.kt` | 全文（原 100 行 → F9 版） | F9：更新源改为 `xingyiliu615/-` 与 `liu-xingyi-starrr/dayu-tames-the-floods`；语义化版本、预发布忽略、双源取高版本、8 秒超时、ETag 缓存；固定资产名 `<slug>-<version>-arm64-v8a.apk` 与 `.sha256`；新增主机白名单/哈希/APK 身份校验纯函数。宿主下载/安装与事件流在 bridge 新增文件，不在 CORE。 | 2026-12-04 | F9 |
+| `java/com/water/widget/IlifeApi.java` | 新增 `serverNowMillis()`；`scoreLstWithToken` 增加 `useApp` 重载；原单参方法委托旧通道 | P11：账单时间窗用服务端 HTTP Date 偏移，避免手机时钟偏差导致物理停止后漏单；积分明细按 token 通道发请求（上游 issue #35） | 2026-12-04 | P11 |
+| `java/com/water/widget/WaterService.java` | `beginDeviceStart` 的 `monitoringStartedAt`；`readScores` 的通道参数 | P11：用服务端时间计算本次账单起点；积分明细与 appToken/1,5 token 的通道保持一致 | 2026-12-04 | P11 |

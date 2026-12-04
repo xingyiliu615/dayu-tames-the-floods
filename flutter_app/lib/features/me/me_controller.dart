@@ -166,6 +166,24 @@ class MeController extends Notifier<MeState> {
     return const MeActionResult(message: MeStrings.accountCopied);
   }
 
+  /// 清除历史 1,5 积分凭据；不动 appToken、设备与钱包。
+  Future<MeActionResult> clearLegacyPointsToken(String accountId) async {
+    final result = await ref
+        .read(accountRepositoryProvider)
+        .clearLegacyPointsToken(accountId);
+    if (!ref.mounted) return const MeActionResult();
+    if (result case Err(:final error)) {
+      return MeActionResult(
+        message: '${MeStrings.accountClearLegacyPointsFailed}${error.message}',
+        isError: true,
+      );
+    }
+    await _run(initial: false, checkStatuses: false, force: true);
+    if (!ref.mounted) return const MeActionResult();
+    ref.read(accountRevisionProvider.notifier).bump();
+    return const MeActionResult(message: MeStrings.accountClearLegacyPointsDone);
+  }
+
   // ============================ 内部 ============================
 
   Future<void> _run({

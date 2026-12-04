@@ -79,15 +79,33 @@ class MemoryAccountRepository implements AccountRepository {
     return const Ok<void>(null);
   }
 
-  AccountSummary _copy(AccountSummary source, {bool? isCurrent}) =>
-      AccountSummary(
-        accountId: source.accountId,
-        maskedPhone: source.maskedPhone,
-        title: source.title,
-        isCurrent: isCurrent ?? source.isCurrent,
-        appLoginStatus: source.appLoginStatus,
-        alipayLoginStatus: source.alipayLoginStatus,
-        deviceSummary: source.deviceSummary,
-        hasAppToken: source.hasAppToken,
-      );
+  @override
+  Future<Result<void>> clearLegacyPointsToken(String accountId) async {
+    for (var index = 0; index < _accounts.length; index++) {
+      if (_accounts[index].accountId == accountId) {
+        _accounts[index] = _copy(
+          _accounts[index],
+          hasLegacyPointsToken: false,
+        );
+      }
+    }
+    return const Ok<void>(null);
+  }
+
+  AccountSummary _copy(
+    AccountSummary source, {
+    bool? isCurrent,
+    bool? hasLegacyPointsToken,
+  }) => AccountSummary(
+    accountId: source.accountId,
+    maskedPhone: source.maskedPhone,
+    title: source.title,
+    isCurrent: isCurrent ?? source.isCurrent,
+    appLoginStatus: source.appLoginStatus,
+    alipayLoginStatus: source.alipayLoginStatus,
+    deviceSummary: source.deviceSummary,
+    hasAppToken: source.hasAppToken,
+    hasLegacyPointsToken:
+        hasLegacyPointsToken ?? source.hasLegacyPointsToken,
+  );
 }

@@ -24,6 +24,9 @@ class HomeController extends Notifier<HomeState> {
   bool _started = false;
   _RemovedDevice? _removed;
 
+  /// 最近一次原生事件（未按账号过滤）；切换账号后要用它重新判断归属。
+  DeviceControlState? _lastControl;
+
   @override
   HomeState build() {
     final repository = ref.watch(deviceStateRepositoryProvider);
@@ -95,17 +98,20 @@ class HomeController extends Notifier<HomeState> {
         HomeData(
           dashboard: dashboard,
           maskedAccount: '',
+          currentAccountId: '',
           devices: const <DeviceInfo>[],
         ),
       );
     }
 
     var maskedAccount = '';
+    var currentAccountId = '';
     final accountsResult = await accountRepository.listAccounts();
     if (accountsResult case Ok(:final value)) {
       for (final account in value) {
         if (account.isCurrent) {
           maskedAccount = account.maskedPhone;
+          currentAccountId = account.accountId;
           break;
         }
       }
@@ -120,6 +126,7 @@ class HomeController extends Notifier<HomeState> {
           HomeData(
             dashboard: dashboard,
             maskedAccount: maskedAccount,
+            currentAccountId: currentAccountId,
             devices: value,
           ),
         );
@@ -132,6 +139,7 @@ class HomeController extends Notifier<HomeState> {
           HomeData(
             dashboard: dashboard,
             maskedAccount: maskedAccount,
+            currentAccountId: currentAccountId,
             devices: dashboard.devices,
             deviceSyncError: error,
           ),
@@ -140,16 +148,32 @@ class HomeController extends Notifier<HomeState> {
   }
 
   void _applyData(HomeData data) {
+    final filtered = _filterControl(_lastControl, data.currentAccountId);
     state = HomeState(
       status: data.dashboard.hasAccount ? HomeStatus.data : HomeStatus.empty,
       dashboard: data.dashboard,
       maskedAccount: data.maskedAccount,
+      currentAccountId: data.currentAccountId,
       devices: data.devices,
       deviceError: data.deviceSyncError,
       pendingStart: state.pendingStart,
       pendingStop: state.pendingStop,
-      control: state.control,
+      control: filtered.$1,
+      otherAccountRunning: filtered.$2,
     );
+  }
+
+  /// 只让当前账号的会话进入运行态；另一个账号的会话只用于首页提示。
+  (DeviceControlState?, bool) _filterControl(
+    DeviceControlState? control,
+    String currentAccountId,
+  ) {
+    if (control == null || !control.active) return (control, false);
+    if (control.accountId.isEmpty || currentAccountId.isEmpty) {
+      return (control, false);
+    }
+    if (control.accountId == currentAccountId) return (control, false);
+    return (null, true);
   }
 
   void _applyError(AppError error) {
@@ -171,8 +195,10 @@ class HomeController extends Notifier<HomeState> {
       error: error,
       dashboard: state.dashboard,
       maskedAccount: state.maskedAccount,
+      currentAccountId: state.currentAccountId,
       devices: state.devices,
       control: state.control,
+      otherAccountRunning: state.otherAccountRunning,
       pendingStart: state.pendingStart,
       pendingStop: state.pendingStop,
     );
@@ -182,8 +208,15 @@ class HomeController extends Notifier<HomeState> {
 
   void _onDeviceState(DeviceControlState next) {
     if (!ref.mounted) return;
+    _lastControl = next;
     final wasActive = state.control?.active ?? false;
-    var updated = state.copyWith(control: next);
+    final filtered = _filterControl(next, state.currentAccountId);
+    var updated = filtered.$1 == null
+        ? state.copyWith(
+            clearControl: true,
+            otherAccountRunning: filtered.$2,
+          )
+        : state.copyWith(control: filtered.$1, otherAccountRunning: filtered.$2);
     if (!next.active) {
       updated = updated.copyWith(pendingStop: const <String>{});
     } else if (!next.starting) {
@@ -215,6 +248,16 @@ class HomeController extends Notifier<HomeState> {
         if (value.result == WaterStartResultEnum.started) {
           return const HomeActionResult(message: AppStrings.deviceStarted);
         }
+        if (value.result == WaterStartResultEnum.alreadyRunning) {
+          // 上一次接水监测还占着 reservation（常见于物理停止后未结算）。
+          // 页面可让用户结束旧监测并重试；不自动结束，避免误关仍在出水的设备。
+          return HomeActionResult(
+            message: value.message,
+            isError: true,
+            canForceEnd: true,
+            retryDeviceId: deviceId,
+          );
+        }
         return HomeActionResult(message: value.message, isError: true);
       case Err(:final error):
         _applyError(error);
@@ -232,11 +275,43 @@ class HomeController extends Notifier<HomeState> {
     state = state.copyWith(pendingStop: _without(state.pendingStop, deviceId));
     switch (result) {
       case Ok(:final value):
-        if (value.isNotEmpty) {
-          return HomeActionResult(message: value, isError: true);
+        if (value.outcome == DeviceStopOutcomeEnum.stopped) {
+          unawaited(refresh());
+          return HomeActionResult(
+            message: value.message.isEmpty
+                ? AppStrings.deviceStopped
+                : value.message,
+          );
         }
-        unawaited(refresh());
-        return const HomeActionResult(message: AppStrings.deviceStopped);
+        // 服务端拒绝/网络失败/本机无会话：保留运行态，提供“结束本次监测”兜底。
+        return HomeActionResult(
+          message: value.message,
+          isError: true,
+          canForceEnd: true,
+        );
+      case Err(:final error):
+        _applyError(error);
+        return HomeActionResult(
+          message: error.message,
+          isError: true,
+          canForceEnd: true,
+        );
+    }
+  }
+
+  /// 仅结束本机监测；不向设备发停止指令。页面必须先二次确认并说明风险。
+  Future<HomeActionResult> forceEndMonitoring({String retryDeviceId = ''}) async {
+    final result = await ref
+        .read(deviceRepositoryProvider)
+        .forceEndMonitoring();
+    if (!ref.mounted) return const HomeActionResult();
+    switch (result) {
+      case Ok():
+        state = state.copyWith(clearControl: true, otherAccountRunning: false);
+        if (retryDeviceId.isNotEmpty) {
+          return startDevice(retryDeviceId);
+        }
+        return const HomeActionResult(message: AppStrings.deviceMonitoringEnded);
       case Err(:final error):
         _applyError(error);
         return HomeActionResult(message: error.message, isError: true);
@@ -256,6 +331,7 @@ class HomeController extends Notifier<HomeState> {
               DeviceInfo(
                 id: item.id,
                 name: item.name,
+                alias: item.alias,
                 isControlCenterDevice: item.id == device.id,
               ),
           ],
@@ -286,6 +362,7 @@ class HomeController extends Notifier<HomeState> {
               DeviceInfo(
                 id: item.id,
                 name: item.id == device.id ? trimmed : item.name,
+                alias: item.id == device.id ? trimmed : item.alias,
                 isControlCenterDevice: item.isControlCenterDevice,
               ),
           ],
@@ -349,8 +426,8 @@ class HomeController extends Notifier<HomeState> {
     if (addResult case Err(:final error)) {
       return HomeActionResult(message: error.message, isError: true);
     }
-    if (removed.device.name.isNotEmpty) {
-      await repository.editDeviceAlias(removed.device.id, removed.device.name);
+    if (removed.device.alias.isNotEmpty) {
+      await repository.editDeviceAlias(removed.device.id, removed.device.alias);
     }
     final previousDefaultId = removed.previousDefaultId;
     if (previousDefaultId != null && !removed.wasDefault) {

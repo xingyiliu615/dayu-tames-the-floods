@@ -2,16 +2,21 @@ package com.dayu.zhishui.bridge
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
+import com.dayu.zhishui.Account
 import com.dayu.zhishui.AccountStore
 import com.dayu.zhishui.DeviceIdParser
 import com.dayu.zhishui.IlifeApi
 import com.dayu.zhishui.TokenValidity
 import com.dayu.zhishui.WaterControlState
 import com.dayu.zhishui.WaterService
+import com.dayu.zhishui.bridge.pigeon.DeviceAddResult
 import com.dayu.zhishui.bridge.pigeon.DeviceApi
 import com.dayu.zhishui.bridge.pigeon.DeviceInfo
 import com.dayu.zhishui.bridge.pigeon.DeviceInspection
 import com.dayu.zhishui.bridge.pigeon.DeviceStartResult
+import com.dayu.zhishui.bridge.pigeon.DeviceStopOutcomeEnum
+import com.dayu.zhishui.bridge.pigeon.DeviceStopResult
 import com.dayu.zhishui.bridge.pigeon.WaterStartResultEnum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,15 +45,16 @@ class DeviceApiImpl(
             )
             code != 0 -> throw BridgeError.unknown("同步失败：code=$code")
         }
-        val favos = json.optJSONObject("data")?.optJSONArray("favos")
-        if (favos == null || favos.length() == 0) return@withContext toDeviceInfos(captured)
         // 使用最新本地账户，保留同步期间新增的设备、别名和默认选择。
         val account = AccountStore.get(context, captured.phone) ?: return@withContext emptyList()
+        val favos = json.optJSONObject("data")?.optJSONArray("favos")
         val devices = mutableListOf<Pair<String, String>>()
-        for (index in 0 until favos.length()) {
-            favos.optJSONObject(index)?.let { device ->
-                device.optString("id", "").takeIf(String::isNotBlank)?.let { id ->
-                    devices += id to device.optString("name", "")
+        if (favos != null) {
+            for (index in 0 until favos.length()) {
+                favos.optJSONObject(index)?.let { device ->
+                    device.optString("id", "").takeIf(String::isNotBlank)?.let { id ->
+                        devices += id to device.optString("name", "")
+                    }
                 }
             }
         }
@@ -56,13 +62,50 @@ class DeviceApiImpl(
         devices.asReversed().forEach { (id, name) -> account.rememberDevice(id, name) }
         (selectedDevice.takeIf(String::isNotBlank) ?: devices.firstOrNull()?.first)
             ?.let(account::selectDevice)
+        // A2：扫码/手动添加的设备不在收藏列表时，从最近账单详情回填服务端设备名。
+        // 账单详情带 dev.name（列表通常为空）；只对缺名设备最多查 3 条，避免每次刷新都发大量请求。
+        backfillMissingDeviceNames(account, captured.appToken.ifBlank { token })
         AccountStore.addOrUpdateKeepingCurrent(context, account)
         toDeviceInfos(account)
     }
 
-    private fun toDeviceInfos(account: com.dayu.zhishui.Account): List<DeviceInfo> =
+    private suspend fun backfillMissingDeviceNames(account: Account, billToken: String) {
+        if (billToken.isBlank()) return
+        val missing = account.rememberedDevices().filter { id ->
+            account.deviceAliases[id].isNullOrBlank() && account.deviceNames[id].isNullOrBlank()
+        }.take(3)
+        if (missing.isEmpty()) return
+        val (list, _) = awaitJson { IlifeApi.billListWithToken(billToken, it) }
+        val records = list?.optJSONArray("data") ?: return
+        var fetched = 0
+        for (index in 0 until records.length()) {
+            if (fetched >= 3) break
+            val bill = records.optJSONObject(index) ?: continue
+            if (bill.optInt("type") != 91 || bill.optInt("status") != 3) continue
+            val did = bill.optJSONObject("dev")?.optString("id").orEmpty()
+            // 账单列表的 dev.id 经常为空，只有详情才带 id/name；不能因为列表缺 id 就跳过。
+            if (did.isNotBlank() && did !in missing) continue
+            val billId = bill.optString("id")
+            if (billId.isBlank()) continue
+            val (detail, _) = awaitJson { IlifeApi.exchangeBillWithToken(billToken, billId, it) }
+            val dev = detail?.optJSONObject("data")?.optJSONObject("bill")?.optJSONObject("dev")
+            val id = dev?.optString("id").orEmpty()
+            val name = dev?.optString("name").orEmpty()
+            if (id.isNotBlank() && name.isNotBlank() && id in missing) {
+                account.rememberDevice(id, name)
+            }
+            fetched++
+        }
+    }
+
+    private fun toDeviceInfos(account: Account): List<DeviceInfo> =
         account.rememberedDevices().map { id ->
-            DeviceInfo(id = id, name = account.deviceDisplayName(id), isControlCenterDevice = id == account.selectedDeviceId())
+            DeviceInfo(
+                id = id,
+                name = account.deviceDisplayName(id),
+                alias = account.deviceAliases[id].orEmpty(),
+                isControlCenterDevice = id == account.selectedDeviceId()
+            )
         }
 
     override suspend fun inspectDevice(rawDeviceId: String): DeviceInspection = withContext(Dispatchers.IO) {
@@ -77,7 +120,7 @@ class DeviceApiImpl(
         DeviceInspection(normalized, true, duplicate, "")
     }
 
-    override suspend fun addDevice(rawDeviceId: String) = withContext(Dispatchers.IO) {
+    override suspend fun addDevice(rawDeviceId: String): DeviceAddResult = withContext(Dispatchers.IO) {
         // moved from DeviceAddActivity.kt:72-88（saveDevice）
         val account = AccountStore.getCurrent(context)
         if (account == null) throw BridgeError.invalid("请先登录账户后再添加设备")
@@ -86,6 +129,19 @@ class DeviceApiImpl(
         account.selectDevice(normalized)
         AccountStore.updateCurrent(context, account)
         WidgetRefresh.request(context)
+        // A1：把设备同步加入服务端收藏，下次 /ui/app/master 才会返回官方设备名。
+        // 失败不阻断本地添加；名称仍可由账单详情回填（A2）。
+        val (_, favoriteError) = awaitText { IlifeApi.deviceFavorite(context, normalized, false, it) }
+        // 无论收藏调用是否报错都同步一次：设备可能本来就在收藏里，服务端会返回 name。
+        runCatching { syncFavoriteDevices() }
+        val current = AccountStore.getCurrent(context)
+        val officialName = current?.deviceNames?.get(normalized).orEmpty()
+        WidgetRefresh.request(context)
+        return@withContext if (favoriteError == null || officialName.isNotBlank()) {
+            DeviceAddResult(true, "设备已保存，并已同步到官方收藏")
+        } else {
+            DeviceAddResult(false, "设备已保存；官方收藏未同步，名称可能稍后同步")
+        }
     }
 
     override suspend fun editDeviceAlias(deviceId: String, alias: String) = withContext(Dispatchers.IO) {
@@ -146,25 +202,62 @@ class DeviceApiImpl(
         }
     }
 
-    override suspend fun stopDevice(deviceId: String): String = withContext(Dispatchers.IO) {
+    override suspend fun stopDevice(deviceId: String): DeviceStopResult = withContext(Dispatchers.IO) {
         // moved from DashboardViewModel.kt:107-135（stopDevice）
         val account = AccountStore.getCurrent(context)
-        val error = when {
-            account == null || !account.hasAppToken() -> "请先完成设备登录"
-            deviceId.isBlank() -> "请先选择设备"
-            WaterService.isStarting() -> "设备正在启动，请稍后再停止"
-            else -> null
+        if (account == null || !account.hasAppToken()) {
+            return@withContext DeviceStopResult(
+                DeviceStopOutcomeEnum.LOGIN_EXPIRED,
+                "请先完成设备登录"
+            )
         }
-        if (error != null) throw BridgeError.invalid(error)
-        val current = WaterControlState.state.value ?: return@withContext ""
-        val accountKey = account!!.phone?.takeIf(String::isNotBlank) ?: account.uid
-        if (current.deviceId != deviceId || current.accountKey != accountKey) return@withContext ""
+        if (deviceId.isBlank()) {
+            return@withContext DeviceStopResult(DeviceStopOutcomeEnum.NOT_MONITORING, "请先选择设备")
+        }
+        if (WaterService.isStarting()) {
+            return@withContext DeviceStopResult(
+                DeviceStopOutcomeEnum.NOT_MONITORING,
+                "设备正在启动，请稍后再停止"
+            )
+        }
+        val current = WaterControlState.state.value
+            ?: return@withContext DeviceStopResult(
+                DeviceStopOutcomeEnum.NOT_MONITORING,
+                "当前没有进行中的接水监测"
+            )
+        val accountKey = account.phone?.takeIf(String::isNotBlank) ?: account.uid
+        if (current.deviceId != deviceId || current.accountKey != accountKey) {
+            return@withContext DeviceStopResult(
+                DeviceStopOutcomeEnum.NOT_MONITORING,
+                "本机接水监测属于另一个账号或设备"
+            )
+        }
         val token = account.appToken
         val (_, err) = awaitText { IlifeApi.devEndWithToken(token, deviceId, it) }
         // 收尾不依赖页面生命周期：成功停止后仍应查询本次账单。
         if (err == null) {
             withContext(Dispatchers.Main) { WaterService.queryAfterManualStop(context, current.reservationId) }
+            return@withContext DeviceStopResult(
+                DeviceStopOutcomeEnum.STOPPED,
+                "停止请求已发送，请等待设备结束与账单结算"
+            )
         }
-        err ?: ""
+        val outcome = when {
+            err.contains("登录") || err.contains("验证") || err.contains("失效") -> DeviceStopOutcomeEnum.LOGIN_EXPIRED
+            err.contains("未能确认") || err.contains("网络") || err.contains("超时") -> DeviceStopOutcomeEnum.NETWORK
+            else -> DeviceStopOutcomeEnum.SERVER_REJECTED
+        }
+        DeviceStopResult(outcome, err)
+    }
+
+    override suspend fun forceEndMonitoring() = withContext(Dispatchers.IO) {
+        val session = WaterControlState.state.value ?: return@withContext
+        // 复用现有 STOP_MONITORING 分支：释放 reservation、停止前台服务、清除运行态；
+        // 不发送 /dev/end，页面必须二次确认并说明“设备可能仍在出水”。
+        context.startService(
+            Intent(context, WaterService::class.java)
+                .setAction(WaterService.ACTION_STOP_MONITORING)
+                .putExtra(WaterService.EXTRA_RESERVATION_ID, session.reservationId)
+        )
     }
 }

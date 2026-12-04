@@ -188,8 +188,10 @@ class _Device extends FakeDeviceRepository {
       Ok<DeviceInspection>(inspectionResult ?? fakeDeviceInspection());
 
   @override
-  Future<Result<void>> addDevice(String rawDeviceId) async {
+  Future<Result<DeviceAddResult>> addDevice(String rawDeviceId) async {
     addCalls++;
-    return const Ok<void>(null);
+    return Ok<DeviceAddResult>(
+      DeviceAddResult(favorited: true, message: ''),
+    );
   }
 }

@@ -1,4 +1,4 @@
-﻿// 账号列表项：单选切换、唯一登录状态 Chip + 唯一「重新登录」、溢出菜单（检查状态/复制/删除）。
+// 账号列表项：单选切换、唯一登录状态 Chip + 唯一「重新登录」、溢出菜单（检查状态/复制/删除）。
 //
 // F1：每个账号只显示一个登录状态（有效 / 已失效 / 未登录），只有一个重新登录入口；
 // 历史 1,5 通道凭据由核心保留给任务使用，界面不再展示、也不单独复制。
@@ -25,6 +25,7 @@ class AccountTile extends StatelessWidget {
     required this.onCheckStatus,
     required this.onCopy,
     required this.onDelete,
+    required this.onClearLegacyPoints,
   });
 
   final AccountSummary account;
@@ -36,6 +37,7 @@ class AccountTile extends StatelessWidget {
   final VoidCallback onCheckStatus;
   final VoidCallback onCopy;
   final VoidCallback onDelete;
+  final VoidCallback onClearLegacyPoints;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +56,7 @@ class AccountTile extends StatelessWidget {
         account.title,
         account.maskedPhone,
         if (account.deviceSummary.isNotEmpty) account.deviceSummary,
+        if (account.hasLegacyPointsToken) MeStrings.accountLegacyPointsToken,
         selected ? MeStrings.currentAccount : '',
         '${MeStrings.accountLoginStatus}，$loginLabel',
       ].where((part) => part.isNotEmpty).join('，'),
@@ -108,6 +111,16 @@ class AccountTile extends StatelessWidget {
                         ),
                       ),
                     ],
+                    if (account.hasLegacyPointsToken) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        '${MeStrings.accountLegacyPointsToken}：'
+                        '${MeStrings.accountLegacyPointsTokenHint}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.error,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -157,6 +170,13 @@ class AccountTile extends StatelessWidget {
         enabled: account.hasAppToken,
         onPressed: onCopy,
       ),
+      if (account.hasLegacyPointsToken)
+        M3EMenuEntry(
+          label: MeStrings.accountClearLegacyPoints,
+          // 只有 appToken 时才允许清除；否则 1,5 是唯一凭据，清掉等于退出登录。
+          enabled: account.hasAppToken,
+          onPressed: onClearLegacyPoints,
+        ),
       M3EMenuEntry(
         label: MeStrings.accountDelete,
         isDestructive: true,

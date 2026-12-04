@@ -210,6 +210,35 @@ void main() {
       // 界面只有单一登录，复制固定走 App 通道凭据。
       expect(repository.lastCopyApp, isTrue);
     });
+
+    test('清除历史积分凭据后账号标记消失', () async {
+      final accounts = [
+        AccountSummary(
+          accountId: 'acct-1',
+          maskedPhone: '138****8000',
+          title: '默认账户',
+          isCurrent: true,
+          appLoginStatus: '有效',
+          alipayLoginStatus: '未登录',
+          deviceSummary: '2 台设备',
+          hasAppToken: true,
+          hasLegacyPointsToken: true,
+        ),
+      ];
+      final repository = MemoryAccountRepository(accounts);
+      final container = _container(account: repository);
+      final controller = container.read(meControllerProvider.notifier);
+      await controller.load();
+
+      final result = await controller.clearLegacyPointsToken('acct-1');
+
+      expect(result.isError, isFalse);
+      expect(result.message, MeStrings.accountClearLegacyPointsDone);
+      expect(
+        container.read(meControllerProvider).accounts.first.hasLegacyPointsToken,
+        isFalse,
+      );
+    });
   });
 }
 

@@ -10,7 +10,7 @@ abstract class DeviceRepository {
   /// 只读检查：原生 DeviceIdParser 解析 + 本地重复判断（Dart 不复制解析规则）。
   Future<Result<DeviceInspection>> inspectDevice(String rawDeviceId);
 
-  Future<Result<void>> addDevice(String rawDeviceId);
+  Future<Result<DeviceAddResult>> addDevice(String rawDeviceId);
 
   Future<Result<void>> editDeviceAlias(String deviceId, String alias);
 
@@ -20,7 +20,10 @@ abstract class DeviceRepository {
 
   Future<Result<DeviceStartResult>> startDevice(String deviceId);
 
-  Future<Result<String>> stopDevice(String deviceId);
+  Future<Result<DeviceStopResult>> stopDevice(String deviceId);
+
+  /// 仅结束本机监测（不向设备发 /dev/end）；用于设备已物理停止后的兜底。
+  Future<Result<void>> forceEndMonitoring();
 }
 
 /// 通过 Pigeon 通道调用 Kotlin 原生核心。
@@ -38,8 +41,8 @@ class PigeonDeviceRepository implements DeviceRepository {
       guard(() => _api.inspectDevice(rawDeviceId));
 
   @override
-  Future<Result<void>> addDevice(String rawDeviceId) =>
-      guardUnit(() => _api.addDevice(rawDeviceId));
+  Future<Result<DeviceAddResult>> addDevice(String rawDeviceId) =>
+      guard(() => _api.addDevice(rawDeviceId));
 
   @override
   Future<Result<void>> editDeviceAlias(String deviceId, String alias) =>
@@ -58,8 +61,12 @@ class PigeonDeviceRepository implements DeviceRepository {
       guard(() => _api.startDevice(deviceId));
 
   @override
-  Future<Result<String>> stopDevice(String deviceId) =>
+  Future<Result<DeviceStopResult>> stopDevice(String deviceId) =>
       guard(() => _api.stopDevice(deviceId));
+
+  @override
+  Future<Result<void>> forceEndMonitoring() =>
+      guardUnit(() => _api.forceEndMonitoring());
 }
 
 /// 内存假数据实现，用于契约测试与 debug。
@@ -77,17 +84,29 @@ class FakeDeviceRepository implements DeviceRepository {
     this.onControlState,
     this.stateful = false,
     this.inspection,
-  }) : _devices = List<DeviceInfo>.of(devices ?? fakeDevices());
+    this.accountId = '',
+  }) : _devices = List<DeviceInfo>.of(devices ?? fakeDevices()) {
+    for (final device in _devices) {
+      _knownNames[device.id] = device.name;
+    }
+  }
 
   final FakeScenario scenario;
   final String? removeResult;
   final DeviceStartResult? startResult;
-  final String? stopResult;
+  final DeviceStopResult? stopResult;
   final void Function(DeviceControlState state)? onControlState;
   final bool stateful;
   final DeviceInspection? inspection;
 
+  /// 假事件流使用的账号 ID；测试跨账号过滤时传入。
+  final String accountId;
+
   final List<DeviceInfo> _devices;
+
+  /// 记住设备显示名，模拟原生“重新添加后从收藏/账单同步官方名”的行为；
+  /// 撤销删除时不会再把回退名写成别名。
+  final Map<String, String> _knownNames = {};
 
   List<DeviceInfo> get devices =>
       _devices.map((device) => _copy(device)).toList(growable: false);
@@ -118,16 +137,29 @@ class FakeDeviceRepository implements DeviceRepository {
   );
 
   @override
-  Future<Result<void>> addDevice(String rawDeviceId) async {
-    final result = await guardUnit(() => resolveFakeUnit(scenario));
+  Future<Result<DeviceAddResult>> addDevice(String rawDeviceId) async {
+    final result = await guard(
+      () => resolveFake(
+        scenario,
+        data: () => DeviceAddResult(favorited: true, message: ''),
+        empty: () => DeviceAddResult(favorited: true, message: ''),
+      ),
+    );
     if (result.isErr || !stateful) return result;
     final id = rawDeviceId.trim();
-    if (id.isEmpty) return const Ok<void>(null);
+    if (id.isEmpty) return result;
     _devices.removeWhere((device) => device.id == id);
-    _devices.add(DeviceInfo(id: id, name: id, isControlCenterDevice: false));
+    _devices.add(
+      DeviceInfo(
+        id: id,
+        name: _knownNames[id] ?? id,
+        alias: '',
+        isControlCenterDevice: false,
+      ),
+    );
     // 原生 `addDevice` 会 `account.selectDevice(normalized)`。
     _select(id);
-    return const Ok<void>(null);
+    return result;
   }
 
   @override
@@ -137,10 +169,14 @@ class FakeDeviceRepository implements DeviceRepository {
     final index = _devices.indexWhere((device) => device.id == deviceId);
     if (index < 0) return const Ok<void>(null);
     final trimmed = alias.trim();
+    if (trimmed.isNotEmpty) _knownNames[deviceId] = trimmed;
     final current = _devices[index];
     _devices[index] = DeviceInfo(
       id: current.id,
-      name: trimmed.isEmpty ? current.id : trimmed,
+      name: trimmed.isEmpty
+          ? (_knownNames[current.id] ?? current.id)
+          : trimmed,
+      alias: trimmed,
       isControlCenterDevice: current.isControlCenterDevice,
     );
     return const Ok<void>(null);
@@ -187,24 +223,59 @@ class FakeDeviceRepository implements DeviceRepository {
     final value = (result as Ok<DeviceStartResult>).value;
     if (value.result != WaterStartResultEnum.failed) {
       onControlState?.call(
-        DeviceControlState(active: true, deviceId: deviceId, starting: false),
+        DeviceControlState(
+          active: true,
+          deviceId: deviceId,
+          starting: false,
+          accountId: accountId,
+        ),
       );
     }
     return Ok<DeviceStartResult>(value);
   }
 
   @override
-  Future<Result<String>> stopDevice(String deviceId) async {
+  Future<Result<DeviceStopResult>> stopDevice(String deviceId) async {
     final result = await guard(
       () => resolveFake(
         scenario,
-        data: () => stopResult ?? fakeStopDeviceResult(),
-        empty: () => stopResult ?? fakeStopDeviceResult(),
+        data: () =>
+            stopResult ??
+            DeviceStopResult(
+              outcome: DeviceStopOutcomeEnum.stopped,
+              message: '',
+            ),
+        empty: () =>
+            stopResult ??
+            DeviceStopResult(
+              outcome: DeviceStopOutcomeEnum.stopped,
+              message: '',
+            ),
       ),
     );
     if (result.isErr) return result;
     onControlState?.call(
-      DeviceControlState(active: false, deviceId: '', starting: false),
+      DeviceControlState(
+        active: false,
+        deviceId: '',
+        starting: false,
+        accountId: accountId,
+      ),
+    );
+    return result;
+  }
+
+  @override
+  Future<Result<void>> forceEndMonitoring() async {
+    final result = await guardUnit(() => resolveFakeUnit(scenario));
+    if (result.isErr) return result;
+    onControlState?.call(
+      DeviceControlState(
+        active: false,
+        deviceId: '',
+        starting: false,
+        accountId: accountId,
+      ),
     );
     return result;
   }
@@ -215,6 +286,7 @@ class FakeDeviceRepository implements DeviceRepository {
       _devices[index] = DeviceInfo(
         id: device.id,
         name: device.name,
+        alias: device.alias,
         isControlCenterDevice: device.id == deviceId,
       );
     }
@@ -223,6 +295,7 @@ class FakeDeviceRepository implements DeviceRepository {
   static DeviceInfo _copy(DeviceInfo device) => DeviceInfo(
     id: device.id,
     name: device.name,
+    alias: device.alias,
     isControlCenterDevice: device.isControlCenterDevice,
   );
 }

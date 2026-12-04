@@ -171,6 +171,12 @@
 - D122（F9/更新链路）：更新源改为 GitHub `xingyiliu615/-` 与 Gitee `liu-xingyi-starrr/dayu-tames-the-floods`（BuildConfig 注入）；自动模式两源各 8 秒超时、取版本更高者；语义化版本、预发布不提示、ETag 缓存、自动检查最多 24 小时一次。仅 `AppUpdates.kt` 一个 CORE 文件改写（F9 基线独立比对）；新增 bridge `UpdateDownloader`、下载进度事件流与 `UpdateApiImpl` 适配。应用内下载固定资产名 APK + `.sha256`，校验哈希/包名/版本/签名后交系统安装器。新增 `REQUEST_INSTALL_PACKAGES` 与非导出 `FileProvider`（用户 2026-12-04 批准）。（2026-12-04）
 - D123（F10/发布流水线）：APK 命名统一为 `DayuZhishui-<version>-arm64-v8a.apk`，校验文件为同名 `.sha256`（内容 `hash  APK 文件名`），F9 与 CI 共用。GitHub Actions 只改名称/产物名/签名校验 Secret 与文档，逻辑保持；第三方 Action 固定到 commit SHA。Gitee 采用「GitHub 主 → Gitee 单向同步 + Release 附件」方案，脚本 `tool/publish_gitee_release.sh` 只用环境变量令牌并支持 `--dry-run`。发布清单、SECURITY、Issue 模板已补。**未生成 keystore、未设置 Secrets、未 push/打 tag/建 Release**。（2026-12-04）
 - D124（仓库展示）：README 重排为「简介/功能/截图/下载/更新/上游关系/构建/结构/检查/隐私/许可证/致谢/联系」，补充真实截图、APK 命名与校验命令；CHANGELOG 改为 1.0.0 最终内容；新增 `CONTRIBUTING.md`、PR 模板与 `docs/REPO_METADATA.md`（GitHub/Gitee 简介、Topics、社交预览与改名注意事项）。仅文档，无代码变更。（2026-12-04）
+- D125（P11/积分账号结论）：两个真实账号 A/B 只读对照证明，B 的 `/acc/view-info` 缺少 `useScore`、`mission-lst` 无 `accScoreRsp`、`acc-score` 在 1,1/1,5 与 2.0.83/2.0.178/3.1.9 下均返回「用户不存在积分信息」；A 同一套请求正常。结论：B 是账号侧未开通/无积分档案，不是客户端通道或版本问题；1,5 登录不再是待办方向。客户端改为读取 `useScore` 做任务前置检查，并用「未开通积分」文案。（2026-12-04）
+- D126（P11/设备名）：A1 服务端可逆测试确认 `/dev/favo?remove=false` 后 `master.favos` 返回 `name`；A2 确认账单**详情**有 `dev.name`、账单列表通常为空，故 `addDevice` 收藏后同步 + `syncFavoriteDevices` 对缺名设备从详情回填；A5 给 `DeviceInfo` 增加 `alias`，撤销删除只恢复真别名，避免把「设备 xxxxxx」固化成别名。A3（二维码名称）未做：现有证据只证明二维码含设备 ID。（2026-12-04）
+- D127（P11/停止状态）：运行态是本地监测会话，物理停止只能靠账单轮询。新增 `DeviceStopResult`（B2）区分成功/无会话/服务端拒绝/网络/登录失效；新增 `forceEndMonitoring` 复用 `ACTION_STOP_MONITORING`（B1），只结束本机监测、不发 `/dev/end`，页面二次确认；`DeviceControlState.accountId` + Dart 过滤（B4）修复切号后旧会话显示/静默停止；接水中删除账号被拒绝（B5）；启动遇 `ALREADY_RUNNING` 提供「结束并重试」。（2026-12-04）
+- D128（P11/CORE）：`IlifeApi.serverNowMillis()` 用于账单时间窗，避免手机时钟偏差漏单；`scoreLstWithToken` 增加 `useApp` 重载，积分明细与 token 通道一致；`WaterService` 在 STARTING 阶段强制结束也释放 reservation。两个 CORE 文件与 `tool/core-baseline-p11/` 逐字节比较，已登记 allowlist。（2026-12-04）
+- D129（P11/未做）：C4 历史 1,5 token 导入涉及敏感凭据与额外 UI，按用户要求单独审批；B3 未改 CORE 的 10 分钟查询窗口，用 B1/B2 兜底；B6 未放宽 `cata=6`，只改服务端时间；自动任务仍由 CORE 直接启动，绕过任务页前置检查；真机 `/dev/start`/`/dev/end` 涉及出水/费用，未执行。（2026-12-04）
+- D130（P11/验证）：flutter analyze 0；flutter test 329；Kotlin 单测成功；debug APK 成功；core/tag/rename/forbidden/icon/secrets 检查通过；API 35 模拟器端到端验证 B 的任务禁用与设备名回填、A 的积分/额度显示；测试后 `pm clear` 并删除临时文件/截图。（2026-12-04）
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -1712,6 +1718,61 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - 版本：`1.0.1`（versionCode 2，pubspec 与 build.gradle 同步）。
 - 验证：flutter analyze 0；flutter test 325 通过；Kotlin testDebugUnitTest BUILD SUCCESSFUL；debug APK 成功；check_core_unchanged / check_core_vs_tag / check_forbidden_terms / check_rename / check_icon_padding / 密钥检查通过。
 - 发布：commit + tag `v1.0.1` 推送 GitHub（Actions 构建签名 APK 并建 Release）；Gitee 用 `tool/publish_gitee_release.sh` 上传同一资产（需 `GITEE_TOKEN`）。
+
+## P11（阶段二）：设备停止、设备名与积分档案修复
+
+> 用户明确授权本会话修改 CORE、写服务端并用两个真实账号做只读/可逆测试。分支 `feature/v2-polish`，tag `p11-done`。所有 token/手机号均未写入仓库；测试用的模拟器账号数据已 `pm clear`，临时文件已删除。
+
+### 1. 两个账号的只读 A/B 证据（2026-12-04）
+
+| 探测 | 账号 A（积分可用） | 账号 B（积分不可用） |
+|---|---|---|
+| `/acc/view-info` | `useScore=1` | **无 `useScore`**；`arrear` 为 0 |
+| `mission-lst`（1,1 / 1,5） | 5 个任务 + `dailyRSP` + **`accScoreRsp`** | 5 个任务 + `dailyRSP`，**无 `accScoreRsp`** |
+| `acc-score`（1,1 / 3.1.9、1,5 / 2.0.83、1,5 / 2.0.178） | code 0，积分可读 | **code 1，`用户不存在积分信息`** |
+| `score-lst`（1,1 / 1,5） | code 0，20 条 | code 0，无 data |
+| `master.favos` | 4 台，均有 `name` | 5 台，均有 `name`；`account` 无 `useScore` |
+| 账单详情 `dev.name` | 非空 | 非空；账单**列表**的 `dev.name` 为空 |
+
+结论：**B 是账号侧未开通积分（`useScore` 缺失、acc-score 明确返回不存在档案），不是客户端 1,1/1,5 通道或 VersionCode 问题**；A 用同一套客户端请求可读，作为控制组。1,5 登录不是解药（B 在 1,5 头下也失败），P4 的判断成立，P3' 的 1,5 尝试不再继续。
+
+### 2. 服务端可逆验证（已恢复原状）
+
+用 B 的 appToken 对账单详情里的设备（`dev.id` 末 4 位 0883）执行 `/dev/favo?remove=false`：code 0；随后 `/ui/app/master` 的 `favos` 出现该设备且 `name` 非空；再执行 `remove=true` 后设备从 `favos` 消失。证明「加入官方收藏 → 拿到官方设备名」可用，测试后已恢复。
+
+### 3. 实现（详见 D125-D130）
+
+- **设备名**：`DeviceApi.addDevice` 成功后调用 `/dev/favo?remove=false` 并 `syncFavoriteDevices`（A1）；`syncFavoriteDevices` 对缺名设备从最近账单**详情**的 `dev.name` 回填（A2，账单列表通常无 name）；`DeviceInfo.alias` 区分别名与显示名，撤销删除只恢复真别名（A5）。
+- **停止状态**：`DeviceStopResult` 区分停止成功/无会话/服务端拒绝/网络/登录失效（B2）；新增 `forceEndMonitoring()` 复用 `WaterService.ACTION_STOP_MONITORING`（B1）；`DeviceControlState.accountId` 让 Dart 只展示当前账号的会话，并提示另一账号接水中（B4）；接水中禁止删除账号（B5）；启动遇到 `ALREADY_RUNNING` 提供「结束并重试」。
+- **积分**：概览与首页改用 `/acc/score/acc-score`，mission 只作任务进度（C2）；任务页/启动前读取 `useScore`，未开通账号被排除并显示原因（C3）；`scoreLst` 支持按 token 通道请求（C5）；账号卡显示历史 1,5 凭据并可清除（C6）。
+- **CORE**：`IlifeApi.serverNowMillis()` + `scoreLstWithToken` 的 `useApp` 重载；`WaterService` 用服务端时间计算账单起点、按通道读积分明细、强制结束在 STARTING 阶段也释放 reservation。两个文件与 `tool/core-baseline-p11/` 逐字节比较，已登记 `docs/core-change-allowlist.md`。
+
+### 4. 验证（本机实测，2026-12-04）
+
+- `flutter analyze` 0 issue；`flutter test` **329 通过**；Kotlin `testDebugUnitTest` BUILD SUCCESSFUL；`flutter build apk --debug --target-platform android-arm64` 成功。
+- `check_core_unchanged.sh` OK（34 个 CORE；P11 的 2 个文件与 P11 基线一致）；`check_core_vs_tag.sh` OK；`check_rename.sh` OK；`check_forbidden_terms.sh` OK；`check_icon_padding.py` OK；secrets 忽略/历史检查通过。
+- 模拟器（API 35）端到端：注入 B 后首页设备 `868020042840883` 从无名称显示为官方名「单身公寓四层东侧凉水」；任务页显示「1 个账号未开通积分，当前不可运行」且按钮禁用；注入 A 后首页显示积分与额度、设备名正常。测试后已 `pm clear` 并删除临时文件/截图。
+
+### 5. 未完成 / 风险
+
+- **C4 历史 1,5 token 导入**：涉及敏感凭据与额外 UI，按用户要求单独审批；本次未做。
+- **A3 二维码名称解析**：现有测试只证明二维码含设备 ID，未证明含 `name`；未做猜测性解析，A1/A2 已覆盖名称来源。
+- **B3 查询模式自动释放**：未改 CORE 的 10 分钟窗口；用 B1 的「结束监测」和「结束并重试」兜底。
+- **B6 `cata` 兼容**：未放宽 `cata=6` 判定，只改用服务端时间；若某校区账单不是 6，仍会漏单，需真实账单字段后再决定。
+- **自动任务**：`AutoTasks`/`TaskForegroundService` 直接启动，绕过 C3 的任务页前置检查；未开通积分的账号仍会尝试并记录失败日志。要彻底拦截需再改 CORE（`TaskForegroundService` 预检）。
+- **真机 `/dev/start`、`/dev/end`**：涉及出水和可能费用，未执行；B1/B2/B4/B5 只在单测/模拟器/假数据覆盖。需用户单独批准后做一次短接水测试。
+- 两个真实 token 已在会话中出现；已建议用户重新登录换新 token。项目/仓库中没有 token/手机号。
+
+### 6. 你需要手动验证的清单（真机）
+
+1. **B 开通积分**：用 B 手机号打开官方 App/小程序 → 积分/签到 → 找「使用积分/开通积分」并启用；回本应用下拉刷新，首页应显示积分，任务页应可运行。
+2. **A 控制组**：登录 A 后首页额度卡应显示「钱包 + 积分」，任务页可运行；与 B 对比。
+3. **设备名**：扫码/手动添加后返回首页；若设备已有账单，下拉刷新或打开一次消费记录后，设备名应变为官方名；若没有账单，等首次接水后再看。若仍显示「设备 xxxx」，在设备菜单改别名可临时覆盖。
+4. **物理停止同步**：启动接水 → 在设备上按停止 → 手机应在下一轮轮询（约 10–20 秒）结束运行态；若一直运行中，点「停止」失败后选「结束监测」，确认文案后应清除，并可再次启动。
+5. **停止后立即启动**：若提示「已有接水会话」，点「结束并重试」，确认后应能启动。
+6. **双账号**：A 接水时切到 B，B 首页不应把 A 的会话显示为运行中，应提示「另一个账号正在接水」；切回 A 应恢复。
+7. **接水中删除账号**：应提示「请先停止接水，再删除账号」。
+8. **历史 1,5 凭据**：有旧凭据的账号应显示提示；清除后任务应改用 appToken，登录状态/设备/钱包不受影响。
 
 
 

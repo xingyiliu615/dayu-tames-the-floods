@@ -202,10 +202,12 @@ class _ScriptedDevice extends FakeDeviceRepository {
   }
 
   @override
-  Future<Result<void>> addDevice(String rawDeviceId) async {
+  Future<Result<DeviceAddResult>> addDevice(String rawDeviceId) async {
     addCalls++;
-    if (addError != null) return Err<void>(addError!);
-    return const Ok<void>(null);
+    if (addError != null) return Err<DeviceAddResult>(addError!);
+    return Ok<DeviceAddResult>(
+      DeviceAddResult(favorited: true, message: ''),
+    );
   }
 
   @override

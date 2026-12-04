@@ -174,6 +174,7 @@ void main() {
         dualPlatformAccounts: 0,
         canRun: true,
         summary: '1 个账号可运行',
+        pointsBlockedAccounts: 0,
       );
       container.read(accountRevisionProvider.notifier).bump();
       await flushAsync();

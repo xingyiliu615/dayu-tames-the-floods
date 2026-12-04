@@ -74,6 +74,8 @@ class TasksState {
 
   int get totalAccounts => overview?.totalAccounts ?? 0;
 
+  int get pointsBlockedAccounts => overview?.pointsBlockedAccounts ?? 0;
+
   String get summary => overview?.summary ?? '';
 
   List<TaskRunRecord> get records => run?.records ?? const <TaskRunRecord>[];

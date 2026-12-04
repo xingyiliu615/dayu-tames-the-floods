@@ -34,6 +34,7 @@ TaskOverview fakeTaskOverview() => TaskOverview(
   dualPlatformAccounts: 1,
   canRun: true,
   summary: '2 个账号可运行',
+  pointsBlockedAccounts: 0,
 );
 
 TaskOverview fakeTaskOverviewEmpty() => TaskOverview(
@@ -42,6 +43,7 @@ TaskOverview fakeTaskOverviewEmpty() => TaskOverview(
   dualPlatformAccounts: 0,
   canRun: false,
   summary: '请先添加账户',
+  pointsBlockedAccounts: 0,
 );
 
 /// 上一次已完成的任务批次（默认数据态）。

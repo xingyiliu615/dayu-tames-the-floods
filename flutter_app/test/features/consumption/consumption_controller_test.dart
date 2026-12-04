@@ -191,6 +191,7 @@ AccountSummary _account(String id, bool hasAppToken) => AccountSummary(
   alipayLoginStatus: '未登录',
   deviceSummary: '暂无设备',
   hasAppToken: hasAppToken,
+  hasLegacyPointsToken: false,
 );
 
 BillRecord _bill(String id) => BillRecord(

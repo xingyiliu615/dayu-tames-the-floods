@@ -192,6 +192,9 @@ class TaskStatusCard extends StatelessWidget {
     if (state.starting) return TasksStrings.startingAction;
     if (state.isRunning) return TasksStrings.runningAction;
     if (state.totalAccounts == 0) return TasksStrings.noAccountsAction;
+    if (!state.canRun && state.pointsBlockedAccounts > 0) {
+      return TasksStrings.needPointsAction;
+    }
     if (!state.canRun) return TasksStrings.needLoginAction;
     return TasksStrings.runAction;
   }

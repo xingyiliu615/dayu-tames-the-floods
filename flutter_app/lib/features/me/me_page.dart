@@ -1,4 +1,4 @@
-﻿// 我的：当前账号卡 + 账号管理（唯一切换入口）+ 设置分组。
+// 我的：当前账号卡 + 账号管理（唯一切换入口）+ 设置分组。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -173,6 +173,7 @@ class _MePageState extends ConsumerState<MePage> {
                 onRelogin: () => _relogin(account),
                 onCheckStatus: () => _checkStatus(account),
                 onCopy: () => _copy(account),
+                onClearLegacyPoints: () => _clearLegacyPoints(account),
                 onDelete: () => _delete(account),
               ),
             ),
@@ -261,6 +262,22 @@ class _MePageState extends ConsumerState<MePage> {
     final result = await ref
         .read(meControllerProvider.notifier)
         .copyToken(account.accountId);
+    if (!mounted) return;
+    _show(result);
+  }
+
+  Future<void> _clearLegacyPoints(AccountSummary account) async {
+    final confirmed = await showCommonDialog(
+      context,
+      title: MeStrings.accountClearLegacyPointsTitle,
+      message: MeStrings.accountClearLegacyPointsMessage,
+      confirmText: MeStrings.accountClearLegacyPoints,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    final result = await ref
+        .read(meControllerProvider.notifier)
+        .clearLegacyPointsToken(account.accountId);
     if (!mounted) return;
     _show(result);
   }

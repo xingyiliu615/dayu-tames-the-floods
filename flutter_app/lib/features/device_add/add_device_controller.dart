@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 import 'package:dayu_zhishui/data/providers.dart';
 import 'package:dayu_zhishui/data/result.dart';
 import 'package:dayu_zhishui/features/device_add/add_device_state.dart';
@@ -161,7 +162,7 @@ class AddDeviceController extends Notifier<AddDeviceState> {
               status: AddDeviceSaveStatus.error,
               message: error.message,
             );
-          case Ok():
+          case Ok<DeviceAddResult>(value: final added):
             state = state.copyWith(
               saving: false,
               previewDeviceId: value.deviceId,
@@ -173,7 +174,9 @@ class AddDeviceController extends Notifier<AddDeviceState> {
                   : AddDeviceSaveStatus.saved,
               message: value.duplicate
                   ? DeviceAddStrings.duplicateSaved
-                  : DeviceAddStrings.saved,
+                  : (added.message.isNotEmpty
+                        ? added.message
+                        : DeviceAddStrings.saved),
               deviceId: value.deviceId,
             );
         }

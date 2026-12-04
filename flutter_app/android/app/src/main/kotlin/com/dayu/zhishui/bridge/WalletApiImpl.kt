@@ -81,7 +81,7 @@ class WalletApiImpl(private val activity: Activity) : WalletApi {
             TokenValidity.expiredMessage(response, true)?.let { throw BridgeError.authExpired(it) }
             // 没有积分档案的账号：服务端明确返回「用户不存在积分信息」，给中性文案。
             if (response?.optString("msg").orEmpty().contains("不存在积分")) {
-                throw BridgeError.invalid("该账号暂无积分信息")
+                throw BridgeError.invalid("该账号未开通积分（官方客户端未启用）")
             }
             throw BridgeError.unknown("可用积分加载失败，请下拉刷新后重试")
         }

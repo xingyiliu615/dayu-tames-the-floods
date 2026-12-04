@@ -40,6 +40,15 @@ abstract final class MeStrings {
   static const String accountCheckFailed = '检查登录状态失败：';
   static const String accountCopyFailed = '复制失败：';
   static const String accountBusy = '正在切换，请稍候…';
+  static const String accountLegacyPointsToken = '存在历史积分凭据';
+  static const String accountLegacyPointsTokenHint =
+      '任务会优先使用这条旧凭据；若已过期，可能导致积分任务失败。';
+  static const String accountClearLegacyPoints = '清除历史积分凭据';
+  static const String accountClearLegacyPointsTitle = '清除历史积分凭据？';
+  static const String accountClearLegacyPointsMessage =
+      '只清除旧的 1,5 积分凭据，不影响当前登录、设备与钱包。';
+  static const String accountClearLegacyPointsDone = '已清除历史积分凭据';
+  static const String accountClearLegacyPointsFailed = '清除失败：';
 
   // ============================ 设置 ============================
   static const String settingsSection = '设置';

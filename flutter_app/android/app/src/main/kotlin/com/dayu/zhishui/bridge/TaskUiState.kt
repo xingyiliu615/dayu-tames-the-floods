@@ -28,10 +28,16 @@ object TaskUiStateFactory {
         totalGained: Int,
         logs: List<String>,
         lanes: List<TaskLaneState> = emptyList(),
-        result: TaskRunResult = TaskRunResult.NONE
+        result: TaskRunResult = TaskRunResult.NONE,
+        /** null 表示未探测/无法确认，不因此禁用任务；非 null 时这些手机号会被跳过。 */
+        pointsBlockedPhones: Set<String>? = null
     ): TaskUiState {
-        val runnable = accounts.count { it.hasToken() || it.hasAppToken() }
-        val dual = accounts.count { it.hasToken() && it.hasAppToken() }
+        val withToken = accounts.filter { it.hasToken() || it.hasAppToken() }
+        val blockedAccountList = withToken.filter { pointsBlockedPhones?.contains(it.phone) == true }
+        val enabled = withToken.filterNot { pointsBlockedPhones?.contains(it.phone) == true }
+        val blocked = blockedAccountList.size
+        val runnable = enabled.size
+        val dual = enabled.count { it.hasToken() && it.hasAppToken() }
         return TaskUiState(
             totalAccounts = accounts.size,
             runnableAccounts = runnable,
@@ -42,7 +48,9 @@ object TaskUiStateFactory {
             summary = when {
                 accounts.isEmpty() -> "请先添加账户"
                 // F1 展示文案：原为「请完成用水登录或积分登录」，登录已统一，仅改文案，判断不变。
-                runnable == 0 -> "请先完成登录"
+                withToken.isEmpty() -> "请先完成登录"
+                blocked > 0 && runnable == 0 -> "$blocked 个账号未开通积分，当前不可运行"
+                blocked > 0 -> "$runnable 个账号可运行（$blocked 个未开通积分）"
                 else -> "$runnable 个账号可运行"
             },
             logs = logs,

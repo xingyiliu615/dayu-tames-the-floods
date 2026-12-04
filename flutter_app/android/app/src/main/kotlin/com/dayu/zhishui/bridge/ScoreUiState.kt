@@ -173,5 +173,5 @@ object ScoreUiStateFactory {
         .let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
         .trim()
 
-    private fun moneyText(score: Int): String = "≈${String.format(Locale.CHINA, "%.2f", score / 1000.0)}元"
+    fun moneyText(score: Int): String = "≈${String.format(Locale.CHINA, "%.2f", score / 1000.0)}元"
 }

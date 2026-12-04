@@ -30,6 +30,10 @@
 # F9（应用内更新）：AppUpdates.kt 需要双源检查、语义化版本、ETag、下载/校验所需的
 # 纯函数与资产命名（经用户确认）。该文件改为与 tool/core-baseline-f9/AppUpdates.kt
 # 逐字节比较，F9 之后的任何改动仍会失败。
+#
+# P11（设备停止/积分/服务端时间）：IlifeApi.java 增加 serverNowMillis、viewInfo/
+# scoreLst 的通道重载；WaterService.java 用服务端时间计算账单窗口并按通道请求积分明细。
+# 这两个文件改为与 tool/core-baseline-p11/ 逐字节比较（经用户确认，2026-12-04）。
 set -euo pipefail
 
 # 仓库根目录（本脚本位于 flutter_app/tool/）
@@ -105,6 +109,13 @@ F9_BASELINE=(
 )
 F9_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-f9"
 
+# P11 设备停止/积分/服务端时间：与 P11 基线比较。
+P11_BASELINE=(
+  "java/$LEGACY_PKG/IlifeApi.java"
+  "java/$LEGACY_PKG/WaterService.java"
+)
+P11_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-p11"
+
 is_allowed() {
   local rel="$1"
   for item in "${ALLOWED[@]}"; do
@@ -124,6 +135,14 @@ is_f5_baseline() {
 is_f9_baseline() {
   local rel="$1"
   for item in "${F9_BASELINE[@]}"; do
+    [ "$item" = "$rel" ] && return 0
+  done
+  return 1
+}
+
+is_p11_baseline() {
+  local rel="$1"
+  for item in "${P11_BASELINE[@]}"; do
     [ "$item" = "$rel" ] && return 0
   done
   return 1
@@ -161,6 +180,18 @@ for rel in "${FILES[@]}"; do
   if [ ! -f "$b" ]; then
     echo "ERROR: Flutter 工程缺少 CORE 文件：$rel_new" >&2
     fail=1
+    continue
+  fi
+  if is_p11_baseline "$rel"; then
+    base="$P11_BASELINE_DIR/$(basename "$rel")"
+    if [ ! -f "$base" ]; then
+      echo "ERROR: 缺少 P11 基线文件：tool/core-baseline-p11/$(basename "$rel")" >&2
+      fail=1
+    elif ! cmp -s "$base" "$b"; then
+      echo "DIFF（P11 设备停止/积分/时间改动与 P11 基线不一致）：$rel_new" >&2
+      diff -u "$base" "$b" >&2 || true
+      fail=1
+    fi
     continue
   fi
   if is_f9_baseline "$rel"; then
@@ -212,4 +243,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；F5 的 4 个通知呈现层文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"
+echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；P11 的 IlifeApi/WaterService 与 P11 基线一致，F5 的 4 个通知呈现层文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"

@@ -24,7 +24,12 @@ object WaterNotificationActions {
         val appContext = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
             val message = try {
-                DeviceApiImpl(appContext, null).stopDevice(deviceId).ifBlank { null }
+                val result = DeviceApiImpl(appContext, null).stopDevice(deviceId)
+                if (result.outcome == com.dayu.zhishui.bridge.pigeon.DeviceStopOutcomeEnum.STOPPED) {
+                    null
+                } else {
+                    result.message.ifBlank { "停止失败，请稍后重试" }
+                }
             } catch (error: Throwable) {
                 error.message?.takeIf(String::isNotBlank) ?: "停止失败，请稍后重试"
             }

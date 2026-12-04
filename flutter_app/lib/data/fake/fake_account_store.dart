@@ -66,6 +66,7 @@ class FakeAccountStore {
         alipayLoginStatus: '未检测',
         deviceSummary: '暂无设备',
         hasAppToken: true,
+        hasLegacyPointsToken: false,
       ),
     );
   }
@@ -79,6 +80,7 @@ class FakeAccountStore {
     bool? isCurrent,
     String? appLoginStatus,
     bool? hasAppToken,
+    bool? hasLegacyPointsToken,
   }) => AccountSummary(
     accountId: source.accountId,
     maskedPhone: source.maskedPhone,
@@ -88,5 +90,18 @@ class FakeAccountStore {
     alipayLoginStatus: source.alipayLoginStatus,
     deviceSummary: source.deviceSummary,
     hasAppToken: hasAppToken ?? source.hasAppToken,
+    hasLegacyPointsToken:
+        hasLegacyPointsToken ?? source.hasLegacyPointsToken,
   );
+
+  void clearLegacyPointsToken(String accountId) {
+    for (var index = 0; index < _accounts.length; index++) {
+      if (_accounts[index].accountId == accountId) {
+        _accounts[index] = _copy(
+          _accounts[index],
+          hasLegacyPointsToken: false,
+        );
+      }
+    }
+  }
 }

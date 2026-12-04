@@ -10,6 +10,7 @@ import com.dayu.zhishui.IlifeApi
 import com.dayu.zhishui.LoginStatusStore
 import com.dayu.zhishui.TokenValidity
 import com.dayu.zhishui.WalletResponseParser
+import com.dayu.zhishui.WaterControlState
 import com.dayu.zhishui.WaterUsageSettings
 import com.dayu.zhishui.bridge.pigeon.AccountApi
 import com.dayu.zhishui.bridge.pigeon.AccountSummary
@@ -53,8 +54,11 @@ class AccountApiImpl(private val context: Context) : AccountApi {
         val useApp = !current.hasToken()
         val walletToken = current.appToken?.takeIf { it.isNotBlank() } ?: token
         val mission = awaitJson { IlifeApi.missionLstWithToken(token, useApp, it) }.json
-        val logs = awaitJson { IlifeApi.scoreLstWithToken(token, it) }.json
+        val logs = awaitJson { IlifeApi.scoreLstWithToken(token, useApp, it) }.json
         val wallet = awaitJson { IlifeApi.walletOwnerWithToken(walletToken, it) }.json
+        // C2：可用积分以 /acc/score/acc-score 为准。mission 的 accScoreRsp 只代表
+        // 任务进度里的字段，并不保证存在；用它做概览会把“有积分但 mission 没带对象”误判成 0。
+        val scoreJson = awaitJson { IlifeApi.accountScoreWithToken(token, useApp, it) }.json
 
         if (mission != null) {
             val validity = TokenValidity.from(mission)
@@ -69,8 +73,8 @@ class AccountApiImpl(private val context: Context) : AccountApi {
             }
         }
 
-        val validScore = mission?.takeIf { it.optInt("code", -1) == 0 }?.optJSONObject("data")
-            ?.optJSONObject("accScoreRsp")?.optInt("validScore")
+        val validScore = scoreJson?.takeIf { it.optInt("code", -1) == 0 }
+            ?.optJSONObject("data")?.optInt("validScore")
         val balance = try {
             wallet?.let {
                 // 服务端对没有钱包端点的账号返回成功但无 data：按 0 余额处理，不提示「刷新失败」。
@@ -98,7 +102,17 @@ class AccountApiImpl(private val context: Context) : AccountApi {
             appStatus = LoginStatusStore.status(current, true),
             alipayStatus = LoginStatusStore.status(current, false)
         )
-        mapDashboard(summary, accountTitle(current))
+        // 服务端明确说“不存在积分”时，首页文案用“未开通”而不是“未获取”，
+        // 与额度页/任务页保持一致（两者都能区分未开通与网络失败）。
+        val displaySummary = if (
+            validScore == null &&
+            scoreJson?.optString("msg").orEmpty().contains("不存在积分")
+        ) {
+            summary.copy(scoreSubtitle = summary.scoreSubtitle.replace("积分未获取", "积分未开通"))
+        } else {
+            summary
+        }
+        mapDashboard(displaySummary, accountTitle(current))
     }
 
     override suspend fun setCurrentAccount(accountId: String) = withContext(Dispatchers.IO) {
@@ -135,6 +149,13 @@ class AccountApiImpl(private val context: Context) : AccountApi {
     override suspend fun deleteAccount(accountId: String) = withContext(Dispatchers.IO) {
         // moved from AccountsActivity.kt:86（onDelete，AccountStore.remove）
         val account = accountById(context, accountId) ?: return@withContext
+        // 接水中删除当前账号会让 WaterService 的会话失去账号凭据：
+        // 停止会报“请先完成设备登录”，会话一直占着直到 10 分钟到期。
+        val activeKey = WaterControlState.state.value?.accountKey
+        val accountKey = account.phone?.takeIf(String::isNotBlank) ?: account.uid
+        if (!activeKey.isNullOrBlank() && activeKey == accountKey) {
+            throw BridgeError.invalid("请先停止接水，再删除账号")
+        }
         AccountStore.remove(context, account.phone)
     }
 
@@ -148,6 +169,13 @@ class AccountApiImpl(private val context: Context) : AccountApi {
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             ?: throw BridgeError.unknown("无法访问剪贴板")
         manager.setPrimaryClip(clip)
+    }
+
+    override suspend fun clearLegacyPointsToken(accountId: String) = withContext(Dispatchers.IO) {
+        val account = accountById(context, accountId) ?: throw BridgeError.invalid("账号不存在")
+        val latest = AccountStore.get(context, account.phone) ?: account
+        latest.token = ""
+        AccountStore.addOrUpdateKeepingCurrent(context, latest)
     }
 
     private fun accountTitle(account: Account): String =
@@ -174,7 +202,8 @@ class AccountApiImpl(private val context: Context) : AccountApi {
                 .takeIf { it.isNotEmpty() }
                 ?.let { "${it.size} 台设备" }
                 ?: "暂无设备",
-            hasAppToken = account.hasAppToken()
+            hasAppToken = account.hasAppToken(),
+            hasLegacyPointsToken = account.token.isNotBlank()
         )
     }
 
@@ -189,7 +218,16 @@ class AccountApiImpl(private val context: Context) : AccountApi {
             hasAppToken = state.hasAppToken,
             hasDevices = state.hasDevices,
             accountCount = state.accountCount.toLong(),
-            devices = state.devices.map { DeviceInfo(it.id, it.name, it.isControlCenterDevice) },
+            devices = state.devices.map {
+                DeviceInfo(
+                    id = it.id,
+                    name = it.name,
+                    // dashboard 是设备同步失败时的本地回退视图，不携带别名；
+                    // 正常设备列表由 DeviceApi.syncFavoriteDevices 带 alias。
+                    alias = "",
+                    isControlCenterDevice = it.isControlCenterDevice
+                )
+            },
             usage = UsageSummary(
                 todayCostText = usage.todayCostText,
                 monthCostText = usage.monthCostText,

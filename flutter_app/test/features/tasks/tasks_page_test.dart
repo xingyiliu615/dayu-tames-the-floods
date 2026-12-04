@@ -1,4 +1,4 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,6 +39,33 @@ void main() {
     expect(find.text('本账号已确认增加 5 分'), findsOneWidget);
     expect(find.text(TasksStrings.verifiedChip('5')), findsOneWidget);
     expect(find.text('09:01:03'), findsOneWidget);
+  });
+
+  testWidgets('账号未开通积分时禁用运行并提示', (tester) async {
+    _setSize(tester);
+    final overview = TaskOverview(
+      totalAccounts: 1,
+      runnableAccounts: 0,
+      dualPlatformAccounts: 0,
+      canRun: false,
+      summary: '1 个账号未开通积分，当前不可运行',
+      pointsBlockedAccounts: 1,
+    );
+    await tester.pumpWidget(
+      _app(
+        ScriptedTaskRepository(
+          overview: overview,
+          snapshot: fakeTaskRunEmpty(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, TasksStrings.needPointsAction),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.textContaining('未开通积分'), findsWidgets);
   });
 
   testWidgets('点击运行今日任务会调用原生启动并提示已开始', (tester) async {

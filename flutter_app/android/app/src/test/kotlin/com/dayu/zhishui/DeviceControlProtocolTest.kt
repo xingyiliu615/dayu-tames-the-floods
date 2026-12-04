@@ -382,6 +382,31 @@ class DeviceControlProtocolTest {
         assertEquals(2, requests.size)
     }
 
+    @Test fun scoreListUsesAppHeaderWhenRequested() {
+        val request = capture { done ->
+            IlifeApi.scoreLstWithToken("offline-app", true) { _, _ -> done(null) }
+        }
+        assertEquals("1,1", request.getRequestProperty("ApplicationType"))
+        assertEquals("3.1.9", request.getRequestProperty("VersionCode"))
+        assertEquals("Android_ilife798_3.1.9", request.getRequestProperty("User-Agent"))
+        assertTrue(request.url.path.endsWith("/acc/score/score-lst"))
+    }
+
+    @Test fun scoreListDefaultsToLegacyHeaderForCompatibility() {
+        val request = capture { done ->
+            IlifeApi.scoreLstWithToken("offline-main") { _, _ -> done(null) }
+        }
+        assertEquals("1,5", request.getRequestProperty("ApplicationType"))
+        assertEquals("2.0.83", request.getRequestProperty("VersionCode"))
+    }
+
+    @Test fun serverNowFallsBackToLocalClock() {
+        val before = System.currentTimeMillis()
+        val server = IlifeApi.serverNowMillis()
+        val after = System.currentTimeMillis()
+        assertTrue(server >= before - 1_000L && server <= after + 1_000L)
+    }
+
     private fun capture(start: ((String?) -> Unit) -> Unit): TestConnection {
         val done = CountDownLatch(1)
         var error: String? = null

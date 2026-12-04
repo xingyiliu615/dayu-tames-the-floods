@@ -17,6 +17,9 @@ abstract class AccountRepository {
   Future<Result<void>> deleteAccount(String accountId);
 
   Future<Result<void>> copyTokenToClipboard(String accountId, bool app);
+
+  /// 清除历史 1,5 积分凭据，保留 appToken。
+  Future<Result<void>> clearLegacyPointsToken(String accountId);
 }
 
 /// 通过 Pigeon 通道调用 Kotlin 原生核心。
@@ -48,6 +51,10 @@ class PigeonAccountRepository implements AccountRepository {
   @override
   Future<Result<void>> copyTokenToClipboard(String accountId, bool app) =>
       guardUnit(() => _api.copyTokenToClipboard(accountId, app));
+
+  @override
+  Future<Result<void>> clearLegacyPointsToken(String accountId) =>
+      guardUnit(() => _api.clearLegacyPointsToken(accountId));
 }
 
 /// 内存假数据实现，用于契约测试与 debug。
@@ -103,4 +110,10 @@ class FakeAccountRepository implements AccountRepository {
   @override
   Future<Result<void>> copyTokenToClipboard(String accountId, bool app) =>
       guardUnit(() => resolveFakeUnit(scenario));
+
+  @override
+  Future<Result<void>> clearLegacyPointsToken(String accountId) => guardUnit(() {
+    store?.clearLegacyPointsToken(accountId);
+    return resolveFakeUnit(scenario);
+  });
 }

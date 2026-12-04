@@ -27,24 +27,43 @@ class ScoreApiImpl(private val context: Context) : ScoreApi {
                 val token = account.token?.takeIf { it.isNotBlank() } ?: account.appToken
                 val useApp = !account.hasToken()
                 val mission = awaitJson { IlifeApi.missionLstWithToken(token, useApp, it) }
-                val score = awaitJson { IlifeApi.scoreLstWithToken(token, it) }
+                val score = awaitJson { IlifeApi.scoreLstWithToken(token, useApp, it) }
+                // C2：可用积分以 acc-score 为准；mission 的 accScoreRsp 只用于任务进度。
+                val accountScore = awaitJson { IlifeApi.accountScoreWithToken(token, useApp, it) }
                 // moved from ScoreActivity.kt:52-56（登录失效优先于普通请求错误）
                 val loginError = TokenValidity.expiredMessage(mission.json, useApp)
                     ?: TokenValidity.expiredMessage(score.json, useApp)
+                    ?: TokenValidity.expiredMessage(accountScore.json, useApp)
                 val state = ScoreUiStateFactory.from(
                     account,
                     mission.json,
                     score.json,
-                    loginError ?: mission.err ?: score.err
+                    loginError ?: mission.err ?: score.err ?: accountScore.err
                 )
-                // 有登录但服务端没有积分档案（成功响应里没有 accScoreRsp）时，
-                // 不要显示「暂无积分变动」这种像是 0 分的文案，改成中性说明。
-                val hasScoreProfile = mission.json?.takeIf { it.optInt("code", -1) == 0 }
-                    ?.optJSONObject("data")?.optJSONObject("accScoreRsp") != null
-                val display = if (!hasScoreProfile && state.isReady) {
-                    state.copy(isReady = false, message = "该账号暂无积分信息")
+                val scoreData = accountScore.json?.takeIf { it.optInt("code", -1) == 0 }
+                    ?.optJSONObject("data")
+                val hasScoreProfile = scoreData != null
+                val display = if (hasScoreProfile) {
+                    state.copy(
+                        validScore = scoreData.optInt("validScore"),
+                        totalScore = scoreData.optInt("totalScore", scoreData.optInt("validScore")),
+                        validMoneyText = ScoreUiStateFactory.moneyText(scoreData.optInt("validScore")),
+                        totalMoneyText = ScoreUiStateFactory.moneyText(
+                            scoreData.optInt("totalScore", scoreData.optInt("validScore"))
+                        ),
+                        isReady = true,
+                        message = if (state.logs.isEmpty()) {
+                            "暂无积分变动"
+                        } else {
+                            "最近 ${state.logs.size} 条积分记录"
+                        }
+                    )
                 } else {
-                    state
+                    val message = accountScore.json?.optString("msg")
+                        ?.takeIf { it.contains("不存在积分") }
+                        ?.let { "该账号未开通积分（官方客户端未启用）" }
+                        ?: state.message.ifBlank { "该账号暂无积分信息" }
+                    state.copy(isReady = false, message = message)
                 }
                 ScoreAccountOverview(
                     accountId = accountIdOf(account.phone.orEmpty()),

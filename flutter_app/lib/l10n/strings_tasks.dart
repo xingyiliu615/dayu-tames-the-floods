@@ -22,6 +22,7 @@ abstract final class TasksStrings {
   static const String startingAction = '正在启动任务…';
   static const String noAccountsAction = '请先添加账户';
   static const String needLoginAction = '请先完成登录';
+  static const String needPointsAction = '账号未开通积分';
   static const String runSemantics = '运行今日积分任务';
 
   // ============================ 积分说明 ============================

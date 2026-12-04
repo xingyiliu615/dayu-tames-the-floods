@@ -54,7 +54,8 @@ class DeviceStateStreamHandler : WatchDeviceStateStreamHandler() {
                     DeviceControlState(
                         active = session != null,
                         deviceId = session?.deviceId ?: "",
-                        starting = session?.starting ?: false
+                        starting = session?.starting ?: false,
+                        accountId = session?.accountKey?.let(::accountIdOf) ?: ""
                     )
                 )
             }
