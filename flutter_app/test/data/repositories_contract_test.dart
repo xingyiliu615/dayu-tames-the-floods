@@ -74,7 +74,12 @@ void main() {
       (
         name: 'sendSms',
         hasValue: false,
-        call: () => repo.sendSms('138****8000', 'g', 'k'),
+        call: () => repo.sendSms(
+          '138****8000',
+          'g',
+          'k',
+          LoginPlatformEnum.app,
+        ),
       ),
       (
         name: 'login',

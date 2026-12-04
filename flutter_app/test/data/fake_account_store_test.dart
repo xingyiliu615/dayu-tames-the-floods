@@ -4,11 +4,11 @@ import 'package:dayu_zhishui/data/fake/fake_account_store.dart';
 import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 
 void main() {
-  test('登录新手机号会新增脱敏账号并设为当前（单一登录，无积分通道状态）', () {
+  test('积分验证写入积分凭据，不覆盖用水凭据', () {
     final store = FakeAccountStore();
     expect(store.list().length, 2);
 
-    // F1：即使旧入口传 alipay，也只产生 App 凭据。
+    // 旧版「积分登录」= alipay 通道：1,5 凭据只写 token，不产生 appToken。
     store.applyLogin('13712345678', LoginPlatformEnum.alipay);
 
     final accounts = store.list();
@@ -16,9 +16,17 @@ void main() {
     final added = accounts.last;
     expect(added.maskedPhone, '137****5678');
     expect(added.isCurrent, isTrue);
-    expect(added.appLoginStatus, '有效');
-    expect(added.hasAppToken, isTrue);
+    expect(added.hasPointsToken, isTrue);
+    expect(added.hasAppToken, isFalse);
+    expect(added.appLoginStatus, '未登录');
     expect(accounts.where((a) => a.isCurrent).length, 1);
+
+    // 同一账号再做用水登录：两份凭据并存。
+    store.applyLogin('13712345678', LoginPlatformEnum.app);
+    final both = store.list().last;
+    expect(both.hasAppToken, isTrue);
+    expect(both.hasPointsToken, isTrue);
+    expect(both.appLoginStatus, '有效');
   });
 
   test('已存在手机号登录只更新状态与当前账号', () {
@@ -34,6 +42,9 @@ void main() {
     );
     expect(updated.isCurrent, isTrue);
     expect(updated.appLoginStatus, '有效');
+    expect(updated.hasAppToken, isTrue);
+    // 用水登录不清除已有积分凭据。
+    expect(updated.hasPointsToken, isTrue);
   });
 
   test('切换与删除当前账号会回退到剩余账号', () {

@@ -583,6 +583,7 @@ class AccountSummary {
     required this.alipayLoginStatus,
     required this.deviceSummary,
     required this.hasAppToken,
+    required this.hasPointsToken,
   });
 
   String accountId;
@@ -602,6 +603,9 @@ class AccountSummary {
   /// 是否存在用水登录凭据（接水记录、钱包、充值需要）。
   bool hasAppToken;
 
+  /// 是否存在积分凭据（旧版「积分登录」产生的 1,5 通道 token；积分读取与积分任务需要）。
+  bool hasPointsToken;
+
   List<Object?> _toList() {
     return <Object?>[
       accountId,
@@ -612,6 +616,7 @@ class AccountSummary {
       alipayLoginStatus,
       deviceSummary,
       hasAppToken,
+      hasPointsToken,
     ];
   }
 
@@ -629,6 +634,7 @@ class AccountSummary {
       alipayLoginStatus: result[5]! as String,
       deviceSummary: result[6]! as String,
       hasAppToken: result[7]! as bool,
+      hasPointsToken: result[8]! as bool,
     );
   }
 
@@ -641,7 +647,7 @@ class AccountSummary {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(accountId, other.accountId) && _deepEquals(maskedPhone, other.maskedPhone) && _deepEquals(title, other.title) && _deepEquals(isCurrent, other.isCurrent) && _deepEquals(appLoginStatus, other.appLoginStatus) && _deepEquals(alipayLoginStatus, other.alipayLoginStatus) && _deepEquals(deviceSummary, other.deviceSummary) && _deepEquals(hasAppToken, other.hasAppToken);
+    return _deepEquals(accountId, other.accountId) && _deepEquals(maskedPhone, other.maskedPhone) && _deepEquals(title, other.title) && _deepEquals(isCurrent, other.isCurrent) && _deepEquals(appLoginStatus, other.appLoginStatus) && _deepEquals(alipayLoginStatus, other.alipayLoginStatus) && _deepEquals(deviceSummary, other.deviceSummary) && _deepEquals(hasAppToken, other.hasAppToken) && _deepEquals(hasPointsToken, other.hasPointsToken);
   }
 
   @override
@@ -650,7 +656,7 @@ class AccountSummary {
 
   @override
   String toString() {
-    return 'AccountSummary(accountId: $accountId, maskedPhone: $maskedPhone, title: $title, isCurrent: $isCurrent, appLoginStatus: $appLoginStatus, alipayLoginStatus: $alipayLoginStatus, deviceSummary: $deviceSummary, hasAppToken: $hasAppToken)';
+    return 'AccountSummary(accountId: $accountId, maskedPhone: $maskedPhone, title: $title, isCurrent: $isCurrent, appLoginStatus: $appLoginStatus, alipayLoginStatus: $alipayLoginStatus, deviceSummary: $deviceSummary, hasAppToken: $hasAppToken, hasPointsToken: $hasPointsToken)';
   }
 }
 
@@ -2752,14 +2758,14 @@ class LoginApi {
     return pigeonVar_replyValue! as Captcha;
   }
 
-  Future<void> sendSms(String phone, String graphCode, String captchaKey) async {
+  Future<void> sendSms(String phone, String graphCode, String captchaKey, LoginPlatformEnum platform) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.LoginApi.sendSms$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[phone, graphCode, captchaKey]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[phone, graphCode, captchaKey, platform]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,

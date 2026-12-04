@@ -12,6 +12,7 @@ abstract class LoginRepository {
     String phone,
     String graphCode,
     String captchaKey,
+    LoginPlatformEnum platform,
   );
 
   Future<Result<LoginResult>> login(
@@ -41,7 +42,10 @@ class PigeonLoginRepository implements LoginRepository {
     String phone,
     String graphCode,
     String captchaKey,
-  ) => guardUnit(() => _api.sendSms(phone, graphCode, captchaKey));
+    LoginPlatformEnum platform,
+  ) => guardUnit(
+    () => _api.sendSms(phone, graphCode, captchaKey, platform),
+  );
 
   @override
   Future<Result<LoginResult>> login(
@@ -89,6 +93,7 @@ class FakeLoginRepository implements LoginRepository {
     String phone,
     String graphCode,
     String captchaKey,
+    LoginPlatformEnum platform,
   ) => guardUnit(() => resolveFakeUnit(scenario));
 
   @override

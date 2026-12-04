@@ -6,6 +6,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 import 'package:dayu_zhishui/features/legal/legal_document_page.dart';
 import 'package:dayu_zhishui/features/legal/legal_gate.dart';
 import 'package:dayu_zhishui/features/legal/consent_store.dart';
@@ -24,8 +25,11 @@ class WelcomePage extends ConsumerStatefulWidget {
 }
 
 class _WelcomePageState extends ConsumerState<WelcomePage> {
-  // 欢迎页只做「添加新账号」，没有重新登录的脱敏手机号。
-  late final _provider = loginControllerProvider('');
+  // 欢迎页只做「添加新账号」，用水登录（app 通道），没有重新登录的脱敏手机号。
+  late final _provider = loginControllerProvider((
+    maskedPhone: '',
+    platform: LoginPlatformEnum.app,
+  ));
   final FocusNode _phoneFocus = FocusNode();
   final FocusNode _graphFocus = FocusNode();
   final FocusNode _smsFocus = FocusNode();

@@ -1701,6 +1701,16 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 | `bash tool/publish_gitee_release.sh --tag v1.0.0 --apk <temp>/DayuZhishui-1.0.0-arm64-v8a.apk --dry-run` | **通过**（打印 release/asset/checksum 计划，未联网、未读令牌） |
 | GitHub Actions workflow | 只做静态审阅；未推送、未运行 |
 
+## P3''（阶段二）：积分凭据（1,5）缺失时无法读积分/跑任务的修复
+
+> 方案 B：保留单一「登录」入口，另给一个可跳过的「验证积分功能」；只改 bridge、Pigeon DTO、Dart UI 与测试，**未改 CORE**。
+
+- 根因（代码证据）：原版 `LoginActivity.kt:108,136,164` 用 `platform == APP` 选通道——app 写 `appToken`，alipay 写 `token`（1,5）；新版统一登录固定 `asApp=true`、只写 `appToken`。积分读取与任务优先用 `token`（`AccountApiImpl.kt:46,53`、`ScoreApiImpl.kt:27-28`、`TaskForegroundService.kt:265,359,435`），因此没有 1,5 凭据的账号读不到积分、任务核验失败；有历史 1,5 凭据的账号仍可用。
+- 修复：`LoginApi.sendSms` 增加 `platform`；`LoginApiImpl.sendSms/login` 按 `platform == APP` 传 `asApp`，登录成功写 `appToken`（app）或 `token`（alipay，1,5）；`AccountSummary` 增加 `hasPointsToken`（`Account.hasToken()`）。
+- UI：账号卡在「有 appToken 且无积分凭据」时显示可跳过的「验证积分功能」文字按钮，打开 `LoginPage(platform: alipay)`；文案写明会再收一次验证码、不影响当前登录与设备使用（无「开通」措辞）。
+- 兼容：app 登录只覆盖 `appToken`，不清除 `token`；历史 1,5 凭据保持核心原有行为。
+- 风险：1,5 登录体仍带 `openCode:""`（`IlifeApi.java:130`），服务端是否接受无法从代码判断；失败只影响「验证积分功能」，不影响用水登录。
+
 
 
 

@@ -21,6 +21,8 @@ abstract final class MeStrings {
   static const String accountLoginNone = '未登录';
   static const String accountLoginUnchecked = '未检测';
   static const String accountRelogin = '重新登录';
+  /// 积分验证入口：只描述「验证」，不含开通/付费等暗示。
+  static const String accountVerifyPoints = '验证积分功能';
   static const String accountCheckStatus = '检查登录状态';
   static const String accountCheckingStatus = '正在检查登录状态…';
   static const String accountMenu = '账号菜单';

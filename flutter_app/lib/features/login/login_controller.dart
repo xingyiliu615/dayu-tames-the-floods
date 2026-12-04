@@ -13,11 +13,11 @@ import 'package:dayu_zhishui/data/result.dart';
 import 'package:dayu_zhishui/features/login/login_state.dart';
 import 'package:dayu_zhishui/l10n/strings_login.dart';
 
-/// 登录页入参：重新登录时的脱敏手机号（完整手机号不进入 Dart）。
+/// 登录页入参：重新登录时的脱敏手机号（完整手机号不进入 Dart）+ 本次验证的通道。
 ///
-/// F1：不再有通道入参。源码 `LoginActivity.kt:145` 两个旧入口都传 `asApp = true`，
-/// 只写入 `appToken`，因此这里固定按 App 通道登录，不改变登录请求参数。
-typedef LoginArgs = String;
+/// 通道沿用原版 `LoginActivity`：app = 用水登录（写 `appToken`）；
+/// alipay = 积分验证（1,5 通道，写 `token`，只用于读取/领取积分）。
+typedef LoginArgs = ({String maskedPhone, LoginPlatformEnum platform});
 
 final loginControllerProvider = NotifierProvider.autoDispose
     .family<LoginController, LoginState, LoginArgs>(LoginController.new);
@@ -34,7 +34,7 @@ class LoginController extends Notifier<LoginState> {
       _resendTimer?.cancel();
       _resendTimer = null;
     });
-    return const LoginState();
+    return LoginState(platform: args.platform);
   }
 
   void setPhone(String value) {
@@ -127,7 +127,7 @@ class LoginController extends Notifier<LoginState> {
     );
     final result = await ref
         .read(loginRepositoryProvider)
-        .sendSms(state.phone, state.graphCode, state.captchaKey);
+        .sendSms(state.phone, state.graphCode, state.captchaKey, args.platform);
     if (!ref.mounted) return null;
     switch (result) {
       case Ok():
@@ -164,8 +164,8 @@ class LoginController extends Notifier<LoginState> {
         .login(
           state.phone,
           state.smsCode,
-          // 通道标识保持 app（=1,1）：源码两个旧入口都走这条通道，积分接口只校验 Authorization。
-          LoginPlatformEnum.app,
+          // 与 Kotlin 侧同一映射：app → asApp=true（写 appToken），alipay → 1,5（写 token）。
+          args.platform,
         );
     if (!ref.mounted) return null;
     switch (result) {

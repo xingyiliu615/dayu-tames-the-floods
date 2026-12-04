@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:dayu_zhishui/data/fake/fake_data.dart';
 import 'package:dayu_zhishui/data/fake/fake_scenario.dart';
+import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 import 'package:dayu_zhishui/data/providers.dart';
 import 'package:dayu_zhishui/data/repositories/login_status_repository.dart';
 import 'package:dayu_zhishui/data/repositories/settings_repository.dart';
@@ -137,6 +138,32 @@ void main() {
     // 统一登录页：没有通道选择，标题只有「重新登录」。
     expect(find.text(LoginStrings.reloginTitle), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNothing);
+  });
+
+  testWidgets('缺少积分凭据时提供「验证积分功能」并打开验证页', (tester) async {
+    _setPhoneSize(tester);
+    final repository = MemoryAccountRepository([
+      AccountSummary(
+        accountId: 'acct-1',
+        maskedPhone: '138****8000',
+        title: '默认账户',
+        isCurrent: true,
+        appLoginStatus: '有效',
+        alipayLoginStatus: '随用水登录可用',
+        deviceSummary: '2 台设备',
+        hasAppToken: true,
+        hasPointsToken: false,
+      ),
+    ]);
+    await tester.pumpWidget(_app(repository: repository));
+    await tester.pumpAndSettle();
+
+    expect(find.text(MeStrings.accountVerifyPoints), findsOneWidget);
+    await tester.tap(find.text(MeStrings.accountVerifyPoints));
+    await tester.pumpAndSettle();
+
+    expect(find.text(LoginStrings.verifyTitle), findsOneWidget);
+    expect(find.text(LoginStrings.verifySubtitle), findsOneWidget);
   });
 
   testWidgets('没有账号时显示空态与添加入口，设置仍可用', (tester) async {

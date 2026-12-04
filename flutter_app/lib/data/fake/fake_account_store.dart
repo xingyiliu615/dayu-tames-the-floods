@@ -34,21 +34,27 @@ class FakeAccountStore {
 
   /// 登录成功：按脱敏手机号更新或新增账号，并设为当前账号。
   ///
-  /// F1：单一登录——无论调用方传哪个通道枚举，都只产生一份 App 凭据（与原生
-  /// `LoginApiImpl` 一致：两个旧入口都写 `appToken`），因此状态直接为「有效」。
+  /// 通道与原生 `LoginApiImpl` 一致：app → 写 `appToken`；alipay → 写 1,5 `token`
+  /// （积分验证），两条凭据互不覆盖。
   void applyLogin(String phone, LoginPlatformEnum platform) {
     final masked = _mask(phone);
+    final isApp = platform == LoginPlatformEnum.app;
     final existing = _accounts.indexWhere((a) => a.maskedPhone == masked);
     if (existing >= 0) {
       for (var index = 0; index < _accounts.length; index++) {
-        _accounts[index] = _copy(
-          _accounts[index],
-          isCurrent: index == existing,
-          appLoginStatus: index == existing
-              ? '有效'
-              : _accounts[index].appLoginStatus,
-          hasAppToken: index == existing || _accounts[index].hasAppToken,
-        );
+        if (index == existing) {
+          _accounts[index] = _copy(
+            _accounts[index],
+            isCurrent: true,
+            appLoginStatus: isApp
+                ? '有效'
+                : _accounts[index].appLoginStatus,
+            hasAppToken: isApp || _accounts[index].hasAppToken,
+            hasPointsToken: isApp ? _accounts[index].hasPointsToken : true,
+          );
+        } else {
+          _accounts[index] = _copy(_accounts[index], isCurrent: false);
+        }
       }
       return;
     }
@@ -61,11 +67,12 @@ class FakeAccountStore {
         maskedPhone: masked,
         title: '账号 ${_accounts.length + 1}',
         isCurrent: true,
-        appLoginStatus: '有效',
+        appLoginStatus: isApp ? '有效' : '未登录',
         // 历史 1,5 通道字段仍由 DTO 保留，界面不再展示（F1）。
         alipayLoginStatus: '未检测',
         deviceSummary: '暂无设备',
-        hasAppToken: true,
+        hasAppToken: isApp,
+        hasPointsToken: !isApp,
       ),
     );
   }
@@ -79,6 +86,7 @@ class FakeAccountStore {
     bool? isCurrent,
     String? appLoginStatus,
     bool? hasAppToken,
+    bool? hasPointsToken,
   }) => AccountSummary(
     accountId: source.accountId,
     maskedPhone: source.maskedPhone,
@@ -88,5 +96,6 @@ class FakeAccountStore {
     alipayLoginStatus: source.alipayLoginStatus,
     deviceSummary: source.deviceSummary,
     hasAppToken: hasAppToken ?? source.hasAppToken,
+    hasPointsToken: hasPointsToken ?? source.hasPointsToken,
   );
 }

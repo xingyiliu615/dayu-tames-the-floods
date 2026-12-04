@@ -1,4 +1,4 @@
-﻿// 我的：当前账号卡 + 账号管理（唯一切换入口）+ 设置分组。
+// 我的：当前账号卡 + 账号管理（唯一切换入口）+ 设置分组。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,6 +171,7 @@ class _MePageState extends ConsumerState<MePage> {
                 checking: state.isChecking(account.accountId),
                 onSelect: () => _switchAccount(account),
                 onRelogin: () => _relogin(account),
+                onVerifyPoints: () => _verifyPoints(account),
                 onCheckStatus: () => _checkStatus(account),
                 onCopy: () => _copy(account),
                 onDelete: () => _delete(account),
@@ -198,10 +199,13 @@ class _MePageState extends ConsumerState<MePage> {
     ]);
   }
 
-  Future<void> _openLogin({String maskedPhone = ''}) async {
+  Future<void> _openLogin({
+    String maskedPhone = '',
+    LoginPlatformEnum platform = LoginPlatformEnum.app,
+  }) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => LoginPage(maskedPhone: maskedPhone),
+        builder: (_) => LoginPage(maskedPhone: maskedPhone, platform: platform),
       ),
     );
     if (!mounted || changed != true) return;
@@ -239,6 +243,14 @@ class _MePageState extends ConsumerState<MePage> {
 
   Future<void> _relogin(AccountSummary account) async {
     await _openLogin(maskedPhone: account.maskedPhone);
+  }
+
+  /// 积分验证：用同一手机号再走一次 1,5 通道短信登录，只写 `token`，不影响用水登录。
+  Future<void> _verifyPoints(AccountSummary account) async {
+    await _openLogin(
+      maskedPhone: account.maskedPhone,
+      platform: LoginPlatformEnum.alipay,
+    );
   }
 
   Future<void> _checkStatus(AccountSummary account) async {

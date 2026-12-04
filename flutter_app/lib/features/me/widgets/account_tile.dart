@@ -1,7 +1,9 @@
-﻿// 账号列表项：单选切换、唯一登录状态 Chip + 唯一「重新登录」、溢出菜单（检查状态/复制/删除）。
+// 账号列表项：单选切换、唯一登录状态 Chip、唯一「重新登录」、积分验证入口与溢出菜单
+//（检查状态/复制/删除）。
 //
-// F1：每个账号只显示一个登录状态（有效 / 已失效 / 未登录），只有一个重新登录入口；
-// 历史 1,5 通道凭据由核心保留给任务使用，界面不再展示、也不单独复制。
+// 每个账号只显示一个登录状态（有效 / 已失效 / 未登录），只有一个重新登录入口；
+// 积分凭据（旧版「积分登录」产生的 1,5 token）不再作为状态展示，只在缺失时提供一个
+// 可跳过的「验证积分功能」动作（P3''：积分读取与积分任务需要这份凭据）。
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +24,7 @@ class AccountTile extends StatelessWidget {
     required this.checking,
     required this.onSelect,
     required this.onRelogin,
+    required this.onVerifyPoints,
     required this.onCheckStatus,
     required this.onCopy,
     required this.onDelete,
@@ -33,6 +36,7 @@ class AccountTile extends StatelessWidget {
   final VoidCallback onSelect;
 
   final VoidCallback onRelogin;
+  final VoidCallback onVerifyPoints;
   final VoidCallback onCheckStatus;
   final VoidCallback onCopy;
   final VoidCallback onDelete;
@@ -138,6 +142,8 @@ class AccountTile extends StatelessWidget {
             state: loginState,
             label: loginLabel,
             busy: busy,
+            needsVerifyPoints: account.hasAppToken && !account.hasPointsToken,
+            onVerifyPoints: onVerifyPoints,
             onRelogin: onRelogin,
           ),
         ],
@@ -171,12 +177,16 @@ class _LoginRow extends StatelessWidget {
     required this.state,
     required this.label,
     required this.busy,
+    required this.needsVerifyPoints,
+    required this.onVerifyPoints,
     required this.onRelogin,
   });
 
   final AccountLoginState state;
   final String label;
   final bool busy;
+  final bool needsVerifyPoints;
+  final VoidCallback onVerifyPoints;
   final VoidCallback onRelogin;
 
   @override
@@ -203,6 +213,11 @@ class _LoginRow extends StatelessWidget {
           onPressed: busy ? null : onRelogin,
           child: const Text(MeStrings.accountRelogin),
         ),
+        if (needsVerifyPoints)
+          TextButton(
+            onPressed: busy ? null : onVerifyPoints,
+            child: const Text(MeStrings.accountVerifyPoints),
+          ),
       ],
     );
   }

@@ -87,5 +87,6 @@ class MemoryAccountRepository implements AccountRepository {
         alipayLoginStatus: source.alipayLoginStatus,
         deviceSummary: source.deviceSummary,
         hasAppToken: source.hasAppToken,
+        hasPointsToken: source.hasPointsToken,
       );
 }

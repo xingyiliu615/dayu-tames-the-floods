@@ -178,9 +178,10 @@ class SpyLoginRepository implements LoginRepository {
     String phone,
     String graphCode,
     String captchaKey,
+    LoginPlatformEnum platform,
   ) {
     _spy.record('login.sendSms');
-    return _inner.sendSms(phone, graphCode, captchaKey);
+    return _inner.sendSms(phone, graphCode, captchaKey, platform);
   }
 
   @override

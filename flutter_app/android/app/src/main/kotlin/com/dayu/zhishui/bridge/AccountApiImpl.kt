@@ -153,7 +153,8 @@ class AccountApiImpl(private val context: Context) : AccountApi {
                 .takeIf { it.isNotEmpty() }
                 ?.let { "${it.size} 台设备" }
                 ?: "暂无设备",
-            hasAppToken = account.hasAppToken()
+            hasAppToken = account.hasAppToken(),
+            hasPointsToken = account.hasToken()
         )
     }
 
