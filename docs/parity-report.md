@@ -41,7 +41,7 @@
 - D22 无逐设备冷/热图标（核心无该属性）。
 - D28 重新登录不预填完整手机号。
 - D39 钱包/积分合并到额度详情，接水消费独立成消费记录页。
-- D61 支持开发者只保留爱发电主页链接（二维码海报未复制）。
+- D61 支持开发者入口（P1 已移除；二维码海报原本未复制）。
 - 未登录首页为整页空态。
 - 无应用内 APK 下载/安装（原实现也只有跳浏览器）。
 
@@ -123,7 +123,7 @@ A 部分小计：**完整 10 / 缺失 0 / 行为不同 2**（共 12 行）。
 | 「检查更新」行（副标题显示版本/检查状态） | `F/features/me/widgets/me_settings_section.dart:72-78` → `F/features/me/update_page.dart` | 完整 | `L/ui/DashboardScreen.kt:834` → `F/features/me/update_controller.dart:42-48`、`update_page.dart:51-57` |
 | 「自动检查更新」行（打开频率选择对话框） | `F/features/me/update_page.dart:118-147` | 完整 | `L/ui/DashboardScreen.kt:836` → 同上，选项四档与原文一致 |
 | 「项目地址」行（GitHub · nocookies111/life-798） | `F/features/me/about_page.dart:96-102` | 完整 | `L/ui/DashboardScreen.kt:838` → `F/l10n/strings_me.dart:163-165` |
-| 「支持开发者」对话框：说明、爱发电二维码海报、「查看爱发电主页」、「前往赞助」 | `F/features/me/about_page.dart:108-114`（单行「支持开发者」链接） | 行为不同（刻意 D61） | 原文 `L/ui/DashboardScreen.kt:840,1101-1137`（含 `R.drawable.reward_afdian` 海报与赞助下单链接）；新只有主页链接（`F/l10n/strings_me.dart:168-170`） |
+| 「支持开发者」对话框：说明、爱发电二维码海报、「查看爱发电主页」、「前往赞助」 | `F/features/me/about_page.dart`（P1 起无该入口） | 已移除（P1） | 原文 `L/ui/DashboardScreen.kt:840,1101-1137`（含 `R.drawable.reward_afdian` 海报与赞助下单链接）；P1 删除应用内入口与文案 |
 | 我的页底部版本号「WaterWidget vX」 | `F/features/me/about_page.dart:78-85`（版本号移入关于页） | 完整 | `L/ui/DashboardScreen.kt:842-847` → 同上 |
 | 账号切换对话框（账号列表单选、当前账号勾选、取消） | 我的页账号列表点卡片切换 | 完整 | `L/ui/DashboardScreen.kt:1011-1050` → `F/features/me/me_page.dart:145-163`、`account_tile.dart:43-47` |
 | 外观设置对话框：显示模式三档单选、动态取色开关、「完成」 | `F/features/me/appearance_page.dart` | 完整 | `L/ui/DashboardScreen.kt:1052-1099` → `F/features/me/appearance_page.dart:84-117`（另加种子色色板与纯黑开关） |
@@ -349,7 +349,7 @@ B 部分小计：**完整 125 / 缺失 1 / 行为不同 34**（共 160 行。计
 | P2-7 | 未登录/未完成用水登录/无设备三种提示的标题与说明全部重写，入口由行内按钮变为整页/分区 | `L/ui/DashboardScreen.kt:774-792` | `F/features/home/widgets/home_notice.dart`、`home_device_section.dart:72-81`、`F/l10n/strings.dart:76-79` | 保留亦可；如需与旧版一致，可复用原文案 |
 | P2-8 | 「水量按统一比例估算，不区分设备」从常驻文字移到「统计说明」弹窗；「同步状态」行随 P1-1 恒为默认文案 | `L/ui/DashboardScreen.kt:952,958-961`、`L/ConfigActivity.kt:358` | `F/features/home/widgets/home_metrics_section.dart:91-106` | 与 P1-1 一并修复后，弹窗内的同步状态即有信息量 |
 | P2-9 | 我的页「外观」行副标题固定为功能枚举，不再显示当前模式 | `L/ui/DashboardScreen.kt:832` | `F/features/me/widgets/me_settings_section.dart:51-57`、`F/l10n/strings_me.dart:46` | 副标题改为当前模式文案（`themeSettings.mode` 的 label） |
-| P2-10 | 支持开发者只剩爱发电主页链接：二维码海报与「前往赞助」下单入口未迁移（刻意 D61） | `L/ui/DashboardScreen.kt:1101-1137` | `F/features/me/about_page.dart:108-114`、`F/l10n/strings_me.dart:168-170` | 若运营需要，可补回海报资源与赞助按钮（需新增资源文件，按现行规则登记） |
+| P2-10 | 支持开发者入口（P1 已移除，不再是缺口） | `L/ui/DashboardScreen.kt:1101-1137` | `F/features/me/about_page.dart`（无入口） | P1 已删除应用内入口、文案与相关隐私说明 |
 | P2-11 | 登录页新增 60 秒重发倒计时，原实现可立即重发 | `L/LoginActivity.kt:105-134` | `F/features/login/login_controller.dart:200-217`、`F/l10n/strings_login.dart:47-49` | 若官方短信有频控，保留；否则可把倒计时降为提示而非禁用 |
 | P2-12 | 登录失败提示由 Toast 改为表单内联错误，只有成功才弹 SnackBar | `L/LoginActivity.kt:80,89,111,120,126,129,138,150,160,166` | `F/features/login/widgets/login_form.dart:128-137`、`F/features/login/login_page.dart:138-144` | 可接受；建议保留错误可聚焦/可朗读（现已有 `liveRegion`） |
 | P2-13 | 重新登录不预填完整手机号，只显示脱敏号并提示重新输入（刻意 D28） | `L/LoginActivity.kt:36,45-48` | `F/features/login/widgets/login_header.dart:44-52`、`F/features/me/me_page.dart:227-232` | 无需处理（隐私约束）；如体验受损可在输入框加「粘贴」辅助 |
@@ -398,7 +398,7 @@ B 部分小计：**完整 125 / 缺失 1 / 行为不同 34**（共 160 行。计
 说明：
 - A、B 两部分的 36 条 `行为不同` 中，标「刻意」的有 6 行（D28 1 行、D39 2 行、D61 1 行、「未登录整页空态」与「无应用内 APK 安装」2 行）；D14 见 D 部分，D22 标为「完整（刻意 D22）」。这些均已逐条注明，**不计为缺陷**，但也未隐藏。
 - 唯一的 `缺失`（B.1「补齐近期消费记录」回填与同步说明）与 2 条 P1 中的小部件刷新问题，是本次审计新发现、会话 9 核对表未覆盖的两点；其余均为已知的决定或信息级差异。
-- 「需人工复核」条目（状态取保守值并已在 B 部分标注）：① 运行记录 80 条上限失效后的实际日志规模；② 小部件刷新缺失在真机上的实际表现（是否被系统重发 `APPWIDGET_UPDATE` 掩盖）；③ 原工程账号页「手动填写登录信息」是否在更早版本曾可点（当前代码不可点）；④ 60 秒重发倒计时与官方短信频控的关系；⑤ 「前往赞助」下单入口是否仍需保留（D61 只保留主页链接）。
+- 「需人工复核」条目（状态取保守值并已在 B 部分标注）：① 运行记录 80 条上限失效后的实际日志规模；② 小部件刷新缺失在真机上的实际表现（是否被系统重发 `APPWIDGET_UPDATE` 掩盖）；③ 原工程账号页「手动填写登录信息」是否在更早版本曾可点（当前代码不可点）；④ 60 秒重发倒计时与官方短信频控的关系。
 
 ### E.2 结论声明
 

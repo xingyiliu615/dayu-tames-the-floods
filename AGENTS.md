@@ -41,6 +41,7 @@
 ## 6. 验证命令（以实际为准，并写入 PROGRESS.md）
 - 原工程基线：./gradlew testDebugUnitTest assembleDebug
 - Flutter：cd flutter_app && flutter pub get && flutter analyze && flutter test && flutter build apk --debug --target-platform android-arm64
+- 图标留白：python flutter_app/tool/check_icon_padding.py（渲染前景/单色层像素，断言 ≤52×52dp、居中、启动页 ≤70%）
 - 核心一致性：bash flutter_app/tool/check_core_unchanged.sh（会话 1 创建）
 - 密钥检查：git check-ignore -v secrets.properties 有输出，且 git log --all -- secrets.properties 为空
 
@@ -83,9 +84,10 @@ Dart 目录：
 - 应用显示名：大禹治水
 - 新 applicationId：com.dayu.zhishui（namespace、Kotlin/Java 包名、Dart 包名 dayu_zhishui 已同步，R1）
 - versionName：1.0.0；versionCode 起始值：1（R1，pubspec 1.0.0+1）
-- GitHub 仓库：dayu-zhishui/dayu-zhishui（占位；F9 建好真实仓库后校正，更新检查已暂时关闭）
-- Gitee 仓库：<待填>
-- 权利方联系邮箱：<待填>
+- GitHub 仓库：xingyiliu615/-（2026-12-04 由我确认；F9 起为真实更新源）
+- Gitee 仓库：liu-xingyi-starrr/dayu-tames-the-floods（2026-12-04 由我确认）
+- 权利方联系邮箱：仅 GitHub Issues（不公开个人邮箱）
+- 版权行：不新增个人版权行（2026-12-04 确认，沿用 D114）
 - 许可证选项：GPL-3.0（会话 3 起；上游 life-798 为 MIT，NOTICE 保留上游 MIT 文本）
 - 上游：nocookies111/life-798（MIT），基线 commit 86566185aac1138e80c49ff0267d42a18f3452ec
 

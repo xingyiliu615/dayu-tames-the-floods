@@ -10,9 +10,14 @@ Outputs
 docs/logo/logo-mark.svg / .png          512 square, paper + mark (in-app/about)
 docs/logo/logo-512.svg / .png           512 square, paper + ring + mark (README)
 flutter_app/assets/logo/logo-mark.png   in-app asset
-android/.../ic_launcher_foreground.xml  108dp, paper bowl + light drop
-android/.../ic_launcher_monochrome.xml  108dp, white bowl + drop silhouette
+android/.../ic_launcher_foreground.xml  108dp, paper bowl + light drop (mark <=52dp)
+android/.../ic_launcher_monochrome.xml  108dp, white bowl + drop silhouette (mark <=52dp)
 android/.../ic_logo_mark.xml            24dp, white bowl + drop (tile/widget)
+
+The launcher mark size is read from bowl-drop.svg's data-icon-mark-size attribute.
+50dp keeps the rendered bounding box around 50.0 x 48.8dp inside the 108dp
+adaptive-icon canvas, and the same drawable is used by the splash screen, where
+it occupies about 69.4% of the 160dp/192dp icon circle (Android 12+ spec).
 """
 
 from __future__ import annotations
@@ -92,6 +97,19 @@ def parse_shapes() -> list[dict]:
     for role, shape in zip(roles, shapes):
         shape["role"] = role
     return shapes
+
+
+def icon_mark_size() -> float:
+    """Read the launcher mark width (dp) from the editable SVG source."""
+    root = ET.parse(SOURCE).getroot()
+    raw = root.attrib.get("data-icon-mark-size", "66")
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise SystemExit(f"invalid data-icon-mark-size: {raw!r}") from exc
+    if not 40.0 <= value <= 66.0:
+        raise SystemExit(f"data-icon-mark-size out of range: {value}")
+    return value
 
 
 def fmt(value: float) -> str:
@@ -244,7 +262,7 @@ def android_vector(shapes: list[dict], *, viewport: int, mark_size: float, color
     return "\n".join(lines)
 
 
-def write_android_vectors(shapes: list[dict]) -> None:
+def write_android_vectors(shapes: list[dict], mark_size: float) -> None:
     foreground_colors = {
         "body": PAPER,
         "rim": PAPER,
@@ -256,14 +274,15 @@ def write_android_vectors(shapes: list[dict]) -> None:
     foreground = android_vector(
         shapes,
         viewport=108,
-        mark_size=66,
+        mark_size=mark_size,
         colors=foreground_colors,
         alpha={"highlight": 0.5},
     )
     FG_XML.write_text(
         f"""<?xml version="1.0" encoding="utf-8"?>
-<!-- F6：自适应图标前景（108dp 画布，碗+水珠落在 66dp 安全区内）。
-     底色由 @color/ic_launcher_background 提供（#00677D）。 -->
+<!-- F6：自适应图标前景（108dp 画布；图形外接矩形 <=52 x 52dp，居中）。
+     底色由 @color/ic_launcher_background 提供（#00677D）。
+     启动页复用该 drawable；图形约为所在圆直径的 69.4%（<=70%）。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -281,10 +300,11 @@ def write_android_vectors(shapes: list[dict]) -> None:
         "foot": "#FFFFFF",
         "drop": "#FFFFFF",
     }
-    mono = android_vector(shapes, viewport=108, mark_size=66, colors=mono_colors)
+    mono = android_vector(shapes, viewport=108, mark_size=mark_size, colors=mono_colors)
     MONO_XML.write_text(
         f"""<?xml version="1.0" encoding="utf-8"?>
-<!-- F6：Android 13+ themed icon 单色层。实心碗 + 水珠，系统按壁纸着色。 -->
+<!-- F6：Android 13+ themed icon 单色层。实心碗 + 水珠，系统按壁纸着色。
+     图形外接矩形 <=52 x 52dp，居中。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -412,7 +432,7 @@ def main() -> None:
     FLUTTER_ASSET.parent.mkdir(parents=True, exist_ok=True)
     FLUTTER_ASSET.write_bytes(LOGO_MARK_PNG.read_bytes())
 
-    write_android_vectors(shapes)
+    write_android_vectors(shapes, icon_mark_size())
     print("wrote Android vectors")
 
 

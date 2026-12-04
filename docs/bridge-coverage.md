@@ -47,7 +47,7 @@
 |---|---|---|---|---|
 | B-033 | `UpdateApi.checkUpdateIfDue()` | `UpdateApiImpl` | 已实现 | 把原 `AppUpdateViewModel.checkAutomatically` 的「策略是否到期」判断留在 Kotlin（`AutoUpdateCheck.isDue`）；到期才发起检查，结果同时写入 `UpdateStatusBus`；未到期返回 `checked=false`，不产生网络请求（D32）。 |
 | B-034 | `UpdateApi.appVersion()` | `UpdateApiImpl` | 已实现 | 返回 `BuildConfig.VERSION_NAME`，供「我的 → 应用更新」与「关于」显示，避免在 Dart 复制版本号。 |
-| B-035 | `UpdateApi.openExternalUrl(url)` | `UpdateApiImpl` | 已实现 | 用系统浏览器打开 http(s) 链接（`// moved from ConfigActivity.kt:151-157`）；更新页「前往下载」、关于页「开源地址 / 支持开发者」使用；非 http(s) 抛 `INVALID_INPUT`。 |
+| B-035 | `UpdateApi.openExternalUrl(url)` | `UpdateApiImpl` | 已实现 | 用系统浏览器打开 http(s) 链接（`// moved from ConfigActivity.kt:151-157`）；更新页「前往下载」、关于页「上游项目 / 问题与权利方联系」使用；非 http(s) 抛 `INVALID_INPUT`。 |
 
 ## 1.2 会话 6 新增/扩展的任务通道
 

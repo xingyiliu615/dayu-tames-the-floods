@@ -166,6 +166,7 @@
 - D117（F8/R1 与联系）：README「与上游项目的关系」、关于页「1.0.0 · 基于 life-798（MIT）修改」、CHANGELOG 起点说明完整；`check_rename.sh` OK。权利方联系按用户选择只放 GitHub Issues（`https://github.com/dayu-zhishui/dayu-zhishui/issues`，仓库占位，F9 校正），不在应用或 README 公开个人邮箱；收到通知后及时核实/处理。README 明确构建需自备 `secrets.properties`（参考示例文件），仓库不提供真实值来源。(2026-12-04)
 - D118（F8/秘密审计）：`git ls-files` 无 `secrets.properties`、keystore/jks/p12；`git log --all -- secrets.properties` 与 keystore 历史为空；`-S SIGN_SALT/API_GATEWAY` 只命中构建配置键、`secrets.properties.example` 占位值与历史文档，没有真实值；未改写历史。**风险（仅记 PROGRESS，不写用户文档）**：Release APK 的 `BuildConfig` 内嵌 API 地址/签名盐值等参数可被反编译提取；是否公开发布 APK 由用户决定，发布前应假设参数可被读取并评估轮换/分发策略。(2026-12-04)
 - D119（F8/验证）：`flutter analyze` 0 issue；`flutter test` **320 通过**（新增许可证页/许可与来源/联系入口测试）；`flutter build apk --debug --target-platform android-arm64` 成功；`check_core_unchanged.sh` OK（34 个 CORE）；`check_rename.sh` OK；`LICENSE-MIT` 与 `pre-flutter:LICENSE` diff 为空；API 37 模拟器打开关于页、Flutter 许可证页与「许可与来源」页，均正常。当前 Flutter 应用未打包服务方 Logo、服务方截图或第三方字体；`legacy/` 上游基线不参与默认构建。(2026-12-04)
+- D120（P1/图标与赞助）：自适应图标前景/单色层的图形外接矩形改为 **50.00 × 48.80dp**（≤52×52dp，居中于 54,54），启动页复用同层时占所在圆直径 **69.44%**（≤70%）；由 `bowl-drop.svg` 的 `data-icon-mark-size="50"` 驱动 `export_logo.py`，不手改生成的 XML。移除关于页「支持开发者」入口、爱发电链接与文案、隐私说明/事实中的对应条目；仓库原本没有 `FUNDING.yml` 与二维码资源。`docs/logo/preview.png` 改为最终图形的圆形/圆角方形/水滴形 × 浅色/深色/单色预览。（2026-12-04）
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -221,7 +222,7 @@
 | 水量显示与兑换比例 | `features/me/water_usage_page.dart` | 1 | 校验只在 Kotlin |
 | 外观（主题色/动态取色/深色/纯黑） | `features/me/appearance_page.dart` | 1 | 旧 `appearance_settings` 不迁移（D14） |
 | 检查更新 + 自动检查频率 | `features/me/update_page.dart` | 1 | 启动/回前台按策略检查 |
-| 项目地址 / 支持开发者 | `features/me/about_page.dart` | 各 1 | 支持开发者改为爱发电主页链接（D61） |
+| 项目地址 / 支持开发者 | `features/me/about_page.dart` | 各 1 | 支持开发者改为爱发电主页链接（D61）；**P1 已移除「支持开发者」入口**（D120） |
 | 版本号 | `about_page.dart`、`update_page.dart` | 2 处展示 | 信息重复，非操作入口 |
 | 账户与资金分组 | `me_page.dart` 账号列表 + 设置分组 | 1 | 不重复放钱包/积分 |
 
@@ -388,7 +389,7 @@
 - 会话 9：首页「回前台自动刷新」与「任务完成刷新」已补回，但会增加回前台时的网络请求（与原 `ConfigActivity.onResume` 一致）；弱网下会显示保留旧数据 + 可重试提示。
 - 会话 9：通知权限只在「启动设备/任务成功」与「开启自动任务」时申请；若用户在系统设置里再次关闭，应用不会反复弹窗（与原逻辑一致）。
 - 会话 9：钱包页不再显示当前账号名（原 `WalletActivity` 标题下有账号名）；额度详情是账户作用域页，首页额度卡已显示脱敏账号，未为一行文字新增账户查询。
-- 会话 9：支持开发者只保留爱发电主页链接，原二维码海报与「前往赞助」下单页未迁移（图片资源未复制，D61）。
+- 会话 9：支持开发者只保留爱发电主页链接，原二维码海报与「前往赞助」下单页未迁移（图片资源未复制，D61）；**P1 已把该入口整体移除**（D120）。
 - 会话 9：`legacy/` 不参与 CI；若以后要验证旧工程，需要单独 workflow 并补 `legacy/secrets.properties`。
 - 会话 9：本机 `lintDebug` 因 Windows 版 `local.properties` 的路径转义（lint `PropertyEscape`）失败，属本机环境文件问题；CI 在 Linux 生成的路径不含反斜杠/盘符，已改为 Flutter 流程。若要在 Windows 本地跑 lint，请使用转义后的 `local.properties` 或 `flutter build` 生成的版本并在 lint 前恢复转义。
 - **F1：UI 不再显示，但核心仍可能使用 1,5 token（供 F7 评估）**。`Account.token` 未删除、未迁移、未改变核心行为；`TaskForegroundService.kt:265`（`useApp = !account.hasToken()`）、`:359`、`:435` 在有 `token` 时会优先走 1,5 通道，任务/积分请求的签名与版本头随之切换。新 UI 只展示一个登录状态，**无法看到也无法区分某账号是否仍在用历史 1,5 凭据**；用户只能用「重新登录」覆盖 appToken。F7 需决定是否提供清除历史凭据、是否在诊断信息里明示通道，或保持现状。详见 F1 节 §5。
@@ -608,7 +609,7 @@
 |---|---|
 | 业务联网 | 全部经 `IlifeApi`（`HttpURLConnection`）发往**服务提供方网关**（地址由构建参数 `API_GATEWAY` 注入，仓库无真实域名），路径 `/captcha/`、`/acc/*`、`/bill/*`、`/prd/lst`、`/trans/prepay/21`、`/ui/app/master`、`/dev/*` |
 | 更新检查 | `api.github.com/repos/<上游>/releases/latest`；被限流时改 `github.com/.../releases/latest` 与 `releases/download/...` 做 HEAD 探测；应用内不下载/不安装 |
-| 用户主动打开 | 关于页的开源地址（GitHub）、支持开发者（爱发电）、更新对话框的「前往下载」（GitHub 发布页），均由系统浏览器打开 |
+| 用户主动打开 | 关于页的上游项目（GitHub）、问题与权利方联系（GitHub Issues）、更新对话框的「前往下载」（GitHub 发布页），均由系统浏览器打开 |
 | 图片/字体 CDN | **无**（Dart 无 `NetworkImage`/`FontLoader`，未声明资源与字体，图标为内置 Material Icons） |
 | 本地数据 | 全部在应用私有目录、`allowBackup=false`：`accounts_cfg`（账号/完整手机号/凭据/设备与别名）、`usage_history_v1`（本地用水账本）、`water_usage_settings`、`auto_tasks`、`task_risk_consent`、`app_updates`、`appearance_settings`（旧键保留）、Flutter 的 `flutter.theme.*`、`flutter.wallet.pending_recharge.*`，以及 F2 新增的 `flutter.legal.*` |
 | 统计 / 崩溃上报 / 广告 | **无**（依赖清单与代码均无相关 SDK） |
@@ -708,7 +709,7 @@
 6. **钱包与充值（必须真机真实账号）**：首页额度卡 → 钱包段 → 余额/产品来自服务端；选择产品 → 确认框 →「确认并前往支付宝」→ 取消返回提示「已取消支付」；支付成功提示并刷新余额；待核对订单可「查询本次充值结果」。**真实扣款，仅在有需求时测试。**
 7. **统计/账单（必须真机）**：首页三张统计卡显示今日/本月/本年金额+水量；点任一卡 → 消费记录 →「加载更多账单」追加、支付明细可展开、水量/金额与核心一致。
 8. **任务（必须真机，需真实账号）**：首次进入任务页 → 风险提示（不可关闭）→ 确认 →「运行今日任务」→ 通知栏进度；运行中退后台再回来 → 进度与逐账号状态更新；结束后记录按账号分组显示时间/结果/已核验积分；点「仅看失败」→ 只保留失败记录，计数变「N 条失败记录」，无失败时显示「没有失败记录」。
-9. **设置/更新（真机/模拟器）**：水量显示与兑换比例（开关/金额 0 被 Kotlin 拒绝/恢复默认 0.16 与 500）；应用更新（当前版本、检查更新、前往下载、四档自动检查频率）；关于（版本、开源地址、许可证、支持开发者链接、免责声明）。
+9. **设置/更新（真机/模拟器）**：水量显示与兑换比例（开关/金额 0 被 Kotlin 拒绝/恢复默认 0.16 与 500）；应用更新（当前版本、检查更新、前往下载、四档自动检查频率）；关于（版本、上游项目、许可证、免责声明）。
 10. **自动任务（必须真机）**：我的 →「自动任务」→ 开启 → 预期申请通知权限；点「每日执行时间」→ 时间选择器为中文 24 小时制 → 保存后摘要变「每天 HH:mm」；未授权精确闹钟时显示「待授权」+「允许定时执行」→ 跳系统「闹钟与提醒」页，返回后状态刷新；「忽略电池优化」→ 跳系统页，返回后显示「已忽略电池优化」；关闭开关 → 摘要「已关闭」。
 11. **二次确认（真机）**：删除账号/删除设备/复制敏感凭据/充值确认 → 均先弹出确认框；取消不执行。
 12. **事件流表现（真机）**：启动/停止设备、运行任务、切换账号、检查更新时，页面状态无需手动刷新即可更新（首页设备按钮、任务进度、账号状态 Chip、更新提示）。
@@ -802,7 +803,7 @@
 1. 入口/可发现性（6）：首页刷新按钮消失（仅下拉）；「同步设备」按钮与 4 类同步反馈消失；设备台数与「点击卡片选择默认」提示消失；默认设备文字徽标改图钉；设备管理对话框拆分且不再显示设备号；切换账号入口从 3 处收敛为 1 处。
 2. 文案/信息（9）：未登录/未完成用水登录/无设备三类提示重写；统计说明移入弹窗；「外观」副标题不再显示当前模式；任务空态与条数文案重写；额度详情标题与账号名变化；风险提示弹出时机改为数据加载后；任务记录图标 5 档简化为 3 档；登录返回提示与回前台全量状态检测消失；账号空态不再提「手动填写登录信息」（该入口在原工程也未接线）。
 3. 交互/校验（5）：登录失败由 Toast 改内联错误；新增 60 秒重发倒计时；水量设置由即时校验改保存后报错；相机权限引导改底部弹窗；复制登录信息不再展示明文（隐私改进）。
-4. 已决定的刻意差异（5）：D28 重新登录不预填手机号；D39 积分/消费拆页；D61 支持开发者仅主页链接；未登录首页整页空态；无应用内 APK 下载/安装。（D22「无冷热图标」在报告中判为**完整**，不计入 P2。）
+4. 已决定的刻意差异（5）：D28 重新登录不预填手机号；D39 积分/消费拆页；D61 支持开发者入口（P1 已移除）；未登录首页整页空态；无应用内 APK 下载/安装。（D22「无冷热图标」在报告中判为**完整**，不计入 P2。）
 5. 新增能力（2）：新增重复设备预览与保存提示；消费记录账号筛选。
 6. 需人工复核（1）：运行记录 80 条上限失效（`ui/TaskScreen.kt:46,61,229` 有 `MAX_VISIBLE_TASK_LOGS=80`，新工程直接渲染全部记录）。
 
@@ -1450,3 +1451,47 @@
 - `THIRD_PARTY_NOTICES.md` 与 `LicenseRegistry` 需要同步更新；新增原生依赖时先在 `build.gradle.kts` 查许可证，再登记并加入 `third_party_licenses.dart`。
 - 许可证说明更新未提升 `kLegalVersion`；如未来改变用户权利义务，才需要提升并接受一次重新同意。
 - 发布 APK 前再次确认 `secrets.properties` 未被跟踪、CI 只使用 Secrets，并评估反编译提取风险。
+
+## P1（阶段二）：图标留白、移除赞助入口、发布包清洁度
+
+> 分支 `feature/v2-polish`；tag `p1-done`。未改 Kotlin CORE；P1 只动图标源/导出工具、关于页与文案、隐私事实/说明、文档。
+
+### 1. 图标留白（A）
+
+- 唯一尺寸源改为 `docs/logo/explorations/bowl-drop.svg` 的 `data-icon-mark-size="50"`；`export_logo.py` 读取它生成前景/单色层，不再写死 66dp。未手改生成的 XML。
+- 实测（`flutter_app/tool/check_icon_padding.py`，渲染像素后量外接矩形）：
+  - 前景：**50.00 × 48.80dp**，中心 (54.00, 54.00)dp，最大半径 25.97dp（≤33dp 安全圆）。
+  - 单色：同上。
+  - 启动页（有底色，240dp 画布/160dp 圆）：图形 111.11dp = **69.44%**；无底色（288/192）同样 69.44%。
+- 预览：`docs/logo/preview.png` 已改为最终图形的圆形/圆角方形/水滴形 × 浅色/深色/单色；由 `docs/logo/tools/build_preview.py` 生成。
+- Android 12+ 启动页仍复用 `@drawable/ic_launcher_foreground` + `windowSplashScreenIconBackgroundColor`（有底色规格）。
+
+### 2. 移除赞助入口（B）
+
+- 删除：关于页「支持开发者」`ListItem`、`_openSupport()`、`MeStrings.aboutSupport/aboutSupportValue/aboutSupportUrl`；隐私说明与 `docs/privacy-facts.md` 的「支持开发者 / 爱发电」条目；`UI_SPEC`、`bridge-coverage`、`parity-report` 的当前描述。
+- 仓库原本没有 `.github/FUNDING.yml`、二维码/海报资源与 pubspec 资源声明，无需删除；README 无赞助按钮/徽章。
+- 保留：README「与上游项目的关系」、关于页「上游项目 / 1.0.0 · 基于 life-798（MIT）修改」与上游仓库链接。
+- 全仓剩余命中只在 `legacy/`（上游基线，刻意不改）与历史决策记录（D61 等，已标注 P1 移除）。
+
+### 3. 发布包清洁度（C）
+
+- 组件画廊仅 `about_page.dart` 的 `if (kDebugMode)` 分支引用；`features/debug/gallery/**` 只有该分支可达，未发现其它 Playground/调试页。
+- 本机 release 构建（无签名环境变量时临时用 `%USERPROFILE%\.android\debug.keystore` 作为四件套，仅本次 shell；未改仓库签名配置）：`flutter build apk --release --target-platform android-arm64` → 28.7 MB。
+- 解出 `lib/arm64-v8a/libapp.so` 后按 ASCII/UTF-8/UTF-16LE 三种编码检索：`M3Gallery`、`M3GalleryPage`、`组件画廊`、`M3 组件画廊`、`BridgePlayground`、`Bridge Playground`、`Playground`、`调试入口`、`GalleryStrings`、`features/debug/gallery` **全部 0 命中**。
+- release Manifest：`package=com.dayu.zhishui`、`versionCode=1`、`versionName=1.0.0`、minSdk 33、targetSdk 35；无 `debuggable`/`testOnly`；权限仍为原有 9 项 + `POST_PROMOTED_NOTIFICATIONS`（F5 已登记）+ SDK 自动合并的网络状态权限，无新增。
+
+### 4. 验证（本机实测，2026-12-04）
+
+| 命令 | 结果 |
+|---|---|
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter test` | **320 通过** |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（96 tasks） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功** |
+| `flutter build apk --release --target-platform android-arm64`（临时 debug 签名） | **成功**（28.7 MB） |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE） |
+| `bash flutter_app/tool/check_core_vs_tag.sh` | **OK**（3 个基线文件） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| `python flutter_app/tool/check_icon_padding.py` | **OK**（数值见上） |
+| 密钥检查 | `git check-ignore -v secrets.properties` 有输出；历史为空 |
+

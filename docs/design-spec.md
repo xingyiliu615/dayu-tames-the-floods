@@ -135,7 +135,7 @@
 | 512 展示图 | 由同一 SVG 按 512/1200 比例重排；README 使用 | `docs/logo/logo-512.svg`、`logo-512.png` |
 | 应用内标识 | 512 纸底方形，碗/水珠放大到 90%；关于页徽章使用 | `docs/logo/logo-mark.svg`、`logo-mark.png`、`flutter_app/assets/logo/logo-mark.png` |
 | 自适应图标背景 | 固定 `#00677D`，不跟随动态取色；保证纸色前景始终可辨 | `res/values*` 的 `ic_launcher_background` |
-| 自适应图标前景 | 108dp，碗/水珠落在 66dp 安全区；纸色碗 + 深色碗内 + 浅青水珠 | `res/drawable/ic_launcher_foreground.xml` |
+| 自适应图标前景 | 108dp，图形外接矩形 50×48.8dp（≤52×52dp，居中），落在 66dp 安全区；纸色碗 + 深色碗内 + 浅青水珠 | `res/drawable/ic_launcher_foreground.xml` |
 | 单色层 | 108dp 实心碗 + 水珠，系统按壁纸着色 | `res/drawable/ic_launcher_monochrome.xml` |
 | Android 12+ 启动页 | 复用前景层；图标底固定 `#00677D`；启动页底色仍随浅/深色资源 | `res/values-v31/styles.xml`、`values*` |
 | 通知小图标 | 只保留 Logo 的水滴，24dp 下比整只碗清楚；纯白 alpha | `res/drawable/ic_water_drop.xml` |

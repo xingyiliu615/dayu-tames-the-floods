@@ -2,11 +2,15 @@
 <!--
   探索稿：一只空碗，上方悬着一滴即将落下的水。
   单色器皿 + 种子色水珠，无文字；1024 × 1024 画布，碗体水平居中、整体位于画面中心下方约 40px，水珠悬在上方。
+  data-icon-mark-size 是 Android 图标前景/单色层的目标外接矩形宽度（dp，108dp 画布）：
+  50dp 使外接矩形约 50.0 × 48.8dp（≤52 × 52dp），并让启动页图形约为所在圆直径的 69.4%（≤70%）。
+  export_logo.py 读取该值，不再把 66dp 写死在脚本里。
 -->
 <svg xmlns="http://www.w3.org/2000/svg"
     width="1024"
     height="1024"
-    viewBox="0 0 1024 1024">
+    viewBox="0 0 1024 1024"
+    data-icon-mark-size="50">
     <g id="bowl-drop" transform="translate(-88 -195.5)" stroke="none">
 
         <!-- 碗身。 -->

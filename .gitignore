@@ -33,6 +33,10 @@ local.properties
 *.tmp
 *.bak
 
+# Python tool caches
+__pycache__/
+*.pyc
+
 # 敏感配置（API 地址、签名盐值等），不提交到版本控制
 secrets.properties
 

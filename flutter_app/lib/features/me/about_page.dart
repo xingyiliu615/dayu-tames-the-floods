@@ -126,13 +126,6 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                     leading: const Icon(Icons.description_outlined),
                   ),
                   ListItem(
-                    title: MeStrings.aboutSupport,
-                    subtitle: MeStrings.aboutSupportValue,
-                    leading: const Icon(Icons.favorite_outline),
-                    showChevron: true,
-                    onTap: _openSupport,
-                  ),
-                  ListItem(
                     title: MeStrings.aboutContact,
                     subtitle: MeStrings.aboutContactValue,
                     leading: const Icon(Icons.support_agent),
@@ -240,14 +233,6 @@ class _AboutPageState extends ConsumerState<AboutPage> {
     final outcome = await ref
         .read(updateControllerProvider.notifier)
         .openUrl(MeStrings.aboutProjectUrl);
-    if (!mounted || !outcome.isError) return;
-    _showLinkError(outcome.message);
-  }
-
-  Future<void> _openSupport() async {
-    final outcome = await ref
-        .read(updateControllerProvider.notifier)
-        .openUrl(MeStrings.aboutSupportUrl);
     if (!mounted || !outcome.isError) return;
     _showLinkError(outcome.message);
   }

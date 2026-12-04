@@ -172,9 +172,6 @@ abstract final class MeStrings {
   static const String aboutContactValue = 'GitHub Issues · 收到通知后会及时处理';
   static const String aboutContactUrl =
       'https://github.com/dayu-zhishui/dayu-zhishui/issues';
-  static const String aboutSupport = '支持开发者';
-  static const String aboutSupportValue = '通过爱发电支持开发与维护';
-  static const String aboutSupportUrl = 'https://afdian.com/a/liaoruo';
   static const String aboutDisclaimerTitle = '免责声明';
   static const String aboutDisclaimer =
       '本项目为非官方客户端，与慧生活798服务提供方无关；按现状提供，不对可用性、准确性或使用结果作保证，'
