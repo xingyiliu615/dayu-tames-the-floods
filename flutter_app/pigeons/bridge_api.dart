@@ -122,6 +122,12 @@ class DashboardSummary {
   UsageSummary usage;
   String appLoginStatusText;
   String alipayLoginStatusText;
+
+  /// 是否成功拿到积分接口的明确响应（网络失败时为 false，不弹“未开通”提示）。
+  bool pointsKnown;
+
+  /// 服务端是否已有可用积分档案；pointsKnown && !pointsEnabled 时才提示去官方开通。
+  bool pointsEnabled;
 }
 
 class AccountSummary {
@@ -253,6 +259,12 @@ class ScoreLogEntry {
   String scoreText;
   String title;
   bool isIncome;
+}
+
+/// 一键开启积分（自动完成一次官方签到）的结果。
+class PointsActivationResult {
+  bool success;
+  String message;
 }
 
 /// 单个账号的积分概览（复用核心 ScoreUiStateFactory，账号名脱敏）。
@@ -530,6 +542,16 @@ abstract class ScoreApi {
   /// 全部已登录账号的积分概览（复用核心 ScoreUiStateFactory，账号名脱敏）。
   @async
   List<ScoreAccountOverview> loadScoreOverview();
+
+  /// 打开官方慧生活798 App 的首页；未安装时尝试打开应用商店搜索。
+  /// 返回 false 表示两者都没有可处理的应用，页面给出手动搜索提示。
+  @async
+  bool openOfficialApp();
+
+  /// 用当前账号完成一次官方积分签到，用于创建/激活积分档案。
+  /// 只在用户明确点击「一键开启积分」时调用；会写入签到、可能获得今日积分。
+  @async
+  PointsActivationResult activatePoints();
 }
 
 @HostApi()

@@ -506,6 +506,8 @@ DashboardSummary _loggedOutDashboard() => DashboardSummary(
   usage: fakeUsageSummary(),
   appLoginStatusText: '未完成',
   alipayLoginStatusText: '未完成',
+  pointsKnown: false,
+  pointsEnabled: false,
 );
 
 class _AuthExpiredDeviceRepository extends FakeDeviceRepository {

@@ -112,6 +112,8 @@ DashboardSummary fakeDashboard() => DashboardSummary(
   usage: fakeUsageSummary(),
   appLoginStatusText: '已登录',
   alipayLoginStatusText: '已登录',
+  pointsKnown: true,
+  pointsEnabled: true,
 );
 
 // ============================ 设备 ============================

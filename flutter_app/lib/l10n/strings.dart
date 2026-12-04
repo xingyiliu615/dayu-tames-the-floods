@@ -86,6 +86,29 @@ abstract final class AppStrings {
       '只结束本机的接水监测，不会再次向设备发送停止指令。若设备仍在出水，请先在设备上停止；本次账单稍后可在消费记录中查看。';
   static const String deviceOtherAccountRunning = '另一个账号正在接水，请切换到该账号查看。';
 
+  // ============================ 积分开通 ============================
+  static const String pointsCardTitle = '积分功能尚未开通';
+  static const String pointsCardMessage = '在官方客户端完成一次积分签到后，即可在本应用使用积分与任务。';
+  static const String pointsCardAction = '去开通';
+  static const String pointsPromptTitle = '开启积分功能';
+  static const String pointsPromptMessage =
+      '这个账号在服务端还没有积分档案。请到官方「慧生活798」App/小程序完成一次积分签到，'
+      '然后回到本应用重新检测；如果仍不可用，请重新登录当前账号。';
+  static const String pointsOpenOfficial = '去官方应用完成签到';
+  static const String pointsActivate = '一键开启积分（自动签到）';
+  static const String pointsActivateHint = '会使用当前账号完成一次官方签到，可能获得今日积分。';
+  static const String pointsActivating = '正在开启积分…';
+  static const String pointsActivateFailedTitle = '自动开启失败';
+  static const String pointsRecheck = '我已签到，重新检测';
+  static const String pointsLater = '稍后再说';
+  static const String pointsStillDisabledTitle = '仍未检测到积分';
+  static const String pointsStillDisabledMessage =
+      '如果已经在官方客户端完成签到，请重新登录当前账号后再试。';
+  static const String pointsRelogin = '重新登录当前账号';
+  static const String pointsEnabledToast = '积分功能已开启';
+  static const String pointsOpenOfficialFailed = '未找到官方应用或应用商店，请手动搜索「慧生活798」。';
+  static const String pointsReloginHint = '完成签到后，请重新登录当前账号以刷新积分档案。';
+
   static const String continueWaterLogin = '尚未登录';
   static const String continueWaterLoginMessage =
       '请前往「我的」页，用同一手机号短信登录，完成后即可控制设备。';

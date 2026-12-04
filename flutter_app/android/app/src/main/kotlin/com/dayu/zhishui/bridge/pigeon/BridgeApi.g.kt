@@ -694,7 +694,11 @@ data class DashboardSummary (
   val devices: List<DeviceInfo>,
   val usage: UsageSummary,
   val appLoginStatusText: String,
-  val alipayLoginStatusText: String
+  val alipayLoginStatusText: String,
+  /** 是否成功拿到积分接口的明确响应（网络失败时为 false，不弹“未开通”提示）。 */
+  val pointsKnown: Boolean,
+  /** 服务端是否已有可用积分档案；pointsKnown && !pointsEnabled 时才提示去官方开通。 */
+  val pointsEnabled: Boolean
 )
  {
   companion object {
@@ -711,7 +715,9 @@ data class DashboardSummary (
       val usage = pigeonVar_list[9] as UsageSummary
       val appLoginStatusText = pigeonVar_list[10] as String
       val alipayLoginStatusText = pigeonVar_list[11] as String
-      return DashboardSummary(accountTitle, accountSubtitle, scoreTitle, scoreSubtitle, hasAccount, hasAppToken, hasDevices, accountCount, devices, usage, appLoginStatusText, alipayLoginStatusText)
+      val pointsKnown = pigeonVar_list[12] as Boolean
+      val pointsEnabled = pigeonVar_list[13] as Boolean
+      return DashboardSummary(accountTitle, accountSubtitle, scoreTitle, scoreSubtitle, hasAccount, hasAppToken, hasDevices, accountCount, devices, usage, appLoginStatusText, alipayLoginStatusText, pointsKnown, pointsEnabled)
     }
   }
   fun toList(): List<Any?> {
@@ -728,6 +734,8 @@ data class DashboardSummary (
       usage,
       appLoginStatusText,
       alipayLoginStatusText,
+      pointsKnown,
+      pointsEnabled,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -738,7 +746,7 @@ data class DashboardSummary (
       return true
     }
     val other = other as DashboardSummary
-    return BridgeApiPigeonUtils.deepEquals(this.accountTitle, other.accountTitle) && BridgeApiPigeonUtils.deepEquals(this.accountSubtitle, other.accountSubtitle) && BridgeApiPigeonUtils.deepEquals(this.scoreTitle, other.scoreTitle) && BridgeApiPigeonUtils.deepEquals(this.scoreSubtitle, other.scoreSubtitle) && BridgeApiPigeonUtils.deepEquals(this.hasAccount, other.hasAccount) && BridgeApiPigeonUtils.deepEquals(this.hasAppToken, other.hasAppToken) && BridgeApiPigeonUtils.deepEquals(this.hasDevices, other.hasDevices) && BridgeApiPigeonUtils.deepEquals(this.accountCount, other.accountCount) && BridgeApiPigeonUtils.deepEquals(this.devices, other.devices) && BridgeApiPigeonUtils.deepEquals(this.usage, other.usage) && BridgeApiPigeonUtils.deepEquals(this.appLoginStatusText, other.appLoginStatusText) && BridgeApiPigeonUtils.deepEquals(this.alipayLoginStatusText, other.alipayLoginStatusText)
+    return BridgeApiPigeonUtils.deepEquals(this.accountTitle, other.accountTitle) && BridgeApiPigeonUtils.deepEquals(this.accountSubtitle, other.accountSubtitle) && BridgeApiPigeonUtils.deepEquals(this.scoreTitle, other.scoreTitle) && BridgeApiPigeonUtils.deepEquals(this.scoreSubtitle, other.scoreSubtitle) && BridgeApiPigeonUtils.deepEquals(this.hasAccount, other.hasAccount) && BridgeApiPigeonUtils.deepEquals(this.hasAppToken, other.hasAppToken) && BridgeApiPigeonUtils.deepEquals(this.hasDevices, other.hasDevices) && BridgeApiPigeonUtils.deepEquals(this.accountCount, other.accountCount) && BridgeApiPigeonUtils.deepEquals(this.devices, other.devices) && BridgeApiPigeonUtils.deepEquals(this.usage, other.usage) && BridgeApiPigeonUtils.deepEquals(this.appLoginStatusText, other.appLoginStatusText) && BridgeApiPigeonUtils.deepEquals(this.alipayLoginStatusText, other.alipayLoginStatusText) && BridgeApiPigeonUtils.deepEquals(this.pointsKnown, other.pointsKnown) && BridgeApiPigeonUtils.deepEquals(this.pointsEnabled, other.pointsEnabled)
   }
 
   override fun hashCode(): Int {
@@ -755,10 +763,12 @@ data class DashboardSummary (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.usage)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.appLoginStatusText)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.alipayLoginStatusText)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.pointsKnown)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.pointsEnabled)
     return result
   }
   override fun toString(): String {
-    return "DashboardSummary(accountTitle=$accountTitle, accountSubtitle=$accountSubtitle, scoreTitle=$scoreTitle, scoreSubtitle=$scoreSubtitle, hasAccount=$hasAccount, hasAppToken=$hasAppToken, hasDevices=$hasDevices, accountCount=$accountCount, devices=$devices, usage=$usage, appLoginStatusText=$appLoginStatusText, alipayLoginStatusText=$alipayLoginStatusText)"
+    return "DashboardSummary(accountTitle=$accountTitle, accountSubtitle=$accountSubtitle, scoreTitle=$scoreTitle, scoreSubtitle=$scoreSubtitle, hasAccount=$hasAccount, hasAppToken=$hasAppToken, hasDevices=$hasDevices, accountCount=$accountCount, devices=$devices, usage=$usage, appLoginStatusText=$appLoginStatusText, alipayLoginStatusText=$alipayLoginStatusText, pointsKnown=$pointsKnown, pointsEnabled=$pointsEnabled)"
   }
 }
 
@@ -1550,6 +1560,51 @@ data class ScoreLogEntry (
   }
   override fun toString(): String {
     return "ScoreLogEntry(timeText=$timeText, scoreText=$scoreText, title=$title, isIncome=$isIncome)"
+  }
+}
+
+/**
+ * 一键开启积分（自动完成一次官方签到）的结果。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PointsActivationResult (
+  val success: Boolean,
+  val message: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PointsActivationResult {
+      val success = pigeonVar_list[0] as Boolean
+      val message = pigeonVar_list[1] as String
+      return PointsActivationResult(success, message)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      success,
+      message,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PointsActivationResult
+    return BridgeApiPigeonUtils.deepEquals(this.success, other.success) && BridgeApiPigeonUtils.deepEquals(this.message, other.message)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.success)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.message)
+    return result
+  }
+  override fun toString(): String {
+    return "PointsActivationResult(success=$success, message=$message)"
   }
 }
 
@@ -2567,75 +2622,80 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScoreAccountOverview.fromList(it)
+          PointsActivationResult.fromList(it)
         }
       }
       165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskLaneSnapshot.fromList(it)
+          ScoreAccountOverview.fromList(it)
         }
       }
       166.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskRunRecord.fromList(it)
+          TaskLaneSnapshot.fromList(it)
         }
       }
       167.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskRunSnapshot.fromList(it)
+          TaskRunRecord.fromList(it)
         }
       }
       168.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskOverview.fromList(it)
+          TaskRunSnapshot.fromList(it)
         }
       }
       169.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TaskStartResult.fromList(it)
+          TaskOverview.fromList(it)
         }
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PaymentPart.fromList(it)
+          TaskStartResult.fromList(it)
         }
       }
       171.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillRecord.fromList(it)
+          PaymentPart.fromList(it)
         }
       }
       172.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BillPage.fromList(it)
+          BillRecord.fromList(it)
         }
       }
       173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WaterUsageSettingsData.fromList(it)
+          BillPage.fromList(it)
         }
       }
       174.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppearanceSettings.fromList(it)
+          WaterUsageSettingsData.fromList(it)
         }
       }
       175.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutoTaskSettingsData.fromList(it)
+          AppearanceSettings.fromList(it)
         }
       }
       176.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          UpdateCheckResult.fromList(it)
+          AutoTaskSettingsData.fromList(it)
         }
       }
       177.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutoCheckResult.fromList(it)
+          UpdateCheckResult.fromList(it)
         }
       }
       178.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AutoCheckResult.fromList(it)
+        }
+      }
+      179.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           UpdateDownloadState.fromList(it)
         }
@@ -2785,64 +2845,68 @@ private open class BridgeApiPigeonCodec : StandardMessageCodec() {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is ScoreAccountOverview -> {
+      is PointsActivationResult -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is TaskLaneSnapshot -> {
+      is ScoreAccountOverview -> {
         stream.write(165)
         writeValue(stream, value.toList())
       }
-      is TaskRunRecord -> {
+      is TaskLaneSnapshot -> {
         stream.write(166)
         writeValue(stream, value.toList())
       }
-      is TaskRunSnapshot -> {
+      is TaskRunRecord -> {
         stream.write(167)
         writeValue(stream, value.toList())
       }
-      is TaskOverview -> {
+      is TaskRunSnapshot -> {
         stream.write(168)
         writeValue(stream, value.toList())
       }
-      is TaskStartResult -> {
+      is TaskOverview -> {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is PaymentPart -> {
+      is TaskStartResult -> {
         stream.write(170)
         writeValue(stream, value.toList())
       }
-      is BillRecord -> {
+      is PaymentPart -> {
         stream.write(171)
         writeValue(stream, value.toList())
       }
-      is BillPage -> {
+      is BillRecord -> {
         stream.write(172)
         writeValue(stream, value.toList())
       }
-      is WaterUsageSettingsData -> {
+      is BillPage -> {
         stream.write(173)
         writeValue(stream, value.toList())
       }
-      is AppearanceSettings -> {
+      is WaterUsageSettingsData -> {
         stream.write(174)
         writeValue(stream, value.toList())
       }
-      is AutoTaskSettingsData -> {
+      is AppearanceSettings -> {
         stream.write(175)
         writeValue(stream, value.toList())
       }
-      is UpdateCheckResult -> {
+      is AutoTaskSettingsData -> {
         stream.write(176)
         writeValue(stream, value.toList())
       }
-      is AutoCheckResult -> {
+      is UpdateCheckResult -> {
         stream.write(177)
         writeValue(stream, value.toList())
       }
-      is UpdateDownloadState -> {
+      is AutoCheckResult -> {
         stream.write(178)
+        writeValue(stream, value.toList())
+      }
+      is UpdateDownloadState -> {
+        stream.write(179)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -3548,6 +3612,16 @@ interface WalletApi {
 interface ScoreApi {
   /** 全部已登录账号的积分概览（复用核心 ScoreUiStateFactory，账号名脱敏）。 */
   suspend fun loadScoreOverview(): List<ScoreAccountOverview>
+  /**
+   * 打开官方慧生活798 App 的首页；未安装时尝试打开应用商店搜索。
+   * 返回 false 表示两者都没有可处理的应用，页面给出手动搜索提示。
+   */
+  suspend fun openOfficialApp(): Boolean
+  /**
+   * 用当前账号完成一次官方积分签到，用于创建/激活积分档案。
+   * 只在用户明确点击「一键开启积分」时调用；会写入签到、可能获得今日积分。
+   */
+  suspend fun activatePoints(): PointsActivationResult
 
   companion object {
     /** The codec used by ScoreApi. */
@@ -3565,6 +3639,40 @@ interface ScoreApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.loadScoreOverview())
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.ScoreApi.openOfficialApp$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.openOfficialApp())
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.ScoreApi.activatePoints$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.activatePoints())
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
               }

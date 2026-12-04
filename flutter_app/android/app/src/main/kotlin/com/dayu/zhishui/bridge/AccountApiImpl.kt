@@ -40,7 +40,9 @@ class AccountApiImpl(private val context: Context) : AccountApi {
         if (current == null) {
             return@withContext mapDashboard(
                 DashboardUiStateFactory.from(null, accountCount, waterEstimate = waterEstimate),
-                "未登录"
+                "未登录",
+                pointsKnown = false,
+                pointsEnabled = false
             )
         }
         // moved from ConfigActivity.kt:249-263（refreshCurrentScore）+ 265-305（scoreRefreshCallbacks）
@@ -48,7 +50,9 @@ class AccountApiImpl(private val context: Context) : AccountApi {
         if (token.isNullOrBlank()) {
             return@withContext mapDashboard(
                 DashboardUiStateFactory.from(current, accountCount, waterEstimate = waterEstimate),
-                accountTitle(current)
+                accountTitle(current),
+                pointsKnown = false,
+                pointsEnabled = false
             )
         }
         val useApp = !current.hasToken()
@@ -112,7 +116,13 @@ class AccountApiImpl(private val context: Context) : AccountApi {
         } else {
             summary
         }
-        mapDashboard(displaySummary, accountTitle(current))
+        mapDashboard(
+            displaySummary,
+            accountTitle(current),
+            pointsKnown = scoreJson != null,
+            pointsEnabled = scoreJson?.optInt("code", -1) == 0 &&
+                scoreJson.optJSONObject("data") != null
+        )
     }
 
     override suspend fun setCurrentAccount(accountId: String) = withContext(Dispatchers.IO) {
@@ -207,7 +217,12 @@ class AccountApiImpl(private val context: Context) : AccountApi {
         )
     }
 
-    private fun mapDashboard(state: DashboardSummaryUiState, maskedAccountTitle: String): DashboardSummary {
+    private fun mapDashboard(
+        state: DashboardSummaryUiState,
+        maskedAccountTitle: String,
+        pointsKnown: Boolean,
+        pointsEnabled: Boolean
+    ): DashboardSummary {
         val usage = state.usage
         return DashboardSummary(
             accountTitle = maskedAccountTitle,
@@ -239,7 +254,9 @@ class AccountApiImpl(private val context: Context) : AccountApi {
                 showWaterEstimate = usage.showWaterEstimate
             ),
             appLoginStatusText = state.appLoginStatusText,
-            alipayLoginStatusText = state.alipayLoginStatusText
+            alipayLoginStatusText = state.alipayLoginStatusText,
+            pointsKnown = pointsKnown,
+            pointsEnabled = pointsEnabled
         )
     }
 }

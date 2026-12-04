@@ -9,12 +9,17 @@ import 'package:dayu_zhishui/app/nav_bar_scope.dart';
 import 'package:dayu_zhishui/app/app_routes.dart';
 import 'package:dayu_zhishui/app/app_top_bar.dart';
 import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
 import 'package:dayu_zhishui/features/home/home_controller.dart';
 import 'package:dayu_zhishui/features/home/home_state.dart';
+import 'package:dayu_zhishui/features/home/points_prompt_store.dart';
 import 'package:dayu_zhishui/features/home/widgets/home_device_section.dart';
 import 'package:dayu_zhishui/features/home/widgets/home_metrics_section.dart';
 import 'package:dayu_zhishui/features/home/widgets/home_quota_card.dart';
 import 'package:dayu_zhishui/features/home/widgets/home_skeleton.dart';
+import 'package:dayu_zhishui/features/home/widgets/points_activation_card.dart';
+import 'package:dayu_zhishui/features/login/login_page.dart';
 import 'package:dayu_zhishui/l10n/strings.dart';
 import 'package:dayu_zhishui/theme/app_haptics.dart';
 import 'package:dayu_zhishui/theme/app_tokens.dart';
@@ -33,6 +38,12 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage>
     with WidgetsBindingObserver {
   DateTime? _lastResumeRefresh;
+
+  /// 本次启动已经为哪个账号弹过“开启积分”引导，避免每次数据刷新都弹。
+  String? _pointsPromptedAccountId;
+
+  /// 当前是否已有积分引导弹窗打开（防止重复叠加）。
+  bool _pointsSheetOpen = false;
 
   @override
   void initState() {
@@ -129,6 +140,7 @@ class _HomePageState extends ConsumerState<HomePage>
   Widget _dataView(HomeState state, HomeController controller) {
     final width = AppSpacing.widthOf(context);
     final dashboard = state.dashboard!;
+    _maybePromptPoints(state);
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -160,6 +172,18 @@ class _HomePageState extends ConsumerState<HomePage>
             ),
           ),
           const SizedBox(height: AppSpacing.md),
+        ],
+        if (state.pointsKnown && !state.pointsEnabled) ...[
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: width),
+            child: PointsActivationCard(
+              onTap: () => _showPointsSheet(
+                state.currentAccountId,
+                state.maskedAccount,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
         ],
         Padding(
           padding: EdgeInsets.symmetric(horizontal: width),
@@ -309,6 +333,199 @@ class _HomePageState extends ConsumerState<HomePage>
 
   // ============================ 提示 ============================
 
+  // ============================ 积分开通引导 ============================
+
+  void _maybePromptPoints(HomeState state) {
+    if (!TickerMode.valuesOf(context).enabled) return;
+    if (!state.pointsKnown || state.pointsEnabled || _pointsSheetOpen) return;
+    final accountId = state.currentAccountId;
+    if (accountId.isEmpty || _pointsPromptedAccountId == accountId) return;
+    _pointsPromptedAccountId = accountId;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (!await PointsPromptStore.shouldPrompt(accountId)) return;
+      if (!mounted) return;
+      await _showPointsSheet(accountId, state.maskedAccount);
+    });
+  }
+
+  Future<void> _showPointsSheet(String accountId, String maskedPhone) async {
+    if (_pointsSheetOpen) return;
+    _pointsSheetOpen = true;
+    final action = await CommonBottomSheet.show<_PointsAction>(
+      context,
+      title: AppStrings.pointsPromptTitle,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.md,
+              right: AppSpacing.md,
+              bottom: AppSpacing.sm,
+            ),
+            child: Text(
+              AppStrings.pointsPromptMessage,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome),
+            title: const Text(AppStrings.pointsActivate),
+            subtitle: const Text(AppStrings.pointsActivateHint),
+            onTap: () => Navigator.of(context).pop(_PointsAction.activate),
+          ),
+          ListTile(
+            leading: const Icon(Icons.open_in_new),
+            title: const Text(AppStrings.pointsOpenOfficial),
+            onTap: () => Navigator.of(context).pop(_PointsAction.openOfficial),
+          ),
+          ListTile(
+            leading: const Icon(Icons.refresh),
+            title: const Text(AppStrings.pointsRecheck),
+            onTap: () => Navigator.of(context).pop(_PointsAction.recheck),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_PointsAction.later),
+            child: const Text(AppStrings.pointsLater),
+          ),
+        ],
+      ),
+    );
+    _pointsSheetOpen = false;
+    if (!mounted || action == null) return;
+    switch (action) {
+      case _PointsAction.activate:
+        await _activatePoints(accountId);
+        break;
+      case _PointsAction.openOfficial:
+        await _openOfficial(accountId);
+        break;
+      case _PointsAction.recheck:
+        await ref.read(homeControllerProvider.notifier).refresh();
+        if (!mounted) return;
+        final state = ref.read(homeControllerProvider);
+        if (state.pointsEnabled) {
+          _showMessage(AppStrings.pointsEnabledToast);
+          return;
+        }
+        final relogin = await showCommonDialog(
+          context,
+          title: AppStrings.pointsStillDisabledTitle,
+          message: AppStrings.pointsStillDisabledMessage,
+          confirmText: AppStrings.pointsRelogin,
+          cancelText: AppStrings.pointsLater,
+        );
+        if (!mounted) return;
+        if (relogin == true) {
+          await _openRelogin(maskedPhone, accountId);
+        } else {
+          await PointsPromptStore.dismiss(accountId);
+        }
+        break;
+      case _PointsAction.later:
+        await PointsPromptStore.dismiss(accountId);
+        break;
+    }
+  }
+
+  Future<void> _activatePoints(String accountId) async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        content: Row(
+          children: [
+            const SizedBox(
+              width: AppSpacing.giant,
+              height: AppSpacing.giant,
+              child: CircularProgressIndicator(
+                strokeWidth: AppSizes.progressStroke,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            const Expanded(child: Text(AppStrings.pointsActivating)),
+          ],
+        ),
+      ),
+    );
+    final result = await ref.read(scoreRepositoryProvider).activatePoints();
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
+    switch (result) {
+      case Ok(:final value):
+        if (value.success) {
+          await PointsPromptStore.dismiss(accountId);
+          await ref.read(homeControllerProvider.notifier).refresh();
+          if (!mounted) return;
+          _showMessage(
+            value.message.isEmpty
+                ? AppStrings.pointsEnabledToast
+                : value.message,
+          );
+        } else {
+          await _showActivateFailed(
+            accountId,
+            value.message.isEmpty
+                ? AppStrings.pointsOpenOfficialFailed
+                : value.message,
+          );
+        }
+      case Err(:final error):
+        await _showActivateFailed(accountId, error.message);
+    }
+  }
+
+  Future<void> _showActivateFailed(String accountId, String message) async {
+    final openOfficial = await showCommonDialog(
+      context,
+      title: AppStrings.pointsActivateFailedTitle,
+      message: message,
+      confirmText: AppStrings.pointsOpenOfficial,
+      cancelText: AppStrings.pointsLater,
+    );
+    if (!mounted) return;
+    if (openOfficial == true) {
+      await _openOfficial(accountId);
+    } else {
+      await PointsPromptStore.dismiss(accountId);
+    }
+  }
+
+  Future<void> _openOfficial(String accountId) async {
+    await PointsPromptStore.dismiss(accountId);
+    if (!mounted) return;
+    final result = await ref.read(scoreRepositoryProvider).openOfficialApp();
+    if (!mounted) return;
+    if (result case Ok(:final value)) {
+      if (!value) _showMessage(AppStrings.pointsOpenOfficialFailed);
+    } else {
+      _showMessage(AppStrings.pointsOpenOfficialFailed);
+    }
+  }
+
+  Future<void> _openRelogin(String maskedPhone, String accountId) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => LoginPage(maskedPhone: maskedPhone),
+      ),
+    );
+    if (!mounted || changed != true) {
+      await PointsPromptStore.dismiss(accountId);
+      return;
+    }
+    await ref.read(homeControllerProvider.notifier).refresh();
+    if (!mounted) return;
+    if (ref.read(homeControllerProvider).pointsEnabled) {
+      _showMessage(AppStrings.pointsEnabledToast);
+    } else {
+      await PointsPromptStore.dismiss(accountId);
+    }
+  }
+
   void _showResult(HomeActionResult result) {
     if (result.message.isEmpty) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -367,3 +584,5 @@ class _HomePageState extends ConsumerState<HomePage>
     messenger.showSnackBar(SnackBar(content: Text(result.message)));
   }
 }
+
+enum _PointsAction { activate, openOfficial, recheck, later }

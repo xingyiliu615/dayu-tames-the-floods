@@ -181,6 +181,8 @@ void main() {
           ),
           appLoginStatusText: '',
           alipayLoginStatusText: '',
+          pointsKnown: false,
+          pointsEnabled: false,
         ),
       ),
     );

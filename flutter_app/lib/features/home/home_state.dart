@@ -113,6 +113,12 @@ class HomeState {
 
   bool get hasAppToken => dashboard?.hasAppToken ?? false;
 
+  /// 是否拿到了积分接口的明确响应（网络失败时不弹“未开通”提示）。
+  bool get pointsKnown => dashboard?.pointsKnown ?? false;
+
+  /// 当前账号是否已有可用积分档案。
+  bool get pointsEnabled => dashboard?.pointsEnabled ?? false;
+
   bool get isLoggedOut => status == HomeStatus.empty;
 
   bool get isAuthExpired => status == HomeStatus.authExpired;

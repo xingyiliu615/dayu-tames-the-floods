@@ -555,6 +555,8 @@ class DashboardSummary {
     required this.usage,
     required this.appLoginStatusText,
     required this.alipayLoginStatusText,
+    required this.pointsKnown,
+    required this.pointsEnabled,
   });
 
   String accountTitle;
@@ -581,6 +583,12 @@ class DashboardSummary {
 
   String alipayLoginStatusText;
 
+  /// 是否成功拿到积分接口的明确响应（网络失败时为 false，不弹“未开通”提示）。
+  bool pointsKnown;
+
+  /// 服务端是否已有可用积分档案；pointsKnown && !pointsEnabled 时才提示去官方开通。
+  bool pointsEnabled;
+
   List<Object?> _toList() {
     return <Object?>[
       accountTitle,
@@ -595,6 +603,8 @@ class DashboardSummary {
       usage,
       appLoginStatusText,
       alipayLoginStatusText,
+      pointsKnown,
+      pointsEnabled,
     ];
   }
 
@@ -616,6 +626,8 @@ class DashboardSummary {
       usage: result[9]! as UsageSummary,
       appLoginStatusText: result[10]! as String,
       alipayLoginStatusText: result[11]! as String,
+      pointsKnown: result[12]! as bool,
+      pointsEnabled: result[13]! as bool,
     );
   }
 
@@ -628,7 +640,7 @@ class DashboardSummary {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(accountTitle, other.accountTitle) && _deepEquals(accountSubtitle, other.accountSubtitle) && _deepEquals(scoreTitle, other.scoreTitle) && _deepEquals(scoreSubtitle, other.scoreSubtitle) && _deepEquals(hasAccount, other.hasAccount) && _deepEquals(hasAppToken, other.hasAppToken) && _deepEquals(hasDevices, other.hasDevices) && _deepEquals(accountCount, other.accountCount) && _deepEquals(devices, other.devices) && _deepEquals(usage, other.usage) && _deepEquals(appLoginStatusText, other.appLoginStatusText) && _deepEquals(alipayLoginStatusText, other.alipayLoginStatusText);
+    return _deepEquals(accountTitle, other.accountTitle) && _deepEquals(accountSubtitle, other.accountSubtitle) && _deepEquals(scoreTitle, other.scoreTitle) && _deepEquals(scoreSubtitle, other.scoreSubtitle) && _deepEquals(hasAccount, other.hasAccount) && _deepEquals(hasAppToken, other.hasAppToken) && _deepEquals(hasDevices, other.hasDevices) && _deepEquals(accountCount, other.accountCount) && _deepEquals(devices, other.devices) && _deepEquals(usage, other.usage) && _deepEquals(appLoginStatusText, other.appLoginStatusText) && _deepEquals(alipayLoginStatusText, other.alipayLoginStatusText) && _deepEquals(pointsKnown, other.pointsKnown) && _deepEquals(pointsEnabled, other.pointsEnabled);
   }
 
   @override
@@ -637,7 +649,7 @@ class DashboardSummary {
 
   @override
   String toString() {
-    return 'DashboardSummary(accountTitle: $accountTitle, accountSubtitle: $accountSubtitle, scoreTitle: $scoreTitle, scoreSubtitle: $scoreSubtitle, hasAccount: $hasAccount, hasAppToken: $hasAppToken, hasDevices: $hasDevices, accountCount: $accountCount, devices: $devices, usage: $usage, appLoginStatusText: $appLoginStatusText, alipayLoginStatusText: $alipayLoginStatusText)';
+    return 'DashboardSummary(accountTitle: $accountTitle, accountSubtitle: $accountSubtitle, scoreTitle: $scoreTitle, scoreSubtitle: $scoreSubtitle, hasAccount: $hasAccount, hasAppToken: $hasAppToken, hasDevices: $hasDevices, accountCount: $accountCount, devices: $devices, usage: $usage, appLoginStatusText: $appLoginStatusText, alipayLoginStatusText: $alipayLoginStatusText, pointsKnown: $pointsKnown, pointsEnabled: $pointsEnabled)';
   }
 }
 
@@ -1580,6 +1592,57 @@ class ScoreLogEntry {
   @override
   String toString() {
     return 'ScoreLogEntry(timeText: $timeText, scoreText: $scoreText, title: $title, isIncome: $isIncome)';
+  }
+}
+
+/// 一键开启积分（自动完成一次官方签到）的结果。
+class PointsActivationResult {
+  PointsActivationResult({
+    required this.success,
+    required this.message,
+  });
+
+  bool success;
+
+  String message;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      success,
+      message,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PointsActivationResult decode(Object result) {
+    result as List<Object?>;
+    return PointsActivationResult(
+      success: result[0]! as bool,
+      message: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PointsActivationResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(success, other.success) && _deepEquals(message, other.message);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PointsActivationResult(success: $success, message: $message)';
   }
 }
 
@@ -2699,50 +2762,53 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is ScoreLogEntry) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    }    else if (value is ScoreAccountOverview) {
+    }    else if (value is PointsActivationResult) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskLaneSnapshot) {
+    }    else if (value is ScoreAccountOverview) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskRunRecord) {
+    }    else if (value is TaskLaneSnapshot) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskRunSnapshot) {
+    }    else if (value is TaskRunRecord) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskOverview) {
+    }    else if (value is TaskRunSnapshot) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    }    else if (value is TaskStartResult) {
+    }    else if (value is TaskOverview) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    }    else if (value is PaymentPart) {
+    }    else if (value is TaskStartResult) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    }    else if (value is BillRecord) {
+    }    else if (value is PaymentPart) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    }    else if (value is BillPage) {
+    }    else if (value is BillRecord) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    }    else if (value is WaterUsageSettingsData) {
+    }    else if (value is BillPage) {
       buffer.putUint8(173);
       writeValue(buffer, value.encode());
-    }    else if (value is AppearanceSettings) {
+    }    else if (value is WaterUsageSettingsData) {
       buffer.putUint8(174);
       writeValue(buffer, value.encode());
-    }    else if (value is AutoTaskSettingsData) {
+    }    else if (value is AppearanceSettings) {
       buffer.putUint8(175);
       writeValue(buffer, value.encode());
-    }    else if (value is UpdateCheckResult) {
+    }    else if (value is AutoTaskSettingsData) {
       buffer.putUint8(176);
       writeValue(buffer, value.encode());
-    }    else if (value is AutoCheckResult) {
+    }    else if (value is UpdateCheckResult) {
       buffer.putUint8(177);
       writeValue(buffer, value.encode());
-    }    else if (value is UpdateDownloadState) {
+    }    else if (value is AutoCheckResult) {
       buffer.putUint8(178);
+      writeValue(buffer, value.encode());
+    }    else if (value is UpdateDownloadState) {
+      buffer.putUint8(179);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -2835,34 +2901,36 @@ class _PigeonCodec extends StandardMessageCodec {
       case 163:
         return ScoreLogEntry.decode(readValue(buffer)!);
       case 164:
-        return ScoreAccountOverview.decode(readValue(buffer)!);
+        return PointsActivationResult.decode(readValue(buffer)!);
       case 165:
-        return TaskLaneSnapshot.decode(readValue(buffer)!);
+        return ScoreAccountOverview.decode(readValue(buffer)!);
       case 166:
-        return TaskRunRecord.decode(readValue(buffer)!);
+        return TaskLaneSnapshot.decode(readValue(buffer)!);
       case 167:
-        return TaskRunSnapshot.decode(readValue(buffer)!);
+        return TaskRunRecord.decode(readValue(buffer)!);
       case 168:
-        return TaskOverview.decode(readValue(buffer)!);
+        return TaskRunSnapshot.decode(readValue(buffer)!);
       case 169:
-        return TaskStartResult.decode(readValue(buffer)!);
+        return TaskOverview.decode(readValue(buffer)!);
       case 170:
-        return PaymentPart.decode(readValue(buffer)!);
+        return TaskStartResult.decode(readValue(buffer)!);
       case 171:
-        return BillRecord.decode(readValue(buffer)!);
+        return PaymentPart.decode(readValue(buffer)!);
       case 172:
-        return BillPage.decode(readValue(buffer)!);
+        return BillRecord.decode(readValue(buffer)!);
       case 173:
-        return WaterUsageSettingsData.decode(readValue(buffer)!);
+        return BillPage.decode(readValue(buffer)!);
       case 174:
-        return AppearanceSettings.decode(readValue(buffer)!);
+        return WaterUsageSettingsData.decode(readValue(buffer)!);
       case 175:
-        return AutoTaskSettingsData.decode(readValue(buffer)!);
+        return AppearanceSettings.decode(readValue(buffer)!);
       case 176:
-        return UpdateCheckResult.decode(readValue(buffer)!);
+        return AutoTaskSettingsData.decode(readValue(buffer)!);
       case 177:
-        return AutoCheckResult.decode(readValue(buffer)!);
+        return UpdateCheckResult.decode(readValue(buffer)!);
       case 178:
+        return AutoCheckResult.decode(readValue(buffer)!);
+      case 179:
         return UpdateDownloadState.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -3534,6 +3602,46 @@ class ScoreApi {
     )
     ;
     return (pigeonVar_replyValue! as List<Object?>).cast<ScoreAccountOverview>();
+  }
+
+  /// 打开官方慧生活798 App 的首页；未安装时尝试打开应用商店搜索。
+  /// 返回 false 表示两者都没有可处理的应用，页面给出手动搜索提示。
+  Future<bool> openOfficialApp() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.ScoreApi.openOfficialApp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// 用当前账号完成一次官方积分签到，用于创建/激活积分档案。
+  /// 只在用户明确点击「一键开启积分」时调用；会写入签到、可能获得今日积分。
+  Future<PointsActivationResult> activatePoints() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.ScoreApi.activatePoints$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as PointsActivationResult;
   }
 }
 

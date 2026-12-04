@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:dayu_zhishui/app/app_routes.dart';
 import 'package:dayu_zhishui/data/app_error.dart';
@@ -310,12 +311,58 @@ void main() {
     expect(find.text('客厅水表'), findsOneWidget);
     expect(find.byTooltip(AppStrings.deviceMenu), findsWidgets);
   });
+
+  testWidgets('积分未开通自动弹出引导并保留常驻入口', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    _setPhoneSize(tester);
+    await tester.pumpWidget(
+      _app(
+        account: FakeAccountRepository(
+          FakeScenario.data,
+          dashboard: _noPointsDashboard(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.pointsPromptTitle), findsOneWidget);
+    expect(find.text(AppStrings.pointsOpenOfficial), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.pointsLater));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.pointsPromptTitle), findsNothing);
+    expect(find.text(AppStrings.pointsCardTitle), findsOneWidget);
+  });
+
+  testWidgets('一键开启积分会调用原生签到并提示成功', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    _setPhoneSize(tester);
+    final score = FakeScoreRepository(FakeScenario.data);
+    await tester.pumpWidget(
+      _app(
+        account: FakeAccountRepository(
+          FakeScenario.data,
+          dashboard: _noPointsDashboard(),
+        ),
+        score: score,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.pointsActivate));
+    await tester.pumpAndSettle();
+
+    expect(score.activationCalls, 1);
+    expect(find.text(AppStrings.pointsEnabledToast), findsOneWidget);
+  });
 }
 
 Widget _app({
   AccountRepository? account,
   DeviceRepository? devices,
   FakeDeviceStateRepository? state,
+  ScoreRepository? score,
   VoidCallback? onOpenMe,
 }) {
   return ProviderScope(
@@ -333,7 +380,7 @@ Widget _app({
         FakeWalletRepository(FakeScenario.data),
       ),
       scoreRepositoryProvider.overrideWithValue(
-        FakeScoreRepository(FakeScenario.data),
+        score ?? FakeScoreRepository(FakeScenario.data),
       ),
       statsRepositoryProvider.overrideWithValue(
         FakeStatsRepository(FakeScenario.data),
@@ -354,8 +401,24 @@ void _setPhoneSize(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-DashboardSummary _loggedOutDashboard() => DashboardSummary(
-  accountTitle: '未登录',
+DashboardSummary _noPointsDashboard() => DashboardSummary(
+  accountTitle: '默认账户',
+  accountSubtitle: '登录已完成',
+  scoreTitle: '--',
+  scoreSubtitle: '钱包 ¥0.00 + 积分未开通',
+  hasAccount: true,
+  hasAppToken: true,
+  hasDevices: true,
+  accountCount: 1,
+  devices: fakeDevices(),
+  usage: fakeUsageSummary(),
+  appLoginStatusText: '已登录',
+  alipayLoginStatusText: '已登录',
+  pointsKnown: true,
+  pointsEnabled: false,
+);
+
+DashboardSummary _loggedOutDashboard() => DashboardSummary(  accountTitle: '未登录',
   accountSubtitle: '完成用水登录后即可使用设备',
   scoreTitle: '--',
   scoreSubtitle: '登录后查看积分与钱包',
@@ -367,6 +430,8 @@ DashboardSummary _loggedOutDashboard() => DashboardSummary(
   usage: fakeUsageSummary(),
   appLoginStatusText: '未完成',
   alipayLoginStatusText: '未完成',
+  pointsKnown: false,
+  pointsEnabled: false,
 );
 
 class _HangingAccountRepository extends FakeAccountRepository {

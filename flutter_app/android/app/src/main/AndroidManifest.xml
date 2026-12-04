@@ -23,6 +23,9 @@
     <queries>
         <!-- 原工程：支付宝包可见性 -->
         <package android:name="com.eg.android.AlipayGphone" />
+        <!-- P11：积分未开通时跳转官方客户端；仅包可见性声明，不新增权限/导出组件 -->
+        <package android:name="com.cloudora.android" />
+        <package android:name="com.hnkzy.smartLife" />
         <!-- Flutter：文本处理插件所需的包可见性声明 -->
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

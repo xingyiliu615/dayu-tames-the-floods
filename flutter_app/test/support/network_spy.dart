@@ -242,6 +242,13 @@ class SpyScoreRepository implements ScoreRepository {
     _spy.record('score.loadScoreOverview');
     return _inner.loadScoreOverview();
   }
+
+  @override
+  Future<Result<bool>> openOfficialApp() => _inner.openOfficialApp();
+
+  @override
+  Future<Result<PointsActivationResult>> activatePoints() =>
+      _inner.activatePoints();
 }
 
 class SpySettingsRepository implements SettingsRepository {
