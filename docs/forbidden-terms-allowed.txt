@@ -1,0 +1,19 @@
+# 禁用词检查豁免（flutter_app/tool/check_forbidden_terms.sh）
+#
+# 这些文件中的 GPL-3.0 来源/许可声明是分发派生代码时必须保留的，
+# 按 2026-12-04 的决定（P2 选项 A）保留，不做文字清除。
+# 每行格式：路径|理由；空行与 # 开头行忽略。
+NOTICE.md|GPL-3.0 来源与许可声明（分发必需）
+THIRD_PARTY_NOTICES.md|第三方许可证清单（分发必需）
+README.md|项目致谢与许可证说明（分发必需）
+CHANGELOG.md|许可证变更记录（分发必需）
+docs/THIRD_PARTY_REUSE.md|第三方代码复用登记（合规记录）
+docs/PROGRESS.md|历史决策与交接记录（不得改写历史）
+docs/design-spec.md|派生设计值的逐项来源与出处
+docs/rename-allowed.txt|改名检查的历史豁免说明
+flutter_app/assets/legal/disclaimer.md|应用内免责声明中的来源致谢
+flutter_app/assets/legal/licenses.md|应用内许可与来源页
+flutter_app/lib/features/legal/third_party_licenses.dart|LicenseRegistry 登记条目
+flutter_app/lib/theme/app_tokens.dart|派生文件头的 GPL-3.0 来源声明
+flutter_app/lib/theme/app_color_scheme.dart|派生文件头的 GPL-3.0 来源声明
+flutter_app/lib/widgets/info_header.dart|派生文件头的 GPL-3.0 来源声明

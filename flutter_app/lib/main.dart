@@ -9,7 +9,7 @@ import 'package:dayu_zhishui/theme/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // F8：在首帧前登记上游项目、FlClash 派生代码与原生依赖的许可证条目。
+  // F8：在首帧前登记上游项目、派生代码与原生依赖的许可证条目。
   registerThirdPartyLicenses();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // 启动时读取本机设置：主题与使用须知同意记录都来自 shared_preferences。

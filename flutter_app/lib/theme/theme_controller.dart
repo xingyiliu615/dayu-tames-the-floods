@@ -1,4 +1,4 @@
-// Riverpod 主题控制器。FlClash 同样以 Riverpod 管理主题（`lib/manager/theme_manager.dart`）。
+// Riverpod 主题控制器。
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';

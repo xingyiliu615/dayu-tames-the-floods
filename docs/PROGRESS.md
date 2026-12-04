@@ -167,6 +167,7 @@
 - D118（F8/秘密审计）：`git ls-files` 无 `secrets.properties`、keystore/jks/p12；`git log --all -- secrets.properties` 与 keystore 历史为空；`-S SIGN_SALT/API_GATEWAY` 只命中构建配置键、`secrets.properties.example` 占位值与历史文档，没有真实值；未改写历史。**风险（仅记 PROGRESS，不写用户文档）**：Release APK 的 `BuildConfig` 内嵌 API 地址/签名盐值等参数可被反编译提取；是否公开发布 APK 由用户决定，发布前应假设参数可被读取并评估轮换/分发策略。(2026-12-04)
 - D119（F8/验证）：`flutter analyze` 0 issue；`flutter test` **320 通过**（新增许可证页/许可与来源/联系入口测试）；`flutter build apk --debug --target-platform android-arm64` 成功；`check_core_unchanged.sh` OK（34 个 CORE）；`check_rename.sh` OK；`LICENSE-MIT` 与 `pre-flutter:LICENSE` diff 为空；API 37 模拟器打开关于页、Flutter 许可证页与「许可与来源」页，均正常。当前 Flutter 应用未打包服务方 Logo、服务方截图或第三方字体；`legacy/` 上游基线不参与默认构建。(2026-12-04)
 - D120（P1/图标与赞助）：自适应图标前景/单色层的图形外接矩形改为 **50.00 × 48.80dp**（≤52×52dp，居中于 54,54），启动页复用同层时占所在圆直径 **69.44%**（≤70%）；由 `bowl-drop.svg` 的 `data-icon-mark-size="50"` 驱动 `export_logo.py`，不手改生成的 XML。移除关于页「支持开发者」入口、爱发电链接与文案、隐私说明/事实中的对应条目；仓库原本没有 `FUNDING.yml` 与二维码资源。`docs/logo/preview.png` 改为最终图形的圆形/圆角方形/水滴形 × 浅色/深色/单色预览。（2026-12-04）
+- D121（P2/第三方提及）：P2 第 1 步判定存在明确声明的 GPL-3.0 派生源码（D13、`NOTICE.md`、`docs/THIRD_PARTY_REUSE.md`）。按用户 2026-12-04 的决定（选项 A）**保留 GPL-3.0 与必要署名**，只清理非必要提及；新增 `check_forbidden_terms.sh` + `docs/forbidden-terms-allowed.txt`（14 个必要声明文件）。不删除/改写历史。（2026-12-04）
 
 
 ## 会话 9：完整性核对（原功能 → 新位置）
@@ -1494,4 +1495,63 @@
 | `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
 | `python flutter_app/tool/check_icon_padding.py` | **OK**（数值见上） |
 | 密钥检查 | `git check-ignore -v secrets.properties` 有输出；历史为空 |
+
+## P2（阶段二）：第三方项目提及清理（受限执行）
+
+> 分支 `feature/v2-polish`；tag `p2-done`。**未改任何可执行代码**，只改注释、文档与新增检查脚本。
+> P2 第 1 步触发停止条件：存在明确声明的 GPL-3.0 派生源码；按用户 2026-12-04 的决定（选项 A）保留 GPL-3.0 与必要署名，只清理非必要提及。
+
+### 1. 判定（只读）
+
+| 证据 | 内容 |
+|---|---|
+| `docs/THIRD_PARTY_REUSE.md:10-19` | 上游项目 GPL-3.0，关系为「复用/改写」，派生文件 `lib/theme/*`、`lib/widgets/*` |
+| `NOTICE.md:6-8,31-65` | 项目因复用该 GPL 代码整体按 GPL-3.0；`:44-63` 列出 16 个派生文件 |
+| `docs/PROGRESS.md:62`（D13） | 许可证选项 [A]：复用/改写组件，`LICENSE` 改 GPL-3.0，新增 `NOTICE` |
+| `LICENSE:1-2` | GPL-3.0 全文 |
+| 代码头 | `app_tokens.dart:1-3`、`app_color_scheme.dart:2`、`info_header.dart:1-2` 有 “Portions derived … See NOTICE” |
+
+> 声明与代码不完全一致：`NOTICE.md` 列 16 个派生文件，实际只有 3 个文件头有明确的 “Portions derived” 行；本次未擅自补/删声明。
+
+### 2. 已清理的非必要提及
+
+- `AGENTS.md` §1 背景、§7 状态管理、§D 第三方复用示例：改为中性说法，不再指名具体项目。
+- `flutter_app/lib/theme/theme_controller.dart`、`lib/app/app_routes.dart`、`lib/main.dart` 的注释：去掉对照性提及，只保留功能描述。
+- `docs/UI_SPEC.md` 的边距来源：改为「设计规范实测值」。
+- 未改任何可执行代码、类名、方法名、变量名或行为。
+
+### 3. 保留的必要声明（GPL-3.0 合规）
+
+- `LICENSE`、`NOTICE.md`、`THIRD_PARTY_NOTICES.md`、`README.md`（致谢/许可段）、`CHANGELOG.md`。
+- `docs/THIRD_PARTY_REUSE.md`、`docs/PROGRESS.md`（历史决策，不改写历史）、`docs/design-spec.md`（派生设计值出处）。
+- 3 个派生源码文件头、`third_party_licenses.dart`、`assets/legal/licenses.md`、`assets/legal/disclaimer.md`。
+- `docs/rename-allowed.txt`（改名检查的历史豁免说明）。
+
+### 4. 检查脚本
+
+- 新增 `flutter_app/tool/check_forbidden_terms.sh`：用字符串片段拼接搜索词，`git grep` 不区分大小写扫描已跟踪文件；命中即失败。
+- 新增 `docs/forbidden-terms-allowed.txt`：14 个必要声明文件逐项写理由；脚本对每个豁免文件做 `:(exclude)`，并单独统计豁免命中数。
+- 已加入 `AGENTS.md` §6 验证命令。
+
+### 5. 历史命中数（只读，不改历史）
+
+| 命令 | 结果 |
+|---|---|
+| `git log --all -i --grep="flclash" --oneline \| wc -l` | **1** |
+| `git log --all -S"FlClash" --oneline \| wc -l` | **12** |
+| `git tag \| grep -i flclash` | **0** |
+
+### 6. 验证（本机实测，2026-12-04）
+
+| 命令 | 结果 |
+|---|---|
+| `bash flutter_app/tool/check_forbidden_terms.sh` | **OK**（豁免外 0 命中；必要声明 69 行） |
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter test` | **320 通过** |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL** |
+| `flutter build apk --debug --target-platform android-arm64` | **成功** |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| 密钥检查 | 忽略规则有输出；历史为空 |
+
 

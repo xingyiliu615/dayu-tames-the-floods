@@ -5,7 +5,7 @@
 现改造为"Flutter 界面 + 原生 Kotlin 核心"：
 - Dart 只负责应用内全部页面。
 - 网络、签名、账号、任务、存储、桌面小部件、快捷设置磁贴、前台服务、通知全部留在 Kotlin，逻辑不变。
-- 界面仿照 FlClash（https://github.com/concord-net/FlClash）：Material You、动态取色、连续圆角、多档吸附底部弹窗。
+- 界面遵循 Material 3 规范：Material You、动态取色、连续圆角、多档吸附底部弹窗。
 
 ## 2. 目录与分支
 - 分支 feature/flutter-hybrid；起点 tag pre-flutter；每个会话结束打 tag sN-done（如 s1-done）。
@@ -42,6 +42,7 @@
 - 原工程基线：./gradlew testDebugUnitTest assembleDebug
 - Flutter：cd flutter_app && flutter pub get && flutter analyze && flutter test && flutter build apk --debug --target-platform android-arm64
 - 图标留白：python flutter_app/tool/check_icon_padding.py（渲染前景/单色层像素，断言 ≤52×52dp、居中、启动页 ≤70%）
+- 禁用词：bash flutter_app/tool/check_forbidden_terms.sh（GPL-3.0 必要声明豁免见 docs/forbidden-terms-allowed.txt）
 - 核心一致性：bash flutter_app/tool/check_core_unchanged.sh（会话 1 创建）
 - 密钥检查：git check-ignore -v secrets.properties 有输出，且 git log --all -- secrets.properties 为空
 
@@ -54,7 +55,7 @@ Dart 目录：
 - lib/data：Pigeon 封装、repository、fake
 
 规则：
-- 状态管理与 FlClash 保持一致（会话 3 确认，默认 Riverpod）。
+- 状态管理使用 Riverpod（会话 3 确认）。
 - 单文件不超过约 300 行，Widget 内不写业务逻辑。
 - 所有异步状态统一为 loading / empty / error(可重试) / data。
 - 禁止硬编码颜色、字号、间距、圆角、字符串：样式来自 theme/tokens，文案集中在 lib/l10n 或 strings.dart（中文）。
@@ -102,7 +103,7 @@ Dart 目录：
 不得在代码、日志、文档、提交、截图、会话输出中出现 token、cookie、签名盐值、API 地址、完整手机号、keystore 及其密码。需要真实值的步骤，由我自己在本机完成，你只给命令和说明。
 
 ### D. 第三方代码复用
-复制或改写任何外部项目（FlClash、PiliPlus、InstallerX-Revived、pub 包源码等）的代码前：
+复制或改写任何外部项目（含 GPL 项目、PiliPlus、InstallerX-Revived、pub 包源码等）的代码前：
 1. 先读其 LICENSE 原文，确认类型；
 2. 许可证不明确或与本项目不兼容，则不复制，只参考视觉和交互；
 3. 复制/改写后在文件头注明来源文件、commit hash、许可证，并登记到 docs/THIRD_PARTY_REUSE.md。
