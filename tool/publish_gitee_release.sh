@@ -1,15 +1,10 @@
-#!/usr/bin/env bash
-# F10：把 GitHub 已发布的同一份 APK + .sha256 上传到 Gitee Release。
-#
-# 用法：
-#   GITEE_TOKEN=... GITEE_OWNER=liu-xingyi-starrr GITEE_REPO=dayu-tames-the-floods \
+﻿#!/usr/bin/env bash
+# F10锛氭妸 GitHub 宸插彂甯冪殑鍚屼竴浠?APK + .sha256 涓婁紶鍒?Gitee Release銆?#
+# 鐢ㄦ硶锛?#   GITEE_TOKEN=... GITEE_OWNER=liu-xingyi-starrr GITEE_REPO=dayu-tames-the-floods \
 #     bash tool/publish_gitee_release.sh --tag v1.0.0 --apk <path>/DayuZhishui-1.0.0-arm64-v8a.apk
 #
-#   --dry-run  只打印将要执行的请求，不上传、不读取令牌。
-#
-# 令牌只从环境变量读取，不写入仓库、不打印。Gitee 匿名 API 约 60 次/小时；
-# 附件大小限制以 Gitee 当前配额为准（脚本对 >100 MB 给出警告）。
-set -euo pipefail
+#   --dry-run  鍙墦鍗板皢瑕佹墽琛岀殑璇锋眰锛屼笉涓婁紶銆佷笉璇诲彇浠ょ墝銆?#
+# 浠ょ墝鍙粠鐜鍙橀噺璇诲彇锛屼笉鍐欏叆浠撳簱銆佷笉鎵撳嵃銆侴itee 鍖垮悕 API 绾?60 娆?灏忔椂锛?# 闄勪欢澶у皬闄愬埗浠?Gitee 褰撳墠閰嶉涓哄噯锛堣剼鏈 >100 MB 缁欏嚭璀﹀憡锛夈€?set -euo pipefail
 
 TAG=""
 APK=""
@@ -66,7 +61,7 @@ printf '%s  %s\n' "$hash" "$(basename "$APK")" > "$SHA_FILE"
 print_plan() {
   echo "[dry-run] tag: $TAG"
   echo "[dry-run] release API: $API/releases/tags/$TAG"
-  echo "[dry-run] create if missing: POST $API/releases (tag_name=$TAG, target_commitish=main)"
+  echo "[dry-run] create if missing: POST $API/releases (tag_name=$TAG, target_commitish=${GITEE_TARGET:-release-1.0.0})"
   echo "[dry-run] upload: POST $API/releases/<id>/attach_files"
   echo "[dry-run] asset: $APK"
   echo "[dry-run] checksum: $(cat "$SHA_FILE")"
@@ -85,7 +80,7 @@ api_post() {
   curl -fsS -X POST "$1" \
     --data-urlencode "access_token=$TOKEN" \
     --data-urlencode "tag_name=$TAG" \
-    --data-urlencode "target_commitish=main" \
+    --data-urlencode "target_commitish=${GITEE_TARGET:-release-1.0.0}" \
     --data-urlencode "name=$TAG" \
     --data-urlencode "body=$NOTES"
 }
