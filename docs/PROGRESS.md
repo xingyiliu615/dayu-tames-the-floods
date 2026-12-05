@@ -1907,13 +1907,14 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 | `check_core_vs_tag.sh` / `check_rename.sh` / `check_forbidden_terms.sh` | **OK** |
 | 图标留白 / 密钥检查 | **OK** |
 | GitHub Actions `Android CI and Release`（`v1.2.0`） | **success**；Release 资产 `DayuZhishui-1.2.0-arm64-v8a.apk`（30,216,030 bytes，SHA-256 `29e2d0df708d53d87ceb607870cb9dc1afbd8fb2d40d6213b2caafd2d42150da`）与 `.sha256`；GitHub API asset digest 与校验文件一致 |
+| Gitee Release `v1.2.0` | **已创建**；上传同名 APK 与 `.sha256`，目标 commit `62bd1a4`；下载页 <https://gitee.com/liu-xingyi-starrr/dayu-tames-the-floods/releases> |
 
 ### 5. 未完成 / 待用户处理
 
 - **GitHub 改名（已完成）**：通过 Git Credential Manager 已保存的 GitHub 凭据调用一次 `PATCH /repos/xingyiliu615/-`，仓库已改为 `xingyiliu615/dayu-tames-the-floods`；未输出/写入 token，remote 已同步为新地址。旧地址由 GitHub 自动重定向。
 - **Release 签名（已由 CI 完成）**：本机 4 个 `ANDROID_KEYSTORE_*` 环境变量未设置，按用户选择本地只出 debug APK；推送 `v1.2.0` 后 GitHub Actions 使用仓库 Secrets 成功构建并发布签名 APK：<https://github.com/xingyiliu615/dayu-tames-the-floods/releases/tag/v1.2.0>（`DayuZhishui-1.2.0-arm64-v8a.apk` + `.sha256`）。
 - **推送（已完成）**：`feature/v2-polish` → `62bd1a4` 已推 GitHub 与 Gitee；`p12-done` → `e986c24`、`v1.2.0` → `62bd1a4` 已推两端；未推 main、未 force push。`v1.2.0` 触发 GitHub Actions（Android CI and Release）。
-- **Gitee Release**：`v1.2.0` 标签已推送，但 Gitee Release 附件尚未创建；本机没有可用的 `GITEE_TOKEN`（Git 凭据不是 API token，`/user` 返回 401）。需要你本机执行：`GITEE_TOKEN=... bash tool/publish_gitee_release.sh --tag v1.2.0 --apk <下载的 DayuZhishui-1.2.0-arm64-v8a.apk>`。
+- **Gitee Release（已完成）**：`v1.2.0` Release 已创建并上传 `DayuZhishui-1.2.0-arm64-v8a.apk`（30,216,030 bytes）与 `.sha256`；目标 commit `62bd1a4`，SHA-256 与 GitHub 一致（`29e2…50da`）。地址：<https://gitee.com/liu-xingyi-starrr/dayu-tames-the-floods/releases>。
 - **真机验证**：仍需按 P12 清单验证物理停止、动态岛、金额、任务进度/完成岛、自动任务拦截。
 
 
