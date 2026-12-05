@@ -50,8 +50,8 @@ android {
         applicationId = "com.dayu.zhishui"
         minSdk = 33
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 敏感配置注入 BuildConfig（与原工程字段一致）。
@@ -61,7 +61,7 @@ android {
         buildConfigField("String", "MINI_SIGN_SALT", "\"${miniSignSalt}\"")
         buildConfigField("String", "API_CID", "\"${apiCid}\"")
         // F9：发布仓库集中注入，避免更新地址散落在 Kotlin/Dart/CI 多处。
-        buildConfigField("String", "UPDATE_GITHUB_REPO", "\"xingyiliu615/-\"")
+        buildConfigField("String", "UPDATE_GITHUB_REPO", "\"xingyiliu615/dayu-tames-the-floods\"")
         buildConfigField("String", "UPDATE_GITEE_REPO", "\"liu-xingyi-starrr/dayu-tames-the-floods\"")
 
         // 与原工程一致：仅 arm64-v8a。

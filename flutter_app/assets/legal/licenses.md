@@ -57,6 +57,6 @@
 
 - 当前 Flutter 应用不打包服务方 Logo、服务方截图或第三方字体；应用图标为 F6 手写原创「碗 + 水滴」标识（`docs/logo/`）。
 - 文档与测试截图只包含本应用界面，不包含服务方商标素材。
-- 如你认为仓库包含侵权素材，请通过 https://github.com/xingyiliu615/-/issues 联系；我们收到通知后会及时处理。
+- 如你认为仓库包含侵权素材，请通过 https://github.com/xingyiliu615/dayu-tames-the-floods/issues 联系；我们收到通知后会及时处理。
 
 各第三方项目的许可证继续有效，本项目的 GPL-3.0 不替代它们的许可证。

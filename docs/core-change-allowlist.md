@@ -11,6 +11,8 @@
 > **P11（2026-12-04）**：设备停止后状态不同步的修复需要 CORE 支持服务端时间与积分明细通道；仅 `IlifeApi.java`、`WaterService.java` 两个文件改动，`check_core_unchanged.sh` 改为与 `flutter_app/tool/core-baseline-p11/` 逐字节比较。
 >
 > **P12（2026-12-05）**：实时更新（动态岛）内容/生命周期、物理停止同步、结算金额与每日积分完成度需要改 6 个 CORE/通知文件；经用户明确授权，`check_core_unchanged.sh` 改为与 `flutter_app/tool/core-baseline-p12/` 逐字节比较。P12 只改通知/服务编排与纯解析，不改登录、签名、网络域名、存储键名。
+>
+> **P13（2026-12-05）**：自动任务入口前置拦截需要改 `AutoTasks.kt`，并新增共享只读检查 `TaskDailyInspector.kt`；经用户明确授权，`AutoTasks.kt` 改为与 `flutter_app/tool/core-baseline-p13/` 逐字节比较。新文件不属于 legacy 的 34 个 CORE 文件，但属于核心逻辑，登记在本表。
 
 | 文件（相对 `legacy/src/main`） | 行范围 | 原因 | 日期 | 会话 |
 |---|---|---|---|---|
@@ -54,7 +56,7 @@
 | `java/com/water/widget/WaterService.java` | 35、107-118、121-124、192-200、377-440、572-605 | F5：新增 `ACTION_STOP_DEVICE` 分支复用既有停止逻辑；通知阶段改为枚举（启动/接水/停止中/查询）；Session 增加 deviceName 与 notificationStage；不新增轮询、不改编排与计费 | 2026-12-03 | F5 |
 | `kotlin/com/water/widget/TaskForegroundService.kt` | 第 640-641 行 | F5：通知构建移交给 `TaskNotifications`（呈现层），服务触发/调度/计分逻辑未改 | 2026-12-03 | F5 |
 | `kotlin/com/water/widget/TaskNotificationTextFormatter.kt` | 全文（138 行） | F5：新增短文本/公开版本字段；标题改为「今日任务」；补第 x/共 y 进度；账号标签脱敏（不出现完整手机号） | 2026-12-03 | F5 |
-| `kotlin/com/water/widget/AppUpdates.kt` | 全文（原 100 行 → F9 版） | F9：更新源改为 `xingyiliu615/-` 与 `liu-xingyi-starrr/dayu-tames-the-floods`；语义化版本、预发布忽略、双源取高版本、8 秒超时、ETag 缓存；固定资产名 `<slug>-<version>-arm64-v8a.apk` 与 `.sha256`；新增主机白名单/哈希/APK 身份校验纯函数。宿主下载/安装与事件流在 bridge 新增文件，不在 CORE。 | 2026-12-04 | F9 |
+| `kotlin/com/water/widget/AppUpdates.kt` | 全文（原 100 行 → F9 版） | F9：更新源改为 `xingyiliu615/dayu-tames-the-floods` 与 `liu-xingyi-starrr/dayu-tames-the-floods`；语义化版本、预发布忽略、双源取高版本、8 秒超时、ETag 缓存；固定资产名 `<slug>-<version>-arm64-v8a.apk` 与 `.sha256`；新增主机白名单/哈希/APK 身份校验纯函数。宿主下载/安装与事件流在 bridge 新增文件，不在 CORE。 | 2026-12-04 | F9 |
 | `java/com/water/widget/IlifeApi.java` | 新增 `serverNowMillis()`；`scoreLstWithToken` 增加 `useApp` 重载；原单参方法委托旧通道 | P11：账单时间窗用服务端 HTTP Date 偏移，避免手机时钟偏差导致物理停止后漏单；积分明细按 token 通道发请求（上游 issue #35） | 2026-12-04 | P11 |
 | `java/com/water/widget/WaterService.java` | `beginDeviceStart` 的 `monitoringStartedAt`；`readScores` 的通道参数 | P11：用服务端时间计算本次账单起点；积分明细与 appToken/1,5 token 的通道保持一致 | 2026-12-04 | P11 |
 | `java/com/water/widget/WaterService.java` | 常量区；`beginQueryAfterManualStop`/`scheduleExpiry`/`markDeviceStopped`；账单/积分轮询与 `finishConsumption`；`onDestroy` | P12：物理停止后 4–10 秒内切“结算中”；待结算账单先于终态被发现；结算金额回写同一通知并保留 20 秒；不再出现“永久接水中” | 2026-12-05 | P12 |
@@ -63,3 +65,5 @@
 | `kotlin/com/water/widget/TaskForegroundService.kt` | 进度字段、每日积分累计、完成态通知、跳过未开通账号、8 秒收尾 | P12：任务岛显示积分/任务进度而非 1/1；完成岛 8 秒后消失；全部领完不再重复执行 | 2026-12-05 | P12 |
 | `kotlin/com/water/widget/TaskNotificationTextFormatter.kt` | 全文 | P12：短芯片改为积分/项数进度；去掉账号序号 1/1；完成态显示“今日积分已领取完成”；≤6 字符 | 2026-12-05 | P12 |
 | `kotlin/com/water/widget/TaskMissionPlanner.kt` | `TaskDailyPoints`/`dailyPoints`/`isExecutable` | P12：按任务 score×limit + 当日签到分计算今日总分/已领取/完成度 | 2026-12-05 | P12 |
+| `kotlin/com/water/widget/AutoTasks.kt` | `AutoTaskReceiver` + `AutoTaskPlan`/`decideAutoTaskPlan` | P13：自动任务触发前检查未开通/今日已领完；整批无需运行时不再启动任务服务；未知不拦截 | 2026-12-05 | P13 |
+| `TaskDailyInspector.kt`（新增，无 legacy 对应文件） | 全文 | P13：任务页 bridge 与自动任务入口共享的只读 mission+acc-score 检查；6 秒超时、失败不误拦截 | 2026-12-05 | P13 |

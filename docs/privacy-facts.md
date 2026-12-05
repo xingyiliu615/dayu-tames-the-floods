@@ -24,7 +24,7 @@
 
 | 事实 | 证据 |
 |---|---|
-| 检查新版本会按更新源请求 GitHub `https://api.github.com/repos/xingyiliu615/-/releases/latest` 和/或 Gitee `https://gitee.com/api/v5/repos/liu-xingyi-starrr/dayu-tames-the-floods/releases/latest`；每源超时约 8 秒，自动模式两源都成功时取版本更高者。 | `core/AppUpdates.kt`；`bridge/UpdateApiImpl.kt` |
+| 检查新版本会按更新源请求 GitHub `https://api.github.com/repos/xingyiliu615/dayu-tames-the-floods/releases/latest` 和/或 Gitee `https://gitee.com/api/v5/repos/liu-xingyi-starrr/dayu-tames-the-floods/releases/latest`；每源超时约 8 秒，自动模式两源都成功时取版本更高者。 | `core/AppUpdates.kt`；`bridge/UpdateApiImpl.kt` |
 | 使用 ETag（`If-None-Match`）缓存最近一次成功响应；304 时复用缓存，不重复解析。请求头只带 `User-Agent: DayuZhishui/<版本>`、`Accept` 与 ETag，不带设备标识或账号信息。 | `core/AppUpdates.kt`；`bridge/UpdateApiImpl.kt` |
 | 检查时机：应用启动与每次回到前台时按「自动检查更新」策略（关闭/每次打开/每天一次/每周一次）判断是否到期，**最多每 24 小时一次**；仅前台且联网时请求；未同意使用须知前不会构建外壳，因此不会检查。用户也可在「我的 → 应用更新」手动检查。 | `lib/app/app_shell.dart`；`core/AppUpdates.kt` |
 | 发现新版本后，应用内从同一 Release 下载固定命名的 `DayuZhishui-<version>-arm64-v8a.apk` 与 `.sha256`；主机白名单为 `github.com`、`api.github.com`、`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`github-releases.githubusercontent.com`、`gitee.com`、`api.gitee.com`、`foruda.gitee.com`，每次重定向都校验。 | `core/AppUpdates.kt`；`bridge/UpdateDownloader.kt` |

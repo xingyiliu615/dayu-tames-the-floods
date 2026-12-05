@@ -168,7 +168,7 @@
 - D119（F8/验证）：`flutter analyze` 0 issue；`flutter test` **320 通过**（新增许可证页/许可与来源/联系入口测试）；`flutter build apk --debug --target-platform android-arm64` 成功；`check_core_unchanged.sh` OK（34 个 CORE）；`check_rename.sh` OK；`LICENSE-MIT` 与 `pre-flutter:LICENSE` diff 为空；API 37 模拟器打开关于页、Flutter 许可证页与「许可与来源」页，均正常。当前 Flutter 应用未打包服务方 Logo、服务方截图或第三方字体；`legacy/` 上游基线不参与默认构建。(2026-12-04)
 - D120（P1/图标与赞助）：自适应图标前景/单色层的图形外接矩形改为 **50.00 × 48.80dp**（≤52×52dp，居中于 54,54），启动页复用同层时占所在圆直径 **69.44%**（≤70%）；由 `bowl-drop.svg` 的 `data-icon-mark-size="50"` 驱动 `export_logo.py`，不手改生成的 XML。移除关于页「支持开发者」入口、爱发电链接与文案、隐私说明/事实中的对应条目；仓库原本没有 `FUNDING.yml` 与二维码资源。`docs/logo/preview.png` 改为最终图形的圆形/圆角方形/水滴形 × 浅色/深色/单色预览。（2026-12-04）
 - D121（P2/第三方提及）：P2 第 1 步判定存在明确声明的 GPL-3.0 派生源码（D13、`NOTICE.md`、`docs/THIRD_PARTY_REUSE.md`）。按用户 2026-12-04 的决定（选项 A）**保留 GPL-3.0 与必要署名**，只清理非必要提及；新增 `check_forbidden_terms.sh` + `docs/forbidden-terms-allowed.txt`（14 个必要声明文件）。不删除/改写历史。（2026-12-04）
-- D122（F9/更新链路）：更新源改为 GitHub `xingyiliu615/-` 与 Gitee `liu-xingyi-starrr/dayu-tames-the-floods`（BuildConfig 注入）；自动模式两源各 8 秒超时、取版本更高者；语义化版本、预发布不提示、ETag 缓存、自动检查最多 24 小时一次。仅 `AppUpdates.kt` 一个 CORE 文件改写（F9 基线独立比对）；新增 bridge `UpdateDownloader`、下载进度事件流与 `UpdateApiImpl` 适配。应用内下载固定资产名 APK + `.sha256`，校验哈希/包名/版本/签名后交系统安装器。新增 `REQUEST_INSTALL_PACKAGES` 与非导出 `FileProvider`（用户 2026-12-04 批准）。（2026-12-04）
+- D122（F9/更新链路）：更新源改为 GitHub `xingyiliu615/dayu-tames-the-floods` 与 Gitee `liu-xingyi-starrr/dayu-tames-the-floods`（BuildConfig 注入）；自动模式两源各 8 秒超时、取版本更高者；语义化版本、预发布不提示、ETag 缓存、自动检查最多 24 小时一次。仅 `AppUpdates.kt` 一个 CORE 文件改写（F9 基线独立比对）；新增 bridge `UpdateDownloader`、下载进度事件流与 `UpdateApiImpl` 适配。应用内下载固定资产名 APK + `.sha256`，校验哈希/包名/版本/签名后交系统安装器。新增 `REQUEST_INSTALL_PACKAGES` 与非导出 `FileProvider`（用户 2026-12-04 批准）。（2026-12-04）
 - D123（F10/发布流水线）：APK 命名统一为 `DayuZhishui-<version>-arm64-v8a.apk`，校验文件为同名 `.sha256`（内容 `hash  APK 文件名`），F9 与 CI 共用。GitHub Actions 只改名称/产物名/签名校验 Secret 与文档，逻辑保持；第三方 Action 固定到 commit SHA。Gitee 采用「GitHub 主 → Gitee 单向同步 + Release 附件」方案，脚本 `tool/publish_gitee_release.sh` 只用环境变量令牌并支持 `--dry-run`。发布清单、SECURITY、Issue 模板已补。**未生成 keystore、未设置 Secrets、未 push/打 tag/建 Release**。（2026-12-04）
 - D124（仓库展示）：README 重排为「简介/功能/截图/下载/更新/上游关系/构建/结构/检查/隐私/许可证/致谢/联系」，补充真实截图、APK 命名与校验命令；CHANGELOG 改为 1.0.0 最终内容；新增 `CONTRIBUTING.md`、PR 模板与 `docs/REPO_METADATA.md`（GitHub/Gitee 简介、Topics、社交预览与改名注意事项）。仅文档，无代码变更。（2026-12-04）
 - D125（P11/积分账号结论）：两个真实账号 A/B 只读对照证明，B 的 `/acc/view-info` 缺少 `useScore`、`mission-lst` 无 `accScoreRsp`、`acc-score` 在 1,1/1,5 与 2.0.83/2.0.178/3.1.9 下均返回「用户不存在积分信息」；A 同一套请求正常。结论：B 是账号侧未开通/无积分档案，不是客户端通道或版本问题；1,5 登录不再是待办方向。客户端改为读取 `useScore` 做任务前置检查，并用「未开通积分」文案。（2026-12-04）
@@ -1575,7 +1575,7 @@
 
 - 现有链路：`AppUpdates.kt`（GitHub latest API + 官网 HEAD 回退，资产名 `DayuZhishui-<tag>-release.apk`）→ `bridge/UpdateApiImpl.kt`（策略/检查/事件）→ `watchUpdateStatus` → `update_controller.dart`/`update_page.dart`（仅打开浏览器）。
 - 现有单测：`AppUpdatesTest.kt`（版本比较、预发布/资产、自动检查、限流回退）。F9 改为新 API 并保留版本/资产/自动检查断言。
-- GitHub API：`GET https://api.github.com/repos/xingyiliu615/-/releases/latest`（当前仓库无 Release → 404）；未认证限流约 60 次/小时；Release 对象含 `tag_name/prerelease/draft/body/assets[]`（`browser_download_url`）。
+- GitHub API：`GET https://api.github.com/repos/xingyiliu615/dayu-tames-the-floods/releases/latest`（当前仓库无 Release → 404）；未认证限流约 60 次/小时；Release 对象含 `tag_name/prerelease/draft/body/assets[]`（`browser_download_url`）。
 - Gitee API：`GET https://gitee.com/api/v5/repos/liu-xingyi-starrr/dayu-tames-the-floods/releases/latest`（当前无 Release → 404）；GitHub 风格 JSON，未认证限流约 60 次/小时（[Gitee API](https://gitee.com/api/v5)、[限流说明](https://apis.io/rate-limits/gitee/gitee-rate-limits/)）。
 - 资产域：GitHub 为 `github.com` / `api.github.com` / `objects.githubusercontent.com` / `release-assets.githubusercontent.com` / `github-releases.githubusercontent.com`；Gitee 为 `gitee.com` / `api.gitee.com`，附件重定向到 `foruda.gitee.com`（[Gitee 附件示例](https://foruda.gitee.com/)）。
 - 官方安装要求：targetSdk ≥ 26 调 `ACTION_INSTALL_PACKAGE` 需 `REQUEST_INSTALL_PACKAGES`；共享缓存 APK 需 `FileProvider`（[Google Play 权限说明](https://support.google.com/googleplay/android-developer/answer/16558241)、[FileProvider](https://developer.android.com/reference/androidx/core/content/FileProvider)）。
@@ -1852,8 +1852,66 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - **`cata` 放宽有边界**：只有设备 ID 明确匹配时才接受非 6 的 `cata`；若账单既非 6 又没有设备 ID，仍会漏单。
 - **`limits` 语义按现有实现**：每日总分假定 `acc-score.limits[].limit` 是“已完成次数”；若服务端实际返回剩余次数，分母/已领取会反向，需真实账号复核。
 - **任务页加载变慢**：`taskOverview` 现在额外读取 mission+acc-score（每平台 2 个请求，7 秒超时）；弱网时骨架屏可能更久。
-- **自动任务入口**：`AutoTasks` 仍直接启动服务，不经过 `ALREADY_COMPLETED` 预检；服务会快速发现 0 任务并结束，但会多一次启动。
+- **自动任务入口（P13 已补）**：P12 时 `AutoTasks` 仍直接启动服务；P13 已加触发前检查，见下节。
 - **20 秒/8 秒前台服务**：厂商省电策略可能提前杀进程；通知已设 `setTimeoutAfter` 兜底，但岛可能提前消失。
 - **未改版本号**：仍为 `1.1.0+3`；本轮只做本地 commit/tag，不发布。
+
+## P13（阶段二）：自动任务前置拦截、1.2.0 版本与仓库改名准备
+
+> 用户要求完成：自动任务前置拦截（P12 遗留）、1.2.0 版本与发布说明、推送仓库，并把 GitHub 仓库名改成与 Gitee 一致（`dayu-tames-the-floods`）。本轮先完成代码/文档/隐私检查；GitHub 改名需要管理员 token，release 签名环境变量未设置，因此按用户选择只出 debug APK，release 稍后在本机构建。分支 `feature/v2-polish`。
+
+### 1. 自动任务前置拦截
+
+- 新增 `TaskDailyInspector.kt`：任务页 bridge 与自动任务入口共享的只读检查。输入账号列表，并行读取 main/app 的 `mission-lst` 与 `acc-score`，单请求 6 秒超时；返回 `daily`、`blocked`、`known`。任何网络失败只标“未知”，不误拦截。
+- `TaskApiImpl` 删除重复的 mission/score 读取，改为调用 `TaskDailyInspector.inspect`；DTO 行为不变。
+- `AutoTaskReceiver`：
+  - 用 `goAsync()` + `CoroutineScope(IO)` 在触发前检查；
+  - `TaskRiskConsent` 未确认、全部未开通、全部今日已领完、混合无可运行账号时，不启动 `TaskForegroundService`，发“自动积分任务未启动”说明；
+  - 部分账号未开通/已领完时，把手机号加入 `skipPhones`，只运行剩余账号；
+  - 检查异常时退回原行为（启动服务，由服务自己处理），避免一次超时停掉自动任务。
+- 纯决策 `decideAutoTaskPlan` 有 `AutoTaskPlanTest`（5 个场景：全未开通、全领完、混合跳过、未知不拦截、无账号）。
+- CORE 改动：`AutoTasks.kt`；新文件 `TaskDailyInspector.kt`；基线 `tool/core-baseline-p13/`，已登记 allowlist。
+
+### 2. 1.2.0 与文档
+
+- 版本：`1.2.0+4`（pubspec、Gradle `versionCode 4` / `versionName 1.2.0`）。
+- `CHANGELOG.md` 新增 1.2.0 段（停止同步、动态岛、今日积分、自动任务）。
+- `README.md`：版本、功能、下载示例、仓库地址更新；首屏保持“一句话价值 + 适用人群 + 最短安装方式”。
+- `docs/REPO_METADATA.md`：仓库名改为 `dayu-tames-the-floods`，同步 `UPDATE_GITHUB_REPO` 与 Issue/法律链接。
+- `docs/UI_SPEC.md` / `docs/design-spec.md` / `docs/bridge-inventory.md` 已补 P12/P13 行为。
+
+### 3. 隐私检查（推送前）
+
+| 检查 | 结果 |
+|---|---|
+| 跟踪文件中的 `secrets.properties` / keystore / `.env` / key | **0 个**；`secrets.properties` 被 `.gitignore` 忽略，`git log --all -- secrets.properties` 为空 |
+| 全历史手机号 | 仅 5 个**合成测试号**（`13800000000`、`13800138000`、`13800138001`、`13900139000`、`13712345678`），无真实号码 |
+| JWT/Bearer/真实 token | 0；历史中只有 `BuildConfig` 注入与 GitHub Actions `${{ secrets.* }}` 引用 |
+| 签名盐值/API 地址 | 0 个真实值；只有 `secrets.properties.example` 的 `example.com` / `your_*_here` 占位 |
+| 截图 | 检查了实时通知、关于页、小部件等截图：只有测试设备名/测试账号标签，无完整手机号、账号、token |
+| 历史敏感路径 | 0 个 `secrets.properties`/keystore/env 文件被提交 |
+| 公开域名 | 仅 GitHub/Gitee/官方文档/pub/上游项目等；`cloud.hnkzy.com`/`i.hnkzy.com` 是上游二维码解析测试中的官方 H5 域名，不是网关 API；`afdian.com` 是 `legacy/` 上游保留的公开支持页，不是个人信息 |
+
+> 结论：当前要推送的内容未发现 token、cookie、签名盐值、真实 API 地址、完整手机号、keystore 或密码。`legacy/` 与 public 截图按上游历史保留，未新增个人隐私。
+
+### 4. 验证（本机实测，2026-12-05）
+
+| 命令/检查 | 结果 |
+|---|---|
+| `flutter analyze` | **No issues found!** |
+| `flutter test` | **338 通过** |
+| Kotlin `testDebugUnitTest` | **BUILD SUCCESSFUL** |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**；`aapt` 校验 `com.dayu.zhishui` / versionCode 4 / versionName 1.2.0 |
+| debug APK SHA-256 | `E40B8670EC7DD113B6B16F820CE413AC68DAAC57251120DC916815806E961946` |
+| `check_core_unchanged.sh` | **OK**（P13 AutoTasks + P12 + P11 + F5/F9） |
+| `check_core_vs_tag.sh` / `check_rename.sh` / `check_forbidden_terms.sh` | **OK** |
+| 图标留白 / 密钥检查 | **OK** |
+
+### 5. 未完成 / 待用户处理
+
+- **GitHub 改名**：实际检查 `https://github.com/xingyiliu615/dayu-tames-the-floods` 返回 404，旧 `https://github.com/xingyiliu615/-` 仍 200；本机没有 `gh`、`GH_TOKEN`/`GITHUB_TOKEN`。改名需要管理员权限，按用户要求停下等待。
+- **Release 签名**：4 个 `ANDROID_KEYSTORE_*` 环境变量未设置；按用户选择，本轮只出 debug APK，release 稍后在本机构建。
+- **推送**：尚未 push。待改名/remote 更新后推 `feature/v2-polish` + `p12-done` + `v1.2.0`；不推 main、不 force push。
+- **真机验证**：仍需按 P12 清单验证物理停止、动态岛、金额、任务进度/完成岛、自动任务拦截。
 
 

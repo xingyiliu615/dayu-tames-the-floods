@@ -39,6 +39,10 @@
 # 待结算/cata/时间容差、AppNotifications 结算通知与确定进度、TaskForegroundService 完成岛、
 # TaskNotificationTextFormatter 积分进度、TaskMissionPlanner 每日总分。经用户确认（2026-12-05），
 # 这 6 个文件改为与 tool/core-baseline-p12/ 逐字节比较，P12 之后的任何改动仍会失败。
+#
+# P13（自动任务前置拦截）：AutoTasks.kt 在触发前检查未开通积分/今日已领完，改为与
+# tool/core-baseline-p13/ 逐字节比较（经用户确认，2026-12-05）。新增 TaskDailyInspector.kt
+# 为共享只读检查，不属于 legacy 的 34 个 CORE 文件，登记在 allowlist。
 set -euo pipefail
 
 # 仓库根目录（本脚本位于 flutter_app/tool/）
@@ -132,6 +136,12 @@ P12_BASELINE=(
 )
 P12_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-p12"
 
+# P13 自动任务前置拦截：AutoTasks.kt 与 P13 基线比较（优先于 P12）。
+P13_BASELINE=(
+  "kotlin/$LEGACY_PKG/AutoTasks.kt"
+)
+P13_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-p13"
+
 is_allowed() {
   local rel="$1"
   for item in "${ALLOWED[@]}"; do
@@ -172,6 +182,14 @@ is_p12_baseline() {
   return 1
 }
 
+is_p13_baseline() {
+  local rel="$1"
+  for item in "${P13_BASELINE[@]}"; do
+    [ "$item" = "$rel" ] && return 0
+  done
+  return 1
+}
+
 # 把 R1 改名与会话 8 允许的改动归一化掉，再逐字节比较。
 # R1：新包名 → 旧包名；品牌串/占位更新源 → 上游原文。
 # 会话 8：MainActivity 目标、路由 extra、恢复常量归属、通知颜色、对应 import 与空行。
@@ -204,6 +222,18 @@ for rel in "${FILES[@]}"; do
   if [ ! -f "$b" ]; then
     echo "ERROR: Flutter 工程缺少 CORE 文件：$rel_new" >&2
     fail=1
+    continue
+  fi
+  if is_p13_baseline "$rel"; then
+    base="$P13_BASELINE_DIR/$(basename "$rel")"
+    if [ ! -f "$base" ]; then
+      echo "ERROR: 缺少 P13 基线文件：tool/core-baseline-p13/$(basename "$rel")" >&2
+      fail=1
+    elif ! cmp -s "$base" "$b"; then
+      echo "DIFF（P13 自动任务前置拦截与 P13 基线不一致）：$rel_new" >&2
+      diff -u "$base" "$b" >&2 || true
+      fail=1
+    fi
     continue
   fi
   if is_p12_baseline "$rel"; then
@@ -279,4 +309,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；P12 的 6 个实时更新/停止同步文件与 P12 基线一致，P11 的 IlifeApi 与 P11 基线一致，F5 剩余通知文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"
+echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；P13 的 AutoTasks.kt 与 P13 基线一致，P12 的 6 个实时更新/停止同步文件与 P12 基线一致，P11 的 IlifeApi 与 P11 基线一致，F5 剩余通知文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"

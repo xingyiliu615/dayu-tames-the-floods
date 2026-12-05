@@ -201,7 +201,7 @@ abstract final class MeStrings {
   static const String aboutContact = '问题与权利方联系';
   static const String aboutContactValue = 'GitHub Issues · 收到通知后会及时处理';
   static const String aboutContactUrl =
-      'https://github.com/xingyiliu615/-/issues';
+      'https://github.com/xingyiliu615/dayu-tames-the-floods/issues';
   static const String aboutDisclaimerTitle = '免责声明';
   static const String aboutDisclaimer =
       '本项目为非官方客户端，与慧生活798服务提供方无关；按现状提供，不对可用性、准确性或使用结果作保证，'

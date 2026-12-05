@@ -1,13 +1,9 @@
 package com.dayu.zhishui.bridge
 
 import android.content.Context
-import com.dayu.zhishui.Account
 import com.dayu.zhishui.AccountStore
-import com.dayu.zhishui.IlifeApi
-import com.dayu.zhishui.TaskDailyPoints
+import com.dayu.zhishui.TaskDailyInspector
 import com.dayu.zhishui.TaskForegroundService
-import com.dayu.zhishui.TaskMissionPlanner
-import com.dayu.zhishui.TaskPlatform
 import com.dayu.zhishui.TaskRiskConsent
 import com.dayu.zhishui.TaskRunRepository
 import com.dayu.zhishui.TaskRunState
@@ -19,12 +15,7 @@ import com.dayu.zhishui.bridge.pigeon.TaskRunSnapshot
 import com.dayu.zhishui.bridge.pigeon.TaskStartResult
 import com.dayu.zhishui.bridge.pigeon.TaskStartResultEnum
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONObject
 
 /** B-020~B-022：风险确认、启动积分任务、任务进度快照与今日积分完成度。 */
 class TaskApiImpl(
@@ -55,7 +46,7 @@ class TaskApiImpl(
 
         // C3/P12：先确认积分档案与今日完成度。全部未开通 → 不启动；
         // 全部已领完 → 直接返回 ALREADY_COMPLETED，避免按钮看起来可点但再按不涨分。
-        val infos = withContext(Dispatchers.IO) { loadAccountTaskInfos(accounts) }
+        val infos = withContext(Dispatchers.IO) { TaskDailyInspector.inspect(accounts) }
         val blockedPhones = infos.filter { it.blocked }.mapNotNull { it.account.phone }.toSet()
         val runnable = infos.filterNot { it.blocked }
         if (runnable.isEmpty()) {
@@ -104,7 +95,7 @@ class TaskApiImpl(
         val run = TaskRunRepository.state.value
         val accounts = AccountStore.list(context)
         val withToken = accounts.filter { it.hasToken() || it.hasAppToken() }
-        val infos = loadAccountTaskInfos(withToken)
+        val infos = TaskDailyInspector.inspect(withToken)
         val blockedPhones = infos.asSequence()
             .filter { it.blocked }
             .mapNotNull { it.account.phone }
@@ -141,106 +132,6 @@ class TaskApiImpl(
         )
     }
 
-    // ============================ 今日积分读取 ============================
-
-    private data class PlatformTaskData(
-        val useApp: Boolean,
-        val missionJson: JSONObject?,
-        val scoreJson: JSONObject?
-    ) {
-        val missionData: JSONObject?
-            get() = missionJson?.takeIf { it.optInt("code", -1) == 0 }?.optJSONObject("data")
-
-        val scoreData: JSONObject?
-            get() = scoreJson?.takeIf { it.optInt("code", -1) == 0 }?.optJSONObject("data")
-
-        val blocked: Boolean
-            get() = scoreJson?.optInt("code", -1) == 1 &&
-                scoreJson.optString("msg").contains("不存在积分")
-
-        val known: Boolean
-            get() = missionData != null && scoreData != null
-    }
-
-    private data class AccountTaskInfo(
-        val account: Account,
-        val daily: TaskDailyPoints?,
-        val blocked: Boolean,
-        val known: Boolean
-    )
-
-    private suspend fun loadAccountTaskInfos(accounts: List<Account>): List<AccountTaskInfo> =
-        coroutineScope {
-            accounts.map { account -> async { loadAccountTaskInfo(account) } }.awaitAll()
-        }
-
-    private suspend fun loadAccountTaskInfo(account: Account): AccountTaskInfo {
-        val platforms = buildList {
-            if (account.hasToken()) add(false)
-            if (account.hasAppToken()) add(true)
-        }
-        if (platforms.isEmpty()) {
-            return AccountTaskInfo(account, daily = null, blocked = false, known = false)
-        }
-        val loaded = coroutineScope {
-            platforms.map { useApp -> async { loadPlatform(account, useApp) } }.awaitAll()
-        }
-        val main = loaded.firstOrNull { !it.useApp }
-        val app = loaded.firstOrNull { it.useApp }
-        val missions = TaskMissionPlanner.merge(
-            main?.missionData?.optJSONArray("missions"),
-            app?.missionData?.optJSONArray("missions")
-        )
-        val mainCounts = countsOf(main?.scoreData)
-        val appCounts = countsOf(app?.scoreData)
-        val signInSource = main?.missionData ?: app?.missionData
-        val weekSource = main?.scoreData ?: app?.scoreData
-        val data = JSONObject()
-        signInSource?.optJSONObject("dailyRSP")?.let { data.put("dailyRSP", it) }
-        weekSource?.optJSONObject("daily")?.let {
-            data.put("accScoreRsp", JSONObject().put("daily", it))
-        }
-        val known = loaded.all { it.known } && signInSource != null
-        val daily = if (known) {
-            TaskMissionPlanner.dailyPoints(
-                data = data,
-                missions = missions,
-                doneCounts = mapOf(
-                    TaskPlatform.MAIN to mainCounts,
-                    TaskPlatform.APP to appCounts
-                )
-            )
-        } else {
-            null
-        }
-        return AccountTaskInfo(
-            account = account,
-            daily = daily,
-            blocked = loaded.any { it.blocked },
-            known = known
-        )
-    }
-
-    private suspend fun loadPlatform(account: Account, useApp: Boolean): PlatformTaskData {
-        val token = if (useApp) account.appToken else account.token
-        if (token.isNullOrBlank()) return PlatformTaskData(useApp, null, null)
-        val mission = withTimeoutOrNull(7_000L) {
-            awaitJson { IlifeApi.missionLstWithToken(token, useApp, it) }
-        }
-        val score = withTimeoutOrNull(7_000L) {
-            awaitJson { IlifeApi.accountScoreWithToken(token, useApp, it) }
-        }
-        return PlatformTaskData(useApp, mission?.json, score?.json)
-    }
-
-    private fun countsOf(scoreData: JSONObject?): Map<String, Int> {
-        if (scoreData == null) return emptyMap()
-        return try {
-            TaskMissionPlanner.progress(JSONObject().put("accScoreRsp", scoreData)).completed
-        } catch (_: IllegalArgumentException) {
-            emptyMap()
-        }
-    }
 }
 
 /** 兜底：11 位、1 开头的数字串按手机号处理（任务日志本身不含设备号/订单号）。 */

@@ -33,7 +33,7 @@
 - 主许可证：**GNU General Public License v3.0**，全文见 [`LICENSE`](LICENSE)。
 - 复用/改写 FlClash（GPL-3.0）代码后，本项目整体按 GPL-3.0 发布；此前以 MIT 发布的副本，其 MIT 授权继续有效。
 - 按项目所有者 2026-12-04 的决定，本次**不新增个人版权行**；上游版权行与 MIT 全文继续保留，不作删改。
-- 源代码获取：https://github.com/xingyiliu615/-；问题与权利方通知见 [Issues](https://github.com/xingyiliu615/-/issues)。
+- 源代码获取：https://github.com/xingyiliu615/dayu-tames-the-floods；问题与权利方通知见 [Issues](https://github.com/xingyiliu615/dayu-tames-the-floods/issues)。
 
 ## 3. GPL-3.0 来源：FlClash / prism_ui
 
@@ -78,7 +78,7 @@ FlClash 完整版权归其贡献者；本项目的 GPL-3.0 不替代 FlClash 的
 ## 5. 权利方联系
 
 如你认为本仓库包含侵犯你方权利的 Logo、截图、字体或其他素材，请通过
-[GitHub Issues](https://github.com/xingyiliu615/-/issues) 联系。我们收到通知后会及时核实并处理；
+[GitHub Issues](https://github.com/xingyiliu615/dayu-tames-the-floods/issues) 联系。我们收到通知后会及时核实并处理；
 确认侵权的素材会先移除或替换，再继续分发。
 
 当前 Flutter 应用没有打包服务方 Logo、服务方截图或第三方字体；应用内图标为 F6 手写原创

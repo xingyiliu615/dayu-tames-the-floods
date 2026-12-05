@@ -6,7 +6,7 @@
 
 ## 报告安全问题
 
-请通过 [GitHub Issues](https://github.com/xingyiliu615/-/issues) 报告，并尽量提供：
+请通过 [GitHub Issues](https://github.com/xingyiliu615/dayu-tames-the-floods/issues) 报告，并尽量提供：
 
 - 受影响版本（应用内「关于」或 `versionName`）；
 - 复现步骤与预期/实际结果；

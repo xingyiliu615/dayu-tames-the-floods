@@ -18,11 +18,11 @@ android flutter kotlin material-you material3 water-control unofficial
 
 **Social preview：** 上传 `docs/logo/logo-512.png`（或 1280×640 版本，由该图居中留白生成）。
 
-**仓库名建议：** 当前 GitHub 仓库名为 `-`，在 URL 中不易读。若改为 `dayu-zhishui`，需要同步修改：
+**仓库名：** `dayu-tames-the-floods`（与 Gitee 仓库同名；2026-12-05 完成改名后生效）。已同步：
 
 1. `flutter_app/android/app/build.gradle.kts` 的 `UPDATE_GITHUB_REPO`；
 2. `README.md`、`NOTICE.md`、`THIRD_PARTY_NOTICES.md`、`SECURITY.md`、`flutter_app/assets/legal/*.md` 中的仓库/Issues 链接；
-3. 重新生成 release（旧链接不会自动跳转）。
+3. 应用内更新与 Issue 入口。GitHub 会对旧仓库名提供重定向，但新版本应使用新地址。
 
 ## Gitee
 

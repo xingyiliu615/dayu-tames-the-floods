@@ -33,8 +33,8 @@ class UpdateSecurityTest {
     @Test
     fun updateHostAllowlistTable() {
         val allowed = listOf(
-            "https://github.com/xingyiliu615/-/releases/download/v1.0.0/a.apk",
-            "https://api.github.com/repos/xingyiliu615/-/releases/latest",
+            "https://github.com/xingyiliu615/dayu-tames-the-floods/releases/download/v1.0.0/a.apk",
+            "https://api.github.com/repos/xingyiliu615/dayu-tames-the-floods/releases/latest",
             "https://objects.githubusercontent.com/x",
             "https://release-assets.githubusercontent.com/x",
             "https://gitee.com/liu-xingyi-starrr/dayu-tames-the-floods/releases/download/v1.0.0/a.apk",

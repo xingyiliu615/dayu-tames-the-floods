@@ -85,7 +85,7 @@ Dart 目录：
 - 应用显示名：大禹治水
 - 新 applicationId：com.dayu.zhishui（namespace、Kotlin/Java 包名、Dart 包名 dayu_zhishui 已同步，R1）
 - versionName：1.0.0；versionCode 起始值：1（R1，pubspec 1.0.0+1）
-- GitHub 仓库：xingyiliu615/-（2026-12-04 由我确认；F9 起为真实更新源）
+- GitHub 仓库：xingyiliu615/dayu-tames-the-floods（2026-12-04 由我确认；F9 起为真实更新源）
 - Gitee 仓库：liu-xingyi-starrr/dayu-tames-the-floods（2026-12-04 由我确认）
 - 权利方联系邮箱：仅 GitHub Issues（不公开个人邮箱）
 - 版权行：不新增个人版权行（2026-12-04 确认，沿用 D114）

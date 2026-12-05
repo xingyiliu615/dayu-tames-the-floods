@@ -11,7 +11,7 @@
 
 > 非官方项目，与「慧生活798」服务提供方无隶属、合作或授权关系。请仅使用你本人有权访问的账户与设备，并遵守相关服务规则。
 >
-> 当前版本 **1.1.0**（versionCode 3），仅提供 `arm64-v8a`，要求 Android 13（API 33）及以上。
+> 当前版本 **1.2.0**（versionCode 4），仅提供 `arm64-v8a`，要求 Android 13（API 33）及以上。
 
 ## 目录
 
@@ -48,7 +48,7 @@
 
 ### 设备与账户
 
-- 饮水设备一键启动 / 停止；接水结束后通知本次消费与估算水量。
+- 饮水设备一键启动 / 停止；物理停止后 4–10 秒内同步状态，结算完成后通知本次消费与估算水量。
 - 自动同步设备名称，支持设备别名、快捷移除与控制中心默认设备切换。
 - 短信登录与多账户管理；账号切换、重新登录、复制登录信息与删除账号。
 - 扫描二维码或手动输入设备编号添加设备。
@@ -57,14 +57,15 @@
 
 - 查看校园钱包余额、通过支付宝充值，并核对服务端充值订单。
 - 本地优先的今日 / 本月 / 本年消费统计，支持按账号翻页查看消费记录与支付明细。
-- 每日签到、积分任务与按账号分组的执行记录；通知栏显示进度与已核验积分变化。
-- 自动任务：每天在设定时间触发全部账号的签到与积分任务，可授权精确闹钟、忽略电池优化。
+- 每日签到、积分任务与按账号分组的执行记录；任务页与实时通知显示「今日积分 X/Y」、当前任务进度与已核验积分变化。
+- 今日积分领完后禁用重复运行并显示完成态；任务页可打开与首页一致的积分开通引导。
+- 自动任务：每天在设定时间触发全部账号的签到与积分任务，可授权精确闹钟、忽略电池优化；整批未开通/已领完时不再启动任务服务。
 - 可隐藏预估水量，或自定义金额与水量的统一兑换比例。
 
 ### 系统集成
 
 - 桌面小部件与「启动设备」快捷设置磁贴。
-- Android 16+ Live Updates 实时通知；低版本自动降级为普通前台通知。
+- Android 16+ Live Updates / 动态岛：接水显示计时与结算金额，任务显示积分/任务进度，完成后短暂显示完成态；低版本自动降级为普通前台通知。
 - 浅色、深色、跟随系统与纯黑模式。
 - 应用内更新：双源、断点重试、下载进度、取消与失败重试。
 
@@ -88,13 +89,13 @@
 
 发布后从以下任一发布页下载 `DayuZhishui-<version>-arm64-v8a.apk` 与同名 `.sha256`：
 
-- GitHub Releases：<https://github.com/xingyiliu615/-/releases>
+- GitHub Releases：<https://github.com/xingyiliu615/dayu-tames-the-floods/releases>
 - Gitee Releases：<https://gitee.com/liu-xingyi-starrr/dayu-tames-the-floods/releases>
 
 下载后可先校验文件（内容为 `sha256  APK 文件名`）：
 
 ```bash
-sha256sum -c DayuZhishui-1.1.0-arm64-v8a.apk.sha256
+sha256sum -c DayuZhishui-1.2.0-arm64-v8a.apk.sha256
 ```
 
 安装说明：
@@ -110,7 +111,7 @@ sha256sum -c DayuZhishui-1.1.0-arm64-v8a.apk.sha256
 - 自动检查最多每 24 小时一次，仅在应用前台且联网时进行；首次使用须知同意前不会构建应用外壳，因此不会检查。可随时关闭。
 - 只从同一个 Release 下载固定命名的 `DayuZhishui-<version>-arm64-v8a.apk` 与 `.sha256`。仅允许 HTTPS 与白名单主机（GitHub / Gitee 的 API、发布页与附件域），每次重定向都重新校验。
 - 下载后校验 SHA-256、包名、版本号与签名证书；任一不一致都会删除文件并提示。APK 放在应用缓存，最多保留 7 天；安装由系统安装器由你确认，应用不会静默安装。
-- 发布仓库：[GitHub](https://github.com/xingyiliu615/-) · [Gitee](https://gitee.com/liu-xingyi-starrr/dayu-tames-the-floods)。
+- 发布仓库：[GitHub](https://github.com/xingyiliu615/dayu-tames-the-floods) · [Gitee](https://gitee.com/liu-xingyi-starrr/dayu-tames-the-floods)。
 
 ## 与上游项目的关系
 
@@ -217,8 +218,8 @@ GitHub Actions Secrets 名称与含义：
 Gitee 附件上传（令牌只从环境变量读取，不写入仓库）：
 
 ```bash
-GITEE_TOKEN=... bash tool/publish_gitee_release.sh --tag v1.1.0 \
-  --apk /path/DayuZhishui-1.1.0-arm64-v8a.apk --dry-run
+GITEE_TOKEN=... bash tool/publish_gitee_release.sh --tag v1.2.0 \
+  --apk /path/DayuZhishui-1.2.0-arm64-v8a.apk --dry-run
 ```
 
 确认 dry-run 输出后去掉 `--dry-run` 才会真正上传。GitHub 为主仓库，Gitee 为单向同步/发布副本；不要反向 force-push。
@@ -323,7 +324,7 @@ python flutter_app/tool/check_icon_padding.py
 
 ## 联系
 
-- 问题、建议、权利方通知与安全报告：请通过 [GitHub Issues](https://github.com/xingyiliu615/-/issues) 联系。
+- 问题、建议、权利方通知与安全报告：请通过 [GitHub Issues](https://github.com/xingyiliu615/dayu-tames-the-floods/issues) 联系。
 - 收到权利方通知后我们会及时核实并处理；确认侵权的素材会先移除或替换，再继续分发。
 - 本项目为非官方客户端，与「慧生活798」服务提供方无隶属、合作或授权关系。
 
