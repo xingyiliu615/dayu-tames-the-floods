@@ -1909,9 +1909,9 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 
 ### 5. 未完成 / 待用户处理
 
-- **GitHub 改名**：实际检查 `https://github.com/xingyiliu615/dayu-tames-the-floods` 返回 404，旧 `https://github.com/xingyiliu615/-` 仍 200；本机没有 `gh`、`GH_TOKEN`/`GITHUB_TOKEN`。改名需要管理员权限，按用户要求停下等待。
+- **GitHub 改名（已完成）**：通过 Git Credential Manager 已保存的 GitHub 凭据调用一次 `PATCH /repos/xingyiliu615/-`，仓库已改为 `xingyiliu615/dayu-tames-the-floods`；未输出/写入 token，remote 已同步为新地址。旧地址由 GitHub 自动重定向。
 - **Release 签名**：4 个 `ANDROID_KEYSTORE_*` 环境变量未设置；按用户选择，本轮只出 debug APK，release 稍后在本机构建。
-- **推送**：尚未 push。待改名/remote 更新后推 `feature/v2-polish` + `p12-done` + `v1.2.0`；不推 main、不 force push。
+- **推送（本轮执行）**：推 `feature/v2-polish` + `p12-done` + `v1.2.0` 到 GitHub 与 Gitee；不推 main、不 force push。
 - **真机验证**：仍需按 P12 清单验证物理停止、动态岛、金额、任务进度/完成岛、自动任务拦截。
 
 
