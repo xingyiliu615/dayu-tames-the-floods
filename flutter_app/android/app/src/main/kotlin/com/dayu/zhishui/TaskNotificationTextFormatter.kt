@@ -5,11 +5,29 @@ import com.dayu.zhishui.ui.TaskLogFormatter
 data class TaskNotificationText(
     val title: String,
     val text: String,
-    /** 状态栏芯片短文本（Android 16 Live Updates）；不超过 6 个字符才能完整显示。 */
+    /** 状态栏芯片短文本（Android 16 Live Updates）；最多 6 个字符才能完整显示。 */
     val shortCriticalText: String,
     /** 锁屏公开版本：不含账号、设备等敏感信息。 */
     val publicTitle: String,
     val publicText: String
+)
+
+/**
+ * 任务实时更新所需的进度快照。
+ *
+ * 积分任务执行在 CORE 内完成；这里只携带通知展示需要的计数，不参与调度与计分。
+ * [dailyTotalPoints] 来自任务目录的 score×limit + 签到分；为 0 表示本次无法确定，
+ * 此时退回“已完成项/总项数”，绝不显示无意义的 1/1。
+ */
+data class TaskNotificationProgress(
+    val completedItems: Int = 0,
+    val totalItems: Int = 0,
+    val earnedPoints: Int = 0,
+    val dailyTotalPoints: Int = 0,
+    val dailyEarnedPoints: Int = 0,
+    val currentRound: Int = 0,
+    val currentTotal: Int = 0,
+    val dailyComplete: Boolean = false
 )
 
 /**
@@ -19,112 +37,159 @@ data class TaskNotificationText(
  * 通知属于系统可见内容，这里统一脱敏，绝不出现完整手机号。
  */
 object TaskNotificationTextFormatter {
-    fun format(state: TaskRunState): TaskNotificationText {
-        if (!state.running) return finished(state)
+    private const val CHIP_MAX = 6
+
+    fun format(
+        state: TaskRunState,
+        progress: TaskNotificationProgress? = null
+    ): TaskNotificationText {
+        if (!state.running) return finished(state, progress)
 
         val active = state.lanes.filter {
             it.phase != TaskLanePhase.COMPLETED && it.phase != TaskLanePhase.FAILED
         }
+        val primary = active.firstOrNull() ?: state.lanes.firstOrNull()
         val detail = when {
-            active.isEmpty() -> "正在收尾"
-            active.size == 1 -> laneText(active.first())
-            else -> active.take(2).joinToString("；") { laneText(it) }.let {
-                if (active.size > 2) "$it；还有其他账号正在处理" else it
-            }
-        }
-        val progress = progressText(state, active.firstOrNull())
-        val title = if (state.totalGained > 0) {
-            "今日任务运行中 · 已确认 +${state.totalGained} 分"
-        } else {
-            "今日任务运行中"
+            primary == null -> "正在准备任务"
+            active.size > 1 -> "${taskText(primary, progress)} · 另有 ${active.size - 1} 个账号"
+            else -> taskText(primary, progress)
         }
         return TaskNotificationText(
-            title = title,
-            text = if (progress.isBlank()) detail else "$progress · $detail",
-            shortCriticalText = shortProgress(state, active.firstOrNull()),
-            publicTitle = "今日任务运行中",
+            title = runningTitle(state, progress),
+            text = detail,
+            shortCriticalText = runningChip(state, progress),
+            publicTitle = "积分任务进行中",
             publicText = "积分任务正在后台运行，详情请打开应用"
         )
     }
 
-    private fun finished(state: TaskRunState): TaskNotificationText = when (state.result) {
-        TaskRunResult.COMPLETED -> TaskNotificationText(
-            title = "今日任务已完成",
-            text = "本次已确认增加 ${state.totalGained} 分",
-            shortCriticalText = "已完成",
-            publicTitle = "今日任务已完成",
-            publicText = "详情请打开应用查看"
-        )
-        TaskRunResult.PARTIAL -> TaskNotificationText(
-            title = "今日任务已结束 · 部分未完成",
-            text = if (state.totalGained > 0) "本次已确认增加 ${state.totalGained} 分，可在运行记录中查看详情"
-            else "暂未确认有积分增加，可在运行记录中查看详情",
-            shortCriticalText = "部分完成",
-            publicTitle = "今日任务已结束",
-            publicText = "详情请打开应用查看"
-        )
-        TaskRunResult.CANCELLED -> TaskNotificationText(
-            title = "今日任务已停止",
-            text = if (state.totalGained > 0) "停止前已确认增加 ${state.totalGained} 分"
-            else "停止前暂未确认有积分增加",
-            shortCriticalText = "已停止",
-            publicTitle = "今日任务已停止",
-            publicText = "详情请打开应用查看"
-        )
-        TaskRunResult.FAILED -> TaskNotificationText(
-            title = "今日任务运行失败",
-            text = state.logs.lastOrNull()
-                ?.takeIf(String::isNotBlank)
-                ?.let(TaskLogFormatter::readableText)
-                ?: if (state.totalGained > 0) "本次已确认增加 ${state.totalGained} 分"
-                    else "暂未确认有积分增加",
-            shortCriticalText = "失败",
-            publicTitle = "今日任务运行失败",
-            publicText = "详情请打开应用查看"
-        )
-        TaskRunResult.NONE -> TaskNotificationText(
-            title = "今日任务",
-            text = "等待开始",
-            shortCriticalText = "待开始",
-            publicTitle = "今日任务",
-            publicText = "详情请打开应用查看"
-        )
+    private fun runningTitle(state: TaskRunState, progress: TaskNotificationProgress?): String {
+        if (progress != null && progress.dailyTotalPoints > 0) {
+            val total = progress.dailyTotalPoints
+            val earned = progress.dailyEarnedPoints.coerceIn(0, total)
+            return "积分任务 · 今日 $earned/$total"
+        }
+        val gained = maxOf(progress?.earnedPoints ?: 0, state.totalGained)
+        return if (gained > 0) "积分任务 · 已确认 +$gained 分" else "积分任务运行中"
     }
 
-    /** 「第 x/共 y 个账号」；多通道时补上通道序号，避免只看到单个通道就误判全局进度。 */
-    private fun progressText(state: TaskRunState, primary: TaskLaneState?): String {
-        val lane = primary ?: return ""
-        val accountIndex = lane.accountIndex.coerceIn(
-            if (lane.accountCount > 0) 1 else 0,
-            lane.accountCount.coerceAtLeast(0)
-        )
-        val accounts = if (lane.accountCount > 0) "第 $accountIndex/${lane.accountCount} 个账号" else ""
-        return if (state.lanes.size > 1) {
-            joinNonBlank("通道 ${lane.laneId}/${lane.laneCount}", accounts)
+    private fun taskText(lane: TaskLaneState, progress: TaskNotificationProgress?): String {
+        val task = TaskLogFormatter.readableText(lane.currentTask).trim().ifBlank { "正在准备任务" }
+        val round = progress?.currentRound ?: 0
+        val total = progress?.currentTotal ?: 0
+        return if (total > 1 && round in 1..total) "$task $round/$total" else task
+    }
+
+    private fun runningChip(state: TaskRunState, progress: TaskNotificationProgress?): String {
+        if (progress != null) {
+            if (progress.dailyTotalPoints > 0) {
+                val total = progress.dailyTotalPoints
+                val value = "${progress.dailyEarnedPoints.coerceIn(0, total)}/$total"
+                if (value.length <= CHIP_MAX) return value
+                return fitChip("+${progress.earnedPoints}分")
+            }
+            if (progress.totalItems > 0) {
+                val value = "${progress.completedItems.coerceIn(0, progress.totalItems)}/${progress.totalItems}"
+                if (value.length <= CHIP_MAX) return value
+            }
+            if (progress.earnedPoints > 0) return fitChip("+${progress.earnedPoints}分")
+        }
+        return if (state.totalGained > 0) fitChip("+${state.totalGained}分") else "任务中"
+    }
+
+    private fun finished(state: TaskRunState, progress: TaskNotificationProgress?): TaskNotificationText =
+        when (state.result) {
+            TaskRunResult.COMPLETED -> completed(state, progress)
+            TaskRunResult.PARTIAL -> TaskNotificationText(
+                title = "今日任务已结束 · 部分未完成",
+                text = finishedDetail(
+                    state,
+                    progress,
+                    "本次 +${state.totalGained} 分",
+                    "暂未确认有积分增加"
+                ),
+                shortCriticalText = "部分完成",
+                publicTitle = "今日任务已结束",
+                publicText = "详情请打开应用查看"
+            )
+            TaskRunResult.CANCELLED -> TaskNotificationText(
+                title = "今日任务已停止",
+                text = finishedDetail(
+                    state,
+                    progress,
+                    "停止前 +${state.totalGained} 分",
+                    "停止前暂未确认有积分增加"
+                ),
+                shortCriticalText = "已停止",
+                publicTitle = "今日任务已停止",
+                publicText = "详情请打开应用查看"
+            )
+            TaskRunResult.FAILED -> TaskNotificationText(
+                title = "今日任务运行失败",
+                text = state.logs.lastOrNull()
+                    ?.takeIf(String::isNotBlank)
+                    ?.let(TaskLogFormatter::readableText)
+                    ?: if (state.totalGained > 0) "本次已确认增加 ${state.totalGained} 分"
+                        else "暂未确认有积分增加",
+                shortCriticalText = "失败",
+                publicTitle = "今日任务运行失败",
+                publicText = "详情请打开应用查看"
+            )
+            TaskRunResult.NONE -> TaskNotificationText(
+                title = "今日任务",
+                text = "等待开始",
+                shortCriticalText = "待开始",
+                publicTitle = "今日任务",
+                publicText = "详情请打开应用查看"
+            )
+        }
+
+    private fun completed(state: TaskRunState, progress: TaskNotificationProgress?): TaskNotificationText {
+        val total = progress?.dailyTotalPoints ?: 0
+        val earned = (progress?.dailyEarnedPoints ?: 0).let {
+            if (total > 0) it.coerceIn(0, total) else it
+        }
+        val complete = progress?.dailyComplete == true || (total > 0 && earned >= total)
+        return if (complete) {
+            TaskNotificationText(
+                title = "今日积分已领取完成",
+                text = if (total > 0) {
+                    "今日 $earned/$total 分" + if (state.totalGained > 0) " · 本次 +${state.totalGained}" else ""
+                } else {
+                    "今日任务已全部完成"
+                },
+                shortCriticalText = "已完成",
+                publicTitle = "今日积分已领取完成",
+                publicText = "详情请打开应用查看"
+            )
         } else {
-            accounts
+            TaskNotificationText(
+                title = "今日任务已完成",
+                text = if (state.totalGained > 0) "本次已确认增加 ${state.totalGained} 分" else "本次任务已全部完成",
+                shortCriticalText = "已完成",
+                publicTitle = "今日任务已完成",
+                publicText = "详情请打开应用查看"
+            )
         }
     }
 
-    /** 状态栏芯片最多显示 6 个字符：「2/5」或「通道 1/2」的简化形式。 */
-    private fun shortProgress(state: TaskRunState, primary: TaskLaneState?): String {
-        val lane = primary ?: return "任务中"
-        return if (state.lanes.size > 1) {
-            "${lane.laneId}/${lane.laneCount}"
-        } else if (lane.accountCount > 0) {
-            "${lane.accountIndex.coerceIn(1, lane.accountCount)}/${lane.accountCount}"
+    private fun finishedDetail(
+        state: TaskRunState,
+        progress: TaskNotificationProgress?,
+        withGain: String,
+        withoutGain: String
+    ): String {
+        val base = if (state.totalGained > 0) withGain else withoutGain
+        val total = progress?.dailyTotalPoints ?: 0
+        return if (total > 0) {
+            val earned = (progress?.dailyEarnedPoints ?: 0).coerceIn(0, total)
+            "$base · 今日 $earned/$total 分"
         } else {
-            "任务中"
+            base
         }
     }
 
-    private fun laneText(lane: TaskLaneState): String {
-        val account = maskSensitiveLabel(lane.accountLabel).takeIf(String::isNotBlank)?.let { "$it · " }.orEmpty()
-        return "$account${TaskLogFormatter.readableText(lane.currentTask)}"
-    }
-
-    private fun joinNonBlank(vararg parts: String): String =
-        parts.filter(String::isNotBlank).joinToString(" · ")
+    private fun fitChip(value: String): String = value.take(CHIP_MAX)
 
     private val phonePattern = Regex("(?<!\\d)1\\d{10}(?!\\d)")
 

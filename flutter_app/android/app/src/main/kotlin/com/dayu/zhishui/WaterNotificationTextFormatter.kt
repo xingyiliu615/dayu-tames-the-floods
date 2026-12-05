@@ -27,13 +27,12 @@ data class WaterNotificationText(
 /**
  * 把接水阶段压缩成通知文案。
  *
- * 说明：接水进行中服务端还没有本次金额与水量（只有结算后才拿到账单），
- * 因此这里只显示「金额待结算」；用户关闭「显示预估水量」时，水量提示一并隐藏。
- * 已接水时长不用文字表示，由通知的计时器（setUsesChronometer）原生展示。
+ * 接水进行中服务端还没有本次金额（只有结算后才拿到账单），因此这里只提示
+ * “本次花费结算后显示”；已接水时长由通知的计时器（setUsesChronometer）原生展示。
+ * 动态岛/实时更新只放一条最重要的信息，不堆叠设备名、预估水量与说明。
  */
 object WaterNotificationTextFormatter {
-    const val AMOUNT_PENDING = "金额待结算"
-    const val ESTIMATE_PENDING = "预估水量结算后显示"
+    const val AMOUNT_PENDING = "本次花费结算后显示"
 
     private const val FALLBACK_DEVICE = "当前设备"
 
@@ -53,7 +52,7 @@ object WaterNotificationTextFormatter {
             )
             WaterNotificationStage.RUNNING -> WaterNotificationText(
                 title = "接水中 · $device",
-                text = if (estimateVisible) "$AMOUNT_PENDING · $ESTIMATE_PENDING" else AMOUNT_PENDING,
+                text = AMOUNT_PENDING,
                 shortCriticalText = "接水中",
                 publicTitle = "接水进行中",
                 publicText = "详情请打开应用查看"
@@ -66,12 +65,34 @@ object WaterNotificationTextFormatter {
                 publicText = "正在停止设备，详情请打开应用"
             )
             WaterNotificationStage.QUERYING -> WaterNotificationText(
-                title = "正在查询本次消费",
-                text = "$device · $AMOUNT_PENDING",
-                shortCriticalText = "查询中",
+                title = "设备已停止 · 结算中",
+                text = "正在获取本次花费",
+                shortCriticalText = "结算中",
                 publicTitle = "接水提醒",
                 publicText = "正在获取本次消费，详情请打开应用"
             )
         }
+    }
+
+    /** 结算完成：金额是本次接水最重要的结果，放在标题下方与状态芯片里。 */
+    fun settled(consumption: WaterConsumption, estimate: WaterEstimate): WaterNotificationText {
+        if (consumption.scoreEquivalent == 0) {
+            return WaterNotificationText(
+                title = "设备使用已结束",
+                text = "本次未产生费用",
+                shortCriticalText = "已结束",
+                publicTitle = "接水已完成",
+                publicText = "详情请打开应用查看"
+            )
+        }
+        val amount = consumption.moneyText
+        return WaterNotificationText(
+            title = "接水完成",
+            text = "本次消费 $amount" +
+                if (estimate.visible) " · 水量约 ${estimate.waterText(consumption.scoreEquivalent)}" else "",
+            shortCriticalText = if (amount.length <= 6) amount else "已结算",
+            publicTitle = "接水已完成",
+            publicText = "详情请打开应用查看"
+        )
     }
 }

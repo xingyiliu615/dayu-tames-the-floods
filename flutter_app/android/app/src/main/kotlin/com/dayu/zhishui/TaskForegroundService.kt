@@ -37,6 +37,9 @@ class TaskForegroundService : Service() {
     private var completedLanes = 0
     private var hadFailures = false
     private var taskWakeLock: PowerManager.WakeLock? = null
+    /** 通知展示用的进度；任务结束瞬间用它判断“今日是否已领完”。 */
+    private var runProgress = TaskNotificationProgress()
+    private var completionPosted = false
 
     override fun onCreate() {
         super.onCreate()
@@ -56,8 +59,13 @@ class TaskForegroundService : Service() {
             return START_NOT_STICKY
         }
         if (running || TaskRunRepository.state.value.running) return START_NOT_STICKY
+        runProgress = TaskNotificationProgress()
+        completionPosted = false
 
-        val accounts = AccountStore.list(this).filter { it.hasToken() || it.hasAppToken() }
+        val skippedPhones = intent.getStringArrayListExtra(EXTRA_SKIP_PHONES)?.toSet().orEmpty()
+        val accounts = AccountStore.list(this)
+            .filter { it.hasToken() || it.hasAppToken() }
+            .filterNot { it.phone in skippedPhones }
         if (accounts.isEmpty()) {
             startForegroundCompat(buildNotification(TaskRunState(running = true)))
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -78,6 +86,17 @@ class TaskForegroundService : Service() {
         }
 
         val plannedLanes = AccountExecutionPlanner.plan(accounts)
+        if (plannedLanes.isEmpty()) {
+            val message = "没有可执行的账号通道，请检查登录状态后重试。"
+            TaskRunRepository.fail(message)
+            startForegroundCompat(buildNotification(TaskRunRepository.state.value))
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            updateNotification(TaskRunRepository.state.value)
+            taskLease = null
+            TaskExecutionCoordinator.release(lease)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         val laneStates = plannedLanes.mapIndexed { index, lane ->
             TaskLaneState(
                 laneId = index + 1,
@@ -89,6 +108,8 @@ class TaskForegroundService : Service() {
         taskRateLimiter.clear()
         completedLanes = 0
         hadFailures = false
+        runProgress = TaskNotificationProgress()
+        completionPosted = false
         running = true
         stoppingNormally = false
         val runGeneration = ++generation
@@ -131,7 +152,9 @@ class TaskForegroundService : Service() {
         releaseCpuWakeLock()
         mainHandler.removeCallbacksAndMessages(null)
         notificationScope.cancel()
-        getSystemService(NotificationManager::class.java).cancel(AppNotifications.TASK_PROGRESS_ID)
+        if (!completionPosted) {
+            getSystemService(NotificationManager::class.java).cancel(AppNotifications.TASK_PROGRESS_ID)
+        }
         if (running && !stoppingNormally) {
             generation += 1
             running = false
@@ -209,6 +232,37 @@ class TaskForegroundService : Service() {
                 val counts = missions.associate { it.refId to
                     ((if (it.platform == TaskPlatform.MAIN) mainCounts else appCounts)[it.refId] ?: 0) }
                 val work = TaskMissionPlanner.buildWork(missions, counts)
+                val daily = TaskMissionPlanner.dailyPoints(
+                    data = data,
+                    missions = missions,
+                    doneCounts = mapOf(
+                        TaskPlatform.MAIN to mainCounts,
+                        TaskPlatform.APP to appCounts
+                    )
+                )
+                runProgress = runProgress.copy(
+                    dailyTotalPoints = runProgress.dailyTotalPoints + daily.totalPoints,
+                    dailyEarnedPoints = runProgress.dailyEarnedPoints + daily.earnedPoints,
+                    totalItems = runProgress.totalItems + daily.totalItems,
+                    completedItems = runProgress.completedItems + daily.earnedItems
+                )
+                updateNotification(TaskRunRepository.state.value)
+
+                // 今日已无任务、签到也已完成：不再发任何任务请求，直接给出“已领取完成”。
+                if (daily.complete) {
+                    appendTaskLog(
+                        "  今日积分已领取完成：${daily.earnedPoints}/${daily.totalPoints} 分，跳过重复执行"
+                    )
+                    TaskRunRepository.updateLane(
+                        laneId = laneId,
+                        currentTask = "今日积分已领取完成",
+                        phase = TaskLanePhase.COMPLETED
+                    )
+                    updateNotification(TaskRunRepository.state.value)
+                    done(0)
+                    return@appLoaded
+                }
+
                 TaskRunRepository.updateLane(laneId = laneId, currentTask = "检查每日签到", phase = TaskLanePhase.SIGNING_IN)
                 runDailySignInIfNeeded(activeAccount, data, points, laneId, runGeneration) {
                     appendTaskLog("  待执行 ${work.size} 次任务（按服务端当天限额）")
@@ -287,6 +341,11 @@ class TaskForegroundService : Service() {
                     done(null)
                 } else {
                     TaskRunRepository.addPoints(laneId, added)
+                    runProgress = runProgress.copy(
+                        earnedPoints = points.total,
+                        dailyEarnedPoints = runProgress.dailyEarnedPoints + added
+                    )
+                    updateNotification(TaskRunRepository.state.value)
                     appendTaskLog("  [${account.phone}] 已核验新增 $added 分，执行期间累计增加 ${points.total} 分（包含期间其他渠道入账）")
                     done(points.total)
                 }
@@ -448,6 +507,8 @@ class TaskForegroundService : Service() {
             currentTask = "$platformName ${item.name}$notificationRound",
             phase = TaskLanePhase.RUNNING_MISSION
         )
+        runProgress = runProgress.copy(currentRound = item.round, currentTotal = item.total)
+        updateNotification(TaskRunRepository.state.value)
         appendTaskLog("  [${index + 1}/${work.size}] $platformName ${item.name} +${item.score}分$round")
         val delay = taskRateLimiter.reserveDelayMillis(token, System.currentTimeMillis())
         postDelayed(delay, runGeneration) {
@@ -456,6 +517,15 @@ class TaskForegroundService : Service() {
                     if (!isActive(runGeneration)) return@onMain
                     var nextIndex = index + 1
                     fun continueTasks() {
+                        runProgress = runProgress.copy(
+                            completedItems = if (runProgress.totalItems > 0) {
+                                (runProgress.completedItems + 1).coerceAtMost(runProgress.totalItems)
+                            } else {
+                                runProgress.completedItems
+                            },
+                            earnedPoints = points.total
+                        )
+                        updateNotification(TaskRunRepository.state.value)
                         TaskRunRepository.updateLane(
                             laneId = laneId,
                             currentTask = if (nextIndex < work.size) "等待下一项任务" else "正在收尾",
@@ -546,14 +616,45 @@ class TaskForegroundService : Service() {
         )
         releaseCpuWakeLock()
         mainHandler.removeCallbacksAndMessages(null)
+        // 先停掉 collector，避免 finish() 的中间状态把进度通知提前换成结果通知。
+        running = false
+        stoppingNormally = true
         TaskRunRepository.finish(partial = hadFailures)
         taskLease?.let(TaskExecutionCoordinator::release)
         taskLease = null
-        running = false
-        stoppingNormally = true
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        updateNotification(TaskRunRepository.state.value)
-        stopSelf()
+        val finalState = TaskRunRepository.state.value
+        runProgress = runProgress.copy(
+            dailyComplete = !hadFailures &&
+                (runProgress.dailyTotalPoints <= 0 || runProgress.dailyEarnedPoints >= runProgress.dailyTotalPoints)
+        )
+
+        if (finalState.result == TaskRunResult.COMPLETED) {
+            // 保持前台服务 8 秒，把同一通知改成“完成岛”（ongoing + 置顶），
+            // 然后主动移除并停止服务；这样动态岛能看到任务结束，又不会长期残留。
+            try {
+                getSystemService(NotificationManager::class.java).notify(
+                    AppNotifications.TASK_PROGRESS_ID,
+                    TaskNotifications.buildCompletion(this, finalState, runProgress)
+                )
+                completionPosted = true
+                val stopGeneration = generation
+                mainHandler.postDelayed({
+                    if (completionPosted && generation == stopGeneration) {
+                        completionPosted = false
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf()
+                    }
+                }, 8_000L)
+            } catch (_: RuntimeException) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                updateNotification(finalState)
+                stopSelf()
+            }
+        } else {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            updateNotification(finalState)
+            stopSelf()
+        }
     }
 
     private fun softCancel(message: String) {
@@ -638,7 +739,7 @@ class TaskForegroundService : Service() {
     }
 
     private fun buildNotification(state: TaskRunState): Notification =
-        TaskNotifications.build(this, state)
+        TaskNotifications.build(this, state, runProgress)
 
     enum class StartResult {
         STARTED,
@@ -650,6 +751,7 @@ class TaskForegroundService : Service() {
 
     companion object {
         const val ACTION_RUN_TASKS = "com.dayu.zhishui.action.RUN_TASKS"
+        private const val EXTRA_SKIP_PHONES = "com.dayu.zhishui.extra.SKIP_PHONES"
         private const val MAX_RUN_MILLIS = 60 * 60 * 1_000L
         private const val ACCOUNT_GAP_MILLIS = 1_200L
         private const val MISSION_GAP_MILLIS = 30_000L
@@ -663,15 +765,22 @@ class TaskForegroundService : Service() {
             }
         }
 
-        fun start(context: Context): StartResult {
+        fun start(context: Context, skipPhones: Set<String> = emptySet()): StartResult {
             if (TaskRunRepository.state.value.running) return StartResult.ALREADY_RUNNING
             if (!TaskRiskConsent.isConfirmed(context)) return StartResult.RISK_NOT_CONFIRMED
-            if (AccountStore.list(context).none { it.hasToken() || it.hasAppToken() }) return StartResult.NO_ACCOUNTS
+            if (AccountStore.list(context).none {
+                    (it.hasToken() || it.hasAppToken()) && it.phone !in skipPhones
+                }
+            ) {
+                return StartResult.NO_ACCOUNTS
+            }
             return try {
-                androidx.core.content.ContextCompat.startForegroundService(
-                    context,
-                    Intent(context, TaskForegroundService::class.java).setAction(ACTION_RUN_TASKS)
-                )
+                val intent = Intent(context, TaskForegroundService::class.java)
+                    .setAction(ACTION_RUN_TASKS)
+                if (skipPhones.isNotEmpty()) {
+                    intent.putStringArrayListExtra(EXTRA_SKIP_PHONES, ArrayList(skipPhones))
+                }
+                androidx.core.content.ContextCompat.startForegroundService(context, intent)
                 StartResult.STARTED
             } catch (_: RuntimeException) {
                 StartResult.FAILED

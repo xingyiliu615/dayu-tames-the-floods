@@ -11,6 +11,7 @@ class TaskPointsTrackerTest {
         assertEquals(3, points.record(110))
         assertEquals(0, points.record(110))
         assertEquals(10, points.total)
+        assertEquals(110, points.latestTotal)
     }
 
     @Test fun failedOrStaleReadPreservesVerifiedCredit() {

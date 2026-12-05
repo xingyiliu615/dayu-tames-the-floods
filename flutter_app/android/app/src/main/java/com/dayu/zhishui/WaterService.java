@@ -41,8 +41,11 @@ public class WaterService extends Service {
     private static final String EXTRA_ACCOUNT_KEY = "extra_account_key";
 
     private static final long BASELINE_TIMEOUT_MILLIS = 4_000L;
-    private static final long FIRST_POLL_DELAY_MILLIS = 8_000L;
-    private static final long POLL_INTERVAL_MILLIS = 10_000L;
+    private static final long FIRST_POLL_DELAY_MILLIS = 4_000L;
+    private static final long FAST_POLL_INTERVAL_MILLIS = 4_000L;
+    private static final long SLOW_POLL_INTERVAL_MILLIS = 10_000L;
+    private static final long FAST_POLL_WINDOW_MILLIS = 90_000L;
+    private static final long FAST_POLL_AFTER_STOP_MILLIS = 2_000L;
     private static final long MAX_MONITOR_MILLIS = 10 * 60_000L;
     private static final AtomicLong NEXT_RESERVATION_ID = new AtomicLong();
     private static final AtomicLong ACTIVE_RESERVATION_ID = new AtomicLong();
@@ -55,6 +58,8 @@ public class WaterService extends Service {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Session session;
     private long ownedReservationId;
+    /** 结算态通知由 20 秒定时器负责移除；onDestroy 先不要把它提前移除。 */
+    private boolean keepSettledNotification;
 
     public enum StartResult {
         STARTED,
@@ -116,13 +121,7 @@ public class WaterService extends Service {
         if (intent != null && ACTION_QUERY_AFTER_STOP.equals(intent.getAction())) {
             Session current = session;
             if (current != null && intent.getLongExtra(EXTRA_RESERVATION_ID, 0L) == current.reservationId) {
-                mainHandler.removeCallbacksAndMessages(null);
-                WaterControlState.clear(current.reservationId);
-                current.manualStopRequested = true;
-                current.fastPollsRemaining = 5;
-                mainHandler.postDelayed(() -> expireIfNeeded(current), Math.max(1L, current.deadlineElapsed - SystemClock.elapsedRealtime()));
-                notifyWaterProgress(WaterNotificationStage.QUERYING);
-                pollConsumption(current);
+                beginQueryAfterManualStop(current);
             } else if (current == null) {
                 stopSelf(startId);
             }
@@ -162,6 +161,7 @@ public class WaterService extends Service {
         if (session != null) {
             return START_NOT_STICKY;
         }
+        keepSettledNotification = false;
 
         final String did = intent.getStringExtra(EXTRA_DID);
         final int widgetId = intent.getIntExtra(
@@ -206,6 +206,30 @@ public class WaterService extends Service {
     }
 
     /**
+     * 手动停止后的查询阶段：页面/通知都立即显示“结算中”，不再显示接水中。
+     * 只清运行态，不释放本次会话；账单到达后由 finishConsumption 结束。
+     */
+    private void beginQueryAfterManualStop(Session current) {
+        if (!isActive(current)) return;
+        mainHandler.removeCallbacksAndMessages(null);
+        WaterControlState.clear(current.reservationId);
+        current.manualStopRequested = true;
+        current.deviceStoppedNotified = true;
+        current.fastPollsRemaining = 8;
+        current.pollStartedElapsed = SystemClock.elapsedRealtime();
+        scheduleExpiry(current);
+        notifyWaterProgress(WaterNotificationStage.QUERYING);
+        pollConsumption(current);
+    }
+
+    private void scheduleExpiry(Session current) {
+        mainHandler.postDelayed(
+                () -> expireIfNeeded(current),
+                Math.max(1L, current.deadlineElapsed - SystemClock.elapsedRealtime())
+        );
+    }
+
+    /**
      * 在真正启动设备前获取现有账单与积分流水 ID。即使旧订单稍后更新状态，
      * 也不会被误认为本次接水；网络较慢时最多等待四秒，不长期阻塞设备使用。
      */
@@ -228,6 +252,7 @@ public class WaterService extends Service {
             IlifeApi.billListWithToken(current.billToken, (json, err) ->
                     onMain(() -> {
                         if (!isActive(current) || current.baselineFrozen) return;
+                        current.billBaselineReady = err == null && json != null && json.optInt("code", -1) == 0;
                         current.billBaseline = WaterBillParser.INSTANCE.recordKeys(json);
                         baselineFinished(current);
                     })
@@ -237,6 +262,7 @@ public class WaterService extends Service {
             readScores(current, (json, err) ->
                     onMain(() -> {
                         if (!isActive(current) || current.baselineFrozen) return;
+                        current.scoreBaselineReady = err == null && json != null && json.optInt("code", -1) == 0;
                         current.scoreBaseline = WaterConsumptionParser.INSTANCE.recordKeys(json);
                         baselineFinished(current);
                     })
@@ -252,6 +278,7 @@ public class WaterService extends Service {
     private void beginDeviceStart(Session current) {
         if (!isActive(current) || current.baselineFrozen || expireIfNeeded(current)) return;
         current.baselineFrozen = true;
+        current.pollStartedElapsed = SystemClock.elapsedRealtime();
         // 用服务端时间（HTTP Date 偏移）而不是本机时钟：本机时间偏快/偏慢时，
         // 账单的 utime 会被 sinceMillis 过滤掉，导致物理停止后一直显示运行中。
         current.monitoringStartedAt = IlifeApi.serverNowMillis() / 1_000L * 1_000L;
@@ -289,8 +316,21 @@ public class WaterService extends Service {
             IlifeApi.billListWithToken(current.billToken, (billJson, billErr) ->
                     onMain(() -> {
                         if (!isActive(current) || generation != current.pollGeneration) return;
+                        // 先看有没有“待结算”账单：设备通常已经停止，只是金额还没最终落库。
+                        // 这样物理停止后 4~10 秒内页面/动态岛就能从“接水中”切到“结算中”。
+                        long pendingSince = current.billBaselineReady ? 0L : current.monitoringStartedAt;
+                        List<String> pending = WaterBillParser.INSTANCE.pendingIds(
+                                billJson, current.billBaseline, current.did, pendingSince, 60_000L
+                        );
+                        if (!pending.isEmpty()) markDeviceStopped(current);
+                        long since = current.billBaselineReady ? 0L : current.monitoringStartedAt;
                         List<String> billIds = WaterBillParser.INSTANCE.candidateIds(
-                                billJson, current.monitoringStartedAt, current.billBaseline, current.did
+                                billJson,
+                                since,
+                                current.billBaseline,
+                                current.did,
+                                Collections.singleton(3),
+                                60_000L
                         );
                         pollBillDetails(current, generation, billIds, 0);
                     })
@@ -298,6 +338,16 @@ public class WaterService extends Service {
         } else {
             pollScoreConsumption(current, generation);
         }
+    }
+
+    /** 物理停止的第一次确认：只切换展示与运行态，会话仍保留到账单到达。 */
+    private void markDeviceStopped(Session current) {
+        if (!isActive(current) || current.deviceStoppedNotified) return;
+        current.deviceStoppedNotified = true;
+        current.fastPollsRemaining = 8;
+        current.pollStartedElapsed = SystemClock.elapsedRealtime();
+        WaterControlState.clear(current.reservationId);
+        notifyWaterProgress(WaterNotificationStage.QUERYING);
     }
 
     private void pollBillDetails(Session current, int generation, List<String> billIds, int index) {
@@ -332,14 +382,11 @@ public class WaterService extends Service {
 
     private void pollScoreConsumption(Session current, int generation) {
         if (!isActive(current) || generation != current.pollGeneration || expireIfNeeded(current)) return;
-        if (current.manualStopRequested) {
-            scheduleNextPoll(current);
-            return;
-        }
         readScores(current, (json, err) -> onMain(() -> {
             if (!isActive(current) || generation != current.pollGeneration || expireIfNeeded(current)) return;
+            long since = current.scoreBaselineReady ? 0L : current.monitoringStartedAt;
             WaterConsumption consumption = WaterConsumptionParser.INSTANCE.latestSince(
-                    json, current.monitoringStartedAt, current.did, current.scoreBaseline
+                    json, since, current.did, current.scoreBaseline
             );
             if (consumption == null) {
                 scheduleNextPoll(current);
@@ -362,22 +409,71 @@ public class WaterService extends Service {
 
     private void scheduleNextPoll(Session current) {
         if (!isActive(current)) return;
-        long delay = POLL_INTERVAL_MILLIS;
+        long delay;
         if (current.fastPollsRemaining > 0) {
             current.fastPollsRemaining--;
-            delay = 2_000L;
+            delay = FAST_POLL_AFTER_STOP_MILLIS;
+        } else if (SystemClock.elapsedRealtime() - current.pollStartedElapsed < FAST_POLL_WINDOW_MILLIS) {
+            delay = FAST_POLL_INTERVAL_MILLIS;
+        } else {
+            delay = SLOW_POLL_INTERVAL_MILLIS;
         }
         mainHandler.postDelayed(() -> pollConsumption(current), delay);
     }
 
+    /**
+     * 结算完成：不立刻移除通知，而是把同一会话通知改成“金额已到达”的结束态，
+     * 让动态岛有机会显示最终花费；20 秒后系统自动移除，若通知权限关闭则 Toast 兜底。
+     */
     private void finishConsumption(Session current, WaterConsumption consumption) {
+        if (!isActive(current)) return;
+        session = null;
+        mainHandler.removeCallbacksAndMessages(null);
+        releaseReservation(current.reservationId);
+        updateWidget(current.widgetId, "已停止");
         UsageHistoryStore.INSTANCE.notifyWaterSettled(current.accountKey);
-        finishWithResult(
-                current,
-                consumption.getCompletionTitle(),
-                consumption.completionText(WaterUsageSettings.INSTANCE.read(this)),
-                false
-        );
+
+        boolean posted = false;
+        if (AppNotifications.canPost(this, AppNotifications.CHANNEL_WATER_SESSION)) {
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) {
+                try {
+                    manager.notify(
+                            AppNotifications.WATER_SESSION_ID,
+                            AppNotifications.waterSettled(
+                                    this,
+                                    consumption,
+                                    WaterUsageSettings.INSTANCE.read(this),
+                                    true
+                            )
+                    );
+                    posted = true;
+                    keepSettledNotification = true;
+                } catch (RuntimeException ignored) {
+                    // 厂商 ROM 可能拒绝更新正在前台的通知；下面回退到结果通知/Toast。
+                }
+            }
+        }
+        if (!posted) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            showResult(
+                    consumption.getCompletionTitle(),
+                    consumption.completionText(WaterUsageSettings.INSTANCE.read(this)),
+                    false
+            );
+            stopSelf();
+            return;
+        }
+        // 结算态保持 20 秒的前台服务，让动态岛显示最终金额；随后主动移除。
+        // 若 20 秒内用户启动了新设备（session 已重建），这里不能停掉新会话。
+        final long settledReservationId = current.reservationId;
+        mainHandler.postDelayed(() -> {
+            if (ownedReservationId != settledReservationId) return;
+            if (session != null || ACTIVE_RESERVATION_ID.get() != 0L) return;
+            keepSettledNotification = false;
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+        }, 20_000L);
     }
 
     private void startAsForeground(WaterNotificationStage stage) {
@@ -427,17 +523,25 @@ public class WaterService extends Service {
     private void stopDeviceFromNotification(Session current) {
         if (!isActive(current)) return;
         final WaterNotificationStage previous = current.notificationStage;
+        current.stopSucceeded = false;
         notifyWaterProgress(WaterNotificationStage.STOPPING);
-        // 停止请求可能因账号切换等原因被既有逻辑静默忽略；超时仍停留在 STOPPING 时恢复原阶段。
+        // 停止请求可能因账号切换等原因被既有逻辑静默忽略。超时仍停留在 STOPPING：
+        // 若停止本身成功（只是查询 Intent 没送到），直接进入结算；否则恢复原阶段。
         mainHandler.postDelayed(() -> {
             if (isActive(current) && current.notificationStage == WaterNotificationStage.STOPPING) {
-                notifyWaterProgress(previous);
+                if (current.stopSucceeded) {
+                    beginQueryAfterManualStop(current);
+                } else {
+                    notifyWaterProgress(previous);
+                }
             }
-        }, 20_000L);
+        }, 10_000L);
         WaterNotificationActions.INSTANCE.stopDevice(this, current.did, message -> {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show();
                 if (isActive(current)) notifyWaterProgress(previous);
+            } else if (isActive(current)) {
+                current.stopSucceeded = true;
             }
         });
     }
@@ -560,7 +664,9 @@ public class WaterService extends Service {
         session = null;
         mainHandler.removeCallbacksAndMessages(null);
         releaseReservation(ownedReservationId);
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        if (!keepSettledNotification) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        }
         super.onDestroy();
     }
 
@@ -582,12 +688,17 @@ public class WaterService extends Service {
         WaterNotificationStage notificationStage = WaterNotificationStage.STARTING;
         Set<String> billBaseline = Collections.emptySet();
         Set<String> scoreBaseline = Collections.emptySet();
+        boolean billBaselineReady;
+        boolean scoreBaselineReady;
         int pollGeneration;
         int fastPollsRemaining;
         boolean manualStopRequested;
+        boolean deviceStoppedNotified;
+        boolean stopSucceeded;
         int pendingBaselines;
         boolean baselineFrozen;
         long monitoringStartedAt;
+        long pollStartedElapsed = SystemClock.elapsedRealtime();
         final long deadlineElapsed = SystemClock.elapsedRealtime() + BASELINE_TIMEOUT_MILLIS + MAX_MONITOR_MILLIS;
 
         Session(

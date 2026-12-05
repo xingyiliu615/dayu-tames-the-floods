@@ -15,21 +15,20 @@ class WaterNotificationTextFormatterTest {
         )
 
         assertEquals("接水中 · 客厅饮水机", content.title)
-        assertTrue(content.text.contains(WaterNotificationTextFormatter.AMOUNT_PENDING))
-        assertTrue(content.text.contains(WaterNotificationTextFormatter.ESTIMATE_PENDING))
+        assertEquals(WaterNotificationTextFormatter.AMOUNT_PENDING, content.text)
         assertEquals("接水中", content.shortCriticalText)
     }
 
     @Test
-    fun hidesEstimateWhenUserDisabledIt() {
+    fun runningDoesNotStackEstimateExplanation() {
         val content = WaterNotificationTextFormatter.format(
             WaterNotificationStage.RUNNING,
             "客厅饮水机",
-            estimateVisible = false
+            estimateVisible = true
         )
 
-        assertEquals(WaterNotificationTextFormatter.AMOUNT_PENDING, content.text)
-        assertFalse(content.text.contains("预估水量"))
+        assertFalse(content.text.contains("预估"))
+        assertFalse(content.text.contains("待结算"))
     }
 
     @Test
@@ -61,14 +60,65 @@ class WaterNotificationTextFormatterTest {
     }
 
     @Test
-    fun queryingKeepsAmountPending() {
+    fun queryingMakesItClearTheDeviceHasStopped() {
         val content = WaterNotificationTextFormatter.format(
             WaterNotificationStage.QUERYING,
             "客厅饮水机",
             estimateVisible = true
         )
 
-        assertEquals("正在查询本次消费", content.title)
-        assertTrue(content.text.contains(WaterNotificationTextFormatter.AMOUNT_PENDING))
+        assertEquals("设备已停止 · 结算中", content.title)
+        assertEquals("正在获取本次花费", content.text)
+        assertEquals("结算中", content.shortCriticalText)
+    }
+
+    @Test
+    fun settledShowsFinalAmountInTitleAndChip() {
+        val content = WaterNotificationTextFormatter.settled(
+            WaterConsumption(
+                spentScore = 0,
+                occurredAt = 1_800_000_000_000L,
+                paymentYuan = 0.16,
+                historyKey = "bill:id:1"
+            ),
+            WaterEstimate()
+        )
+
+        assertEquals("接水完成", content.title)
+        assertEquals("本次消费 ¥0.16 · 水量约 500 ml", content.text)
+        assertEquals("¥0.16", content.shortCriticalText)
+        assertEquals("接水已完成", content.publicTitle)
+    }
+
+    @Test
+    fun settledZeroCostDoesNotPretendWaterWasProduced() {
+        val content = WaterNotificationTextFormatter.settled(
+            WaterConsumption(
+                spentScore = 0,
+                occurredAt = 1_800_000_000_000L,
+                paymentYuan = 0.0,
+                historyKey = "bill:id:zero"
+            ),
+            WaterEstimate()
+        )
+
+        assertEquals("设备使用已结束", content.title)
+        assertEquals("本次未产生费用", content.text)
+        assertEquals("已结束", content.shortCriticalText)
+    }
+
+    @Test
+    fun settledHidesEstimateWhenUserDisabledIt() {
+        val content = WaterNotificationTextFormatter.settled(
+            WaterConsumption(
+                spentScore = 0,
+                occurredAt = 1_800_000_000_000L,
+                paymentYuan = 0.16,
+                historyKey = "bill:id:1"
+            ),
+            WaterEstimate(visible = false)
+        )
+
+        assertEquals("本次消费 ¥0.16", content.text)
     }
 }

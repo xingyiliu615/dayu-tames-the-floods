@@ -6,6 +6,7 @@ import 'package:dayu_zhishui/data/app_error.dart';
 import 'package:dayu_zhishui/data/fake/fake_data.dart';
 import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/repositories/account_repository.dart';
 import 'package:dayu_zhishui/data/repositories/task_run_repository.dart';
 import 'package:dayu_zhishui/data/result.dart';
 import 'package:dayu_zhishui/features/tasks/tasks_page.dart';
@@ -15,6 +16,7 @@ import 'package:dayu_zhishui/l10n/strings_tasks.dart';
 import 'package:dayu_zhishui/theme/app_theme.dart';
 import 'package:dayu_zhishui/widgets/widgets.dart';
 
+import '../../support/memory_account_repository.dart';
 import '../../support/scripted_task_repository.dart';
 
 void main() {
@@ -50,6 +52,12 @@ void main() {
       canRun: false,
       summary: '1 个账号未开通积分，当前不可运行',
       pointsBlockedAccounts: 1,
+      dailyKnown: false,
+      dailyTotalPoints: 0,
+      dailyEarnedPoints: 0,
+      dailyComplete: false,
+      dailyAccountCount: 0,
+      dailyCompleteAccounts: 0,
     );
     await tester.pumpWidget(
       _app(
@@ -89,8 +97,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text(TasksStrings.runningSubtitle), findsWidgets);
-    // F4：不确定进度用 M3 波浪进度指示器（不再是 LinearProgressIndicator）。
-    expect(find.byType(WavyProgressIndicator), findsOneWidget);
+    // P12：今日积分有可信分母时用确定进度条，不再叠加一条不确定波浪线。
+    expect(find.byType(WavyProgressIndicator), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('13/30'), findsOneWidget);
     expect(find.text('每日签到'), findsOneWidget);
     expect(find.text(TasksStrings.rateLimitHint), findsOneWidget);
 
@@ -239,12 +249,77 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text(TasksStrings.runnableAccountsLabel), findsOneWidget);
   });
+
+  testWidgets('今日积分已领完时显示进度与完成态并禁用运行', (tester) async {
+    _setSize(tester);
+    final overview = TaskOverview(
+      totalAccounts: 1,
+      runnableAccounts: 1,
+      dualPlatformAccounts: 0,
+      canRun: true,
+      summary: '1 个账号可运行',
+      pointsBlockedAccounts: 0,
+      dailyKnown: true,
+      dailyTotalPoints: 20,
+      dailyEarnedPoints: 20,
+      dailyComplete: true,
+      dailyAccountCount: 1,
+      dailyCompleteAccounts: 1,
+    );
+    await tester.pumpWidget(
+      _app(ScriptedTaskRepository(overview: overview, snapshot: fakeTaskRun())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(TasksStrings.dailyPointsValue(20, 20)), findsOneWidget);
+    expect(find.text(TasksStrings.dailyCompleteMessage), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, TasksStrings.dailyCompleteAction),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('未开通积分时任务页按钮打开与首页相同的底部弹窗', (tester) async {
+    _setSize(tester);
+    final overview = TaskOverview(
+      totalAccounts: 1,
+      runnableAccounts: 0,
+      dualPlatformAccounts: 0,
+      canRun: false,
+      summary: '1 个账号未开通积分，当前不可运行',
+      pointsBlockedAccounts: 1,
+      dailyKnown: false,
+      dailyTotalPoints: 0,
+      dailyEarnedPoints: 0,
+      dailyComplete: false,
+      dailyAccountCount: 0,
+      dailyCompleteAccounts: 0,
+    );
+    await tester.pumpWidget(
+      _app(
+        ScriptedTaskRepository(
+          overview: overview,
+          snapshot: fakeTaskRunEmpty(),
+        ),
+        accounts: MemoryAccountRepository(fakeAccounts()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.widgetWithText(OutlinedButton, TasksStrings.pointsBlockedAction),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.pointsPromptTitle), findsOneWidget);
+  });
 }
 
 Widget _app(
   ScriptedTaskRepository repository, {
   FakeTaskRunRepository? run,
   VoidCallback? onOpenMe,
+  AccountRepository? accounts,
 }) {
   final fakeRun = run ?? FakeTaskRunRepository();
   addTearDown(fakeRun.dispose);
@@ -252,6 +327,8 @@ Widget _app(
     overrides: [
       taskRepositoryProvider.overrideWithValue(repository),
       taskRunRepositoryProvider.overrideWithValue(fakeRun),
+      if (accounts != null)
+        accountRepositoryProvider.overrideWithValue(accounts),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),

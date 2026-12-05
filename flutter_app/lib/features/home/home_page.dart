@@ -20,6 +20,7 @@ import 'package:dayu_zhishui/features/home/widgets/home_quota_card.dart';
 import 'package:dayu_zhishui/features/home/widgets/home_skeleton.dart';
 import 'package:dayu_zhishui/features/home/widgets/points_activation_card.dart';
 import 'package:dayu_zhishui/features/login/login_page.dart';
+import 'package:dayu_zhishui/features/points/points_activation_sheet.dart';
 import 'package:dayu_zhishui/l10n/strings.dart';
 import 'package:dayu_zhishui/theme/app_haptics.dart';
 import 'package:dayu_zhishui/theme/app_tokens.dart';
@@ -177,10 +178,8 @@ class _HomePageState extends ConsumerState<HomePage>
           Padding(
             padding: EdgeInsets.symmetric(horizontal: width),
             child: PointsActivationCard(
-              onTap: () => _showPointsSheet(
-                state.currentAccountId,
-                state.maskedAccount,
-              ),
+              onTap: () =>
+                  _showPointsSheet(state.currentAccountId, state.maskedAccount),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -352,59 +351,17 @@ class _HomePageState extends ConsumerState<HomePage>
   Future<void> _showPointsSheet(String accountId, String maskedPhone) async {
     if (_pointsSheetOpen) return;
     _pointsSheetOpen = true;
-    final action = await CommonBottomSheet.show<_PointsAction>(
-      context,
-      title: AppStrings.pointsPromptTitle,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              left: AppSpacing.md,
-              right: AppSpacing.md,
-              bottom: AppSpacing.sm,
-            ),
-            child: Text(
-              AppStrings.pointsPromptMessage,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.auto_awesome),
-            title: const Text(AppStrings.pointsActivate),
-            subtitle: const Text(AppStrings.pointsActivateHint),
-            onTap: () => Navigator.of(context).pop(_PointsAction.activate),
-          ),
-          ListTile(
-            leading: const Icon(Icons.open_in_new),
-            title: const Text(AppStrings.pointsOpenOfficial),
-            onTap: () => Navigator.of(context).pop(_PointsAction.openOfficial),
-          ),
-          ListTile(
-            leading: const Icon(Icons.refresh),
-            title: const Text(AppStrings.pointsRecheck),
-            onTap: () => Navigator.of(context).pop(_PointsAction.recheck),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_PointsAction.later),
-            child: const Text(AppStrings.pointsLater),
-          ),
-        ],
-      ),
-    );
+    final action = await showPointsActivationSheet(context);
     _pointsSheetOpen = false;
     if (!mounted || action == null) return;
     switch (action) {
-      case _PointsAction.activate:
+      case PointsActivationAction.activate:
         await _activatePoints(accountId);
         break;
-      case _PointsAction.openOfficial:
+      case PointsActivationAction.openOfficial:
         await _openOfficial(accountId);
         break;
-      case _PointsAction.recheck:
+      case PointsActivationAction.recheck:
         await ref.read(homeControllerProvider.notifier).refresh();
         if (!mounted) return;
         final state = ref.read(homeControllerProvider);
@@ -426,7 +383,7 @@ class _HomePageState extends ConsumerState<HomePage>
           await PointsPromptStore.dismiss(accountId);
         }
         break;
-      case _PointsAction.later:
+      case PointsActivationAction.later:
         await PointsPromptStore.dismiss(accountId);
         break;
     }
@@ -541,12 +498,14 @@ class _HomePageState extends ConsumerState<HomePage>
     messenger.showSnackBar(
       SnackBar(
         content: Text(result.message),
-        action: forceEnd ?? (result.canUndo
-            ? SnackBarAction(
-                label: AppStrings.undo,
-                onPressed: () => _undo(messenger),
-              )
-            : null),
+        action:
+            forceEnd ??
+            (result.canUndo
+                ? SnackBarAction(
+                    label: AppStrings.undo,
+                    onPressed: () => _undo(messenger),
+                  )
+                : null),
       ),
     );
   }
@@ -584,5 +543,3 @@ class _HomePageState extends ConsumerState<HomePage>
     messenger.showSnackBar(SnackBar(content: Text(result.message)));
   }
 }
-
-enum _PointsAction { activate, openOfficial, recheck, later }

@@ -35,6 +35,12 @@ TaskOverview fakeTaskOverview() => TaskOverview(
   canRun: true,
   summary: '2 个账号可运行',
   pointsBlockedAccounts: 0,
+  dailyKnown: true,
+  dailyTotalPoints: 30,
+  dailyEarnedPoints: 13,
+  dailyComplete: false,
+  dailyAccountCount: 2,
+  dailyCompleteAccounts: 0,
 );
 
 TaskOverview fakeTaskOverviewEmpty() => TaskOverview(
@@ -44,6 +50,12 @@ TaskOverview fakeTaskOverviewEmpty() => TaskOverview(
   canRun: false,
   summary: '请先添加账户',
   pointsBlockedAccounts: 0,
+  dailyKnown: false,
+  dailyTotalPoints: 0,
+  dailyEarnedPoints: 0,
+  dailyComplete: false,
+  dailyAccountCount: 0,
+  dailyCompleteAccounts: 0,
 );
 
 /// 上一次已完成的任务批次（默认数据态）。

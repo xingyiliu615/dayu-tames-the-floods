@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WaterConsumptionParserTest {
@@ -36,8 +37,10 @@ class WaterConsumptionParserTest {
         assertEquals("bill:id:bill-160", result?.historyKey)
         assertNull(WaterBillParser.fromDetail(detail, "bill-160", "other-device"))
         assertNull(WaterBillParser.fromDetail(detail, "other-bill", "water-device"))
+        // P12：部分校区账单 cata 不是 6；设备 ID 明确匹配时仍应完成结算，避免一直接水中。
         record.put("cata", 1)
-        assertNull(WaterBillParser.fromDetail(detail, "bill-160", "water-device"))
+        assertEquals("¥0.16", WaterBillParser.fromDetail(detail, "bill-160", "water-device")?.moneyText)
+        assertNull(WaterBillParser.fromDetail(detail, "bill-160", "other-device"))
     }
 
     @Test
@@ -309,6 +312,58 @@ class WaterConsumptionParserTest {
             .put("utime", 1_800_000_002_000L)
         val detail = JSONObject().put("code", 0).put("data", JSONObject().put("bill", bill))
         assertNull(WaterBillParser.fromDetail(detail, "unknown", ""))
+    }
+
+    @Test
+    fun detectsNewPendingBillWithoutWaitingForFinalStatus() {
+        val baseline = JSONObject().put("code", 0).put(
+            "data",
+            JSONArray().put(
+                JSONObject().put("id", "old").put("type", 91).put("status", 2)
+                    .put("utime", 1_800_000_001_000L).put("dev", JSONObject().put("id", "a"))
+            )
+        )
+        val current = JSONObject().put("code", 0).put(
+            "data",
+            JSONArray()
+                .put(JSONObject().put("id", "old").put("type", 91).put("status", 2)
+                    .put("utime", 1_800_000_001_000L).put("dev", JSONObject().put("id", "a")))
+                .put(JSONObject().put("id", "new").put("type", 91).put("status", 2)
+                    .put("utime", 1_800_000_010_000L).put("dev", JSONObject().put("id", "a")))
+        )
+        val keys = WaterBillParser.recordKeys(baseline)
+        assertEquals(
+            listOf("new"),
+            WaterBillParser.pendingIds(current, keys, "a", 1_800_000_000_000L, 60_000L)
+        )
+        assertTrue(WaterBillParser.pendingIds(current, keys, "b").isEmpty())
+    }
+
+    @Test
+    fun acceptsCompletedBillWithUnexpectedCataOnlyWhenDeviceMatches() {
+        val record = JSONObject().put("id", "bill-x").put("type", 91).put("cata", 1)
+            .put("status", 3).put("payment", 0.2).put("utime", 1_800_000_010_000L)
+            .put("dev", JSONObject().put("id", "a"))
+        val response = JSONObject().put("code", 0).put("data", JSONArray().put(record))
+        assertEquals(listOf("bill-x"), WaterBillParser.candidateIds(response, 0L, emptySet(), "a"))
+        assertTrue(WaterBillParser.candidateIds(response, 0L, emptySet(), "b").isEmpty())
+
+        val detail = JSONObject().put("code", 0).put("data", JSONObject().put("bill", record))
+        assertEquals("¥0.20", WaterBillParser.fromDetail(detail, "bill-x", "a")?.moneyText)
+        assertNull(WaterBillParser.fromDetail(detail, "bill-x", "b"))
+    }
+
+    @Test
+    fun toleranceCoversServerClockSkewAtSessionStart() {
+        val record = JSONObject().put("id", "bill").put("type", 91).put("status", 3)
+            .put("payment", 0.16).put("utime", 1_800_000_000_000L)
+            .put("dev", JSONObject().put("id", "a"))
+        val response = JSONObject().put("code", 0).put("data", JSONArray().put(record))
+        assertTrue(WaterBillParser.candidateIds(response, 1_800_000_030_000L, emptySet(), "a").isEmpty())
+        assertEquals(
+            listOf("bill"),
+            WaterBillParser.candidateIds(response, 1_800_000_030_000L, emptySet(), "a", setOf(3), 60_000L)
+        )
     }
 
     @Test

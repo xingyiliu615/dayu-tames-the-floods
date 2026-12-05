@@ -1,4 +1,4 @@
-﻿// 任务页：顶部状态卡（可运行账号数 + 运行今日任务）+ 按账号分组的运行记录。
+// 任务页：顶部状态卡（可运行账号数 + 运行今日任务）+ 按账号分组的运行记录。
 //
 // 首次进入必须先确认风险；任务执行、限流与积分核验全部由原生核心完成。
 import 'dart:async';
@@ -8,6 +8,10 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:dayu_zhishui/app/nav_bar_scope.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
+import 'package:dayu_zhishui/features/home/points_prompt_store.dart';
+import 'package:dayu_zhishui/features/points/points_activation_sheet.dart';
 import 'package:dayu_zhishui/features/tasks/tasks_controller.dart';
 import 'package:dayu_zhishui/features/tasks/tasks_state.dart';
 import 'package:dayu_zhishui/features/tasks/widgets/task_record_card.dart';
@@ -164,7 +168,13 @@ class _TasksPageState extends ConsumerState<TasksPage>
         ],
         Padding(
           padding: EdgeInsets.symmetric(horizontal: width),
-          child: TaskStatusCard(state: state, onRun: _run),
+          child: TaskStatusCard(
+            state: state,
+            onRun: _run,
+            onOpenPoints: state.pointsBlockedAccounts > 0
+                ? _openPointsSheet
+                : null,
+          ),
         ),
         if (state.status == TasksStatus.empty)
           EmptyState(
@@ -303,6 +313,132 @@ class _TasksPageState extends ConsumerState<TasksPage>
       _show(result);
     } finally {
       _confirmingRisk = false;
+    }
+  }
+
+  // ============================ 积分未开通引导 ============================
+
+  Future<void> _openPointsSheet() async {
+    final accounts = await ref.read(accountRepositoryProvider).listAccounts();
+    if (!mounted) return;
+    final account = accounts.valueOrNull
+        ?.where((item) => item.isCurrent)
+        .firstOrNull;
+    if (account == null) {
+      _show(const TasksActionResult(message: TasksStrings.addAccountFirst));
+      return;
+    }
+    final action = await showPointsActivationSheet(context);
+    if (!mounted || action == null) return;
+    switch (action) {
+      case PointsActivationAction.activate:
+        await _activatePoints(account.accountId);
+        break;
+      case PointsActivationAction.openOfficial:
+        await _openOfficial(account.accountId);
+        break;
+      case PointsActivationAction.recheck:
+        await ref.read(tasksControllerProvider.notifier).refresh();
+        if (!mounted) return;
+        if (ref.read(tasksControllerProvider).pointsBlockedAccounts == 0) {
+          _show(
+            const TasksActionResult(message: AppStrings.pointsEnabledToast),
+          );
+          return;
+        }
+        final relogin = await showCommonDialog(
+          context,
+          title: AppStrings.pointsStillDisabledTitle,
+          message: AppStrings.pointsStillDisabledMessage,
+          confirmText: AppStrings.pointsRelogin,
+          cancelText: AppStrings.pointsLater,
+        );
+        if (!mounted) return;
+        if (relogin == true) {
+          widget.onOpenMe?.call();
+        } else {
+          await PointsPromptStore.dismiss(account.accountId);
+        }
+        break;
+      case PointsActivationAction.later:
+        await PointsPromptStore.dismiss(account.accountId);
+        break;
+    }
+  }
+
+  Future<void> _activatePoints(String accountId) async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(
+        content: Row(
+          children: [
+            SizedBox(
+              width: AppSpacing.giant,
+              height: AppSpacing.giant,
+              child: CircularProgressIndicator(
+                strokeWidth: AppSizes.progressStroke,
+              ),
+            ),
+            SizedBox(width: AppSpacing.md),
+            Expanded(child: Text(AppStrings.pointsActivating)),
+          ],
+        ),
+      ),
+    );
+    final result = await ref.read(scoreRepositoryProvider).activatePoints();
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
+    if (result case Ok(:final value) when value.success) {
+      await PointsPromptStore.dismiss(accountId);
+      await ref.read(tasksControllerProvider.notifier).refresh();
+      if (!mounted) return;
+      _show(
+        TasksActionResult(
+          message: value.message.isEmpty
+              ? AppStrings.pointsEnabledToast
+              : value.message,
+        ),
+      );
+      return;
+    }
+    final message = switch (result) {
+      Ok(:final value) =>
+        value.message.isEmpty
+            ? AppStrings.pointsOpenOfficialFailed
+            : value.message,
+      Err(:final error) => error.message,
+    };
+    final openOfficial = await showCommonDialog(
+      context,
+      title: AppStrings.pointsActivateFailedTitle,
+      message: message,
+      confirmText: AppStrings.pointsOpenOfficial,
+      cancelText: AppStrings.pointsLater,
+    );
+    if (!mounted) return;
+    if (openOfficial == true) {
+      await _openOfficial(accountId);
+    } else {
+      await PointsPromptStore.dismiss(accountId);
+    }
+  }
+
+  Future<void> _openOfficial(String accountId) async {
+    await PointsPromptStore.dismiss(accountId);
+    if (!mounted) return;
+    final result = await ref.read(scoreRepositoryProvider).openOfficialApp();
+    if (!mounted) return;
+    if (result case Ok(:final value)) {
+      if (!value) {
+        _show(
+          const TasksActionResult(message: AppStrings.pointsOpenOfficialFailed),
+        );
+      }
+    } else {
+      _show(
+        const TasksActionResult(message: AppStrings.pointsOpenOfficialFailed),
+      );
     }
   }
 

@@ -116,6 +116,7 @@ enum TaskStartResultEnum {
   alreadyRunning,
   riskNotConfirmed,
   noAccounts,
+  alreadyCompleted,
   failed;
 }
 
@@ -1973,6 +1974,12 @@ class TaskOverview {
     required this.canRun,
     required this.summary,
     required this.pointsBlockedAccounts,
+    required this.dailyKnown,
+    required this.dailyTotalPoints,
+    required this.dailyEarnedPoints,
+    required this.dailyComplete,
+    required this.dailyAccountCount,
+    required this.dailyCompleteAccounts,
   });
 
   int totalAccounts;
@@ -1988,6 +1995,19 @@ class TaskOverview {
   /// 有登录但服务端没有积分档案/未启用积分的账号数；0 表示全部可用。
   int pointsBlockedAccounts;
 
+  /// 今日积分按“任务列表 score×limit + 当日签到分”计算；dailyKnown 为 false 时不要展示分母。
+  bool dailyKnown;
+
+  int dailyTotalPoints;
+
+  int dailyEarnedPoints;
+
+  bool dailyComplete;
+
+  int dailyAccountCount;
+
+  int dailyCompleteAccounts;
+
   List<Object?> _toList() {
     return <Object?>[
       totalAccounts,
@@ -1996,6 +2016,12 @@ class TaskOverview {
       canRun,
       summary,
       pointsBlockedAccounts,
+      dailyKnown,
+      dailyTotalPoints,
+      dailyEarnedPoints,
+      dailyComplete,
+      dailyAccountCount,
+      dailyCompleteAccounts,
     ];
   }
 
@@ -2011,6 +2037,12 @@ class TaskOverview {
       canRun: result[3]! as bool,
       summary: result[4]! as String,
       pointsBlockedAccounts: result[5]! as int,
+      dailyKnown: result[6]! as bool,
+      dailyTotalPoints: result[7]! as int,
+      dailyEarnedPoints: result[8]! as int,
+      dailyComplete: result[9]! as bool,
+      dailyAccountCount: result[10]! as int,
+      dailyCompleteAccounts: result[11]! as int,
     );
   }
 
@@ -2023,7 +2055,7 @@ class TaskOverview {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(totalAccounts, other.totalAccounts) && _deepEquals(runnableAccounts, other.runnableAccounts) && _deepEquals(dualPlatformAccounts, other.dualPlatformAccounts) && _deepEquals(canRun, other.canRun) && _deepEquals(summary, other.summary) && _deepEquals(pointsBlockedAccounts, other.pointsBlockedAccounts);
+    return _deepEquals(totalAccounts, other.totalAccounts) && _deepEquals(runnableAccounts, other.runnableAccounts) && _deepEquals(dualPlatformAccounts, other.dualPlatformAccounts) && _deepEquals(canRun, other.canRun) && _deepEquals(summary, other.summary) && _deepEquals(pointsBlockedAccounts, other.pointsBlockedAccounts) && _deepEquals(dailyKnown, other.dailyKnown) && _deepEquals(dailyTotalPoints, other.dailyTotalPoints) && _deepEquals(dailyEarnedPoints, other.dailyEarnedPoints) && _deepEquals(dailyComplete, other.dailyComplete) && _deepEquals(dailyAccountCount, other.dailyAccountCount) && _deepEquals(dailyCompleteAccounts, other.dailyCompleteAccounts);
   }
 
   @override
@@ -2032,7 +2064,7 @@ class TaskOverview {
 
   @override
   String toString() {
-    return 'TaskOverview(totalAccounts: $totalAccounts, runnableAccounts: $runnableAccounts, dualPlatformAccounts: $dualPlatformAccounts, canRun: $canRun, summary: $summary, pointsBlockedAccounts: $pointsBlockedAccounts)';
+    return 'TaskOverview(totalAccounts: $totalAccounts, runnableAccounts: $runnableAccounts, dualPlatformAccounts: $dualPlatformAccounts, canRun: $canRun, summary: $summary, pointsBlockedAccounts: $pointsBlockedAccounts, dailyKnown: $dailyKnown, dailyTotalPoints: $dailyTotalPoints, dailyEarnedPoints: $dailyEarnedPoints, dailyComplete: $dailyComplete, dailyAccountCount: $dailyAccountCount, dailyCompleteAccounts: $dailyCompleteAccounts)';
   }
 }
 

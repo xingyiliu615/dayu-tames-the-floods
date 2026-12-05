@@ -233,7 +233,8 @@ enum class TaskStartResultEnum(val raw: Int) {
   ALREADY_RUNNING(1),
   RISK_NOT_CONFIRMED(2),
   NO_ACCOUNTS(3),
-  FAILED(4);
+  ALREADY_COMPLETED(4),
+  FAILED(5);
 
   companion object {
     private val pigeonValues = values()
@@ -1885,7 +1886,14 @@ data class TaskOverview (
   val canRun: Boolean,
   val summary: String,
   /** 有登录但服务端没有积分档案/未启用积分的账号数；0 表示全部可用。 */
-  val pointsBlockedAccounts: Long
+  val pointsBlockedAccounts: Long,
+  /** 今日积分按“任务列表 score×limit + 当日签到分”计算；dailyKnown 为 false 时不要展示分母。 */
+  val dailyKnown: Boolean,
+  val dailyTotalPoints: Long,
+  val dailyEarnedPoints: Long,
+  val dailyComplete: Boolean,
+  val dailyAccountCount: Long,
+  val dailyCompleteAccounts: Long
 )
  {
   companion object {
@@ -1896,7 +1904,13 @@ data class TaskOverview (
       val canRun = pigeonVar_list[3] as Boolean
       val summary = pigeonVar_list[4] as String
       val pointsBlockedAccounts = pigeonVar_list[5] as Long
-      return TaskOverview(totalAccounts, runnableAccounts, dualPlatformAccounts, canRun, summary, pointsBlockedAccounts)
+      val dailyKnown = pigeonVar_list[6] as Boolean
+      val dailyTotalPoints = pigeonVar_list[7] as Long
+      val dailyEarnedPoints = pigeonVar_list[8] as Long
+      val dailyComplete = pigeonVar_list[9] as Boolean
+      val dailyAccountCount = pigeonVar_list[10] as Long
+      val dailyCompleteAccounts = pigeonVar_list[11] as Long
+      return TaskOverview(totalAccounts, runnableAccounts, dualPlatformAccounts, canRun, summary, pointsBlockedAccounts, dailyKnown, dailyTotalPoints, dailyEarnedPoints, dailyComplete, dailyAccountCount, dailyCompleteAccounts)
     }
   }
   fun toList(): List<Any?> {
@@ -1907,6 +1921,12 @@ data class TaskOverview (
       canRun,
       summary,
       pointsBlockedAccounts,
+      dailyKnown,
+      dailyTotalPoints,
+      dailyEarnedPoints,
+      dailyComplete,
+      dailyAccountCount,
+      dailyCompleteAccounts,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1917,7 +1937,7 @@ data class TaskOverview (
       return true
     }
     val other = other as TaskOverview
-    return BridgeApiPigeonUtils.deepEquals(this.totalAccounts, other.totalAccounts) && BridgeApiPigeonUtils.deepEquals(this.runnableAccounts, other.runnableAccounts) && BridgeApiPigeonUtils.deepEquals(this.dualPlatformAccounts, other.dualPlatformAccounts) && BridgeApiPigeonUtils.deepEquals(this.canRun, other.canRun) && BridgeApiPigeonUtils.deepEquals(this.summary, other.summary) && BridgeApiPigeonUtils.deepEquals(this.pointsBlockedAccounts, other.pointsBlockedAccounts)
+    return BridgeApiPigeonUtils.deepEquals(this.totalAccounts, other.totalAccounts) && BridgeApiPigeonUtils.deepEquals(this.runnableAccounts, other.runnableAccounts) && BridgeApiPigeonUtils.deepEquals(this.dualPlatformAccounts, other.dualPlatformAccounts) && BridgeApiPigeonUtils.deepEquals(this.canRun, other.canRun) && BridgeApiPigeonUtils.deepEquals(this.summary, other.summary) && BridgeApiPigeonUtils.deepEquals(this.pointsBlockedAccounts, other.pointsBlockedAccounts) && BridgeApiPigeonUtils.deepEquals(this.dailyKnown, other.dailyKnown) && BridgeApiPigeonUtils.deepEquals(this.dailyTotalPoints, other.dailyTotalPoints) && BridgeApiPigeonUtils.deepEquals(this.dailyEarnedPoints, other.dailyEarnedPoints) && BridgeApiPigeonUtils.deepEquals(this.dailyComplete, other.dailyComplete) && BridgeApiPigeonUtils.deepEquals(this.dailyAccountCount, other.dailyAccountCount) && BridgeApiPigeonUtils.deepEquals(this.dailyCompleteAccounts, other.dailyCompleteAccounts)
   }
 
   override fun hashCode(): Int {
@@ -1928,10 +1948,16 @@ data class TaskOverview (
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.canRun)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.summary)
     result = 31 * result + BridgeApiPigeonUtils.deepHash(this.pointsBlockedAccounts)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.dailyKnown)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.dailyTotalPoints)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.dailyEarnedPoints)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.dailyComplete)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.dailyAccountCount)
+    result = 31 * result + BridgeApiPigeonUtils.deepHash(this.dailyCompleteAccounts)
     return result
   }
   override fun toString(): String {
-    return "TaskOverview(totalAccounts=$totalAccounts, runnableAccounts=$runnableAccounts, dualPlatformAccounts=$dualPlatformAccounts, canRun=$canRun, summary=$summary, pointsBlockedAccounts=$pointsBlockedAccounts)"
+    return "TaskOverview(totalAccounts=$totalAccounts, runnableAccounts=$runnableAccounts, dualPlatformAccounts=$dualPlatformAccounts, canRun=$canRun, summary=$summary, pointsBlockedAccounts=$pointsBlockedAccounts, dailyKnown=$dailyKnown, dailyTotalPoints=$dailyTotalPoints, dailyEarnedPoints=$dailyEarnedPoints, dailyComplete=$dailyComplete, dailyAccountCount=$dailyAccountCount, dailyCompleteAccounts=$dailyCompleteAccounts)"
   }
 }
 

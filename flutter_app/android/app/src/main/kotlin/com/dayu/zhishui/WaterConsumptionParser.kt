@@ -53,22 +53,46 @@ object WaterBillParser {
         billJson: JSONObject?,
         sinceMillis: Long,
         excludedRecordKeys: Set<String>,
-        expectedDeviceId: String
+        expectedDeviceId: String,
+        statuses: Set<Int> = setOf(3),
+        sinceToleranceMillis: Long = 0L
     ): List<String> {
         if (billJson == null || billJson.optInt("code", -999) != 0) return emptyList()
         val records = WaterRecordFields.readRecords(billJson) ?: return emptyList()
         return (0 until records.length()).mapNotNull(records::optJSONObject)
-            .filter { isCompletedWaterBill(it) }
-            .filter { WaterRecordFields.recordKey("bill", it, it.optJSONObject("data")) !in excludedRecordKeys }
-            .filter { WaterRecordFields.normalizeEpochMillis(it.optLong("utime", it.optLong("ctime", 0L))) >= sinceMillis }
+            .filter { isWaterBill(it, statuses, expectedDeviceId) }
             .filter {
                 val deviceId = WaterRecordFields.readDeviceId(it, it.optJSONObject("data"))
                 expectedDeviceId.isBlank() || deviceId == null || deviceId == expectedDeviceId
             }
-            .sortedByDescending { it.optLong("utime", it.optLong("ctime", 0L)) }
+            .filter { WaterRecordFields.recordKey("bill", it, it.optJSONObject("data")) !in excludedRecordKeys }
+            .filter {
+                sinceMillis <= 0L ||
+                    WaterRecordFields.normalizeEpochMillis(it.optLong("utime", it.optLong("ctime", 0L))) >=
+                    (sinceMillis - sinceToleranceMillis).coerceAtLeast(0L)
+            }
+            .sortedByDescending {
+                WaterRecordFields.normalizeEpochMillis(it.optLong("utime", it.optLong("ctime", 0L)))
+            }
             .mapNotNull { it.optString("id").takeIf(String::isNotBlank) }
             .distinct()
     }
+
+    /** 新的待结算账单（status=2）：设备已经停止，但金额尚未最终确定。 */
+    fun pendingIds(
+        billJson: JSONObject?,
+        excludedRecordKeys: Set<String>,
+        expectedDeviceId: String,
+        sinceMillis: Long = 0L,
+        sinceToleranceMillis: Long = 0L
+    ): List<String> = candidateIds(
+        billJson = billJson,
+        sinceMillis = sinceMillis,
+        excludedRecordKeys = excludedRecordKeys,
+        expectedDeviceId = expectedDeviceId,
+        statuses = setOf(2),
+        sinceToleranceMillis = sinceToleranceMillis
+    )
 
     fun fromDetail(response: JSONObject?, expectedBillId: String, expectedDeviceId: String): WaterConsumption? {
         if (response == null || response.optInt("code", -999) != 0) return null
@@ -77,10 +101,21 @@ object WaterBillParser {
         return latestSince(JSONObject().put("code", 0).put("data", org.json.JSONArray().put(bill)), 0L, expectedDeviceId)
     }
 
-    private fun isCompletedWaterBill(record: JSONObject): Boolean =
-        record.optInt("type", Int.MIN_VALUE) == 91 &&
-            record.optInt("status", Int.MIN_VALUE) == 3 &&
-            (!record.has("cata") || record.optInt("cata") == 6)
+    /**
+     * 设备账单的判定：type=91 + 指定状态；cata 缺失/6 直接接受。
+     * 部分校区账单 cata 不是 6，但设备 ID 明确匹配本次会话时仍应完成结算，
+     * 否则会把“设备已停止”永久留在接水中；设备 ID 不明确时仍要求 cata=6，避免串单。
+     */
+    private fun isWaterBill(record: JSONObject, statuses: Set<Int>, expectedDeviceId: String): Boolean {
+        if (record.optInt("type", Int.MIN_VALUE) != 91) return false
+        if (record.optInt("status", Int.MIN_VALUE) !in statuses) return false
+        val cata = if (record.has("cata")) record.optInt("cata", -1) else null
+        if (cata != null && cata != 6) {
+            val deviceId = WaterRecordFields.readDeviceId(record, record.optJSONObject("data"))
+            if (expectedDeviceId.isBlank() || deviceId != expectedDeviceId) return false
+        }
+        return true
+    }
 
     fun latestSince(
         billJson: JSONObject?,
@@ -93,7 +128,7 @@ object WaterBillParser {
         var latest: WaterConsumption? = null
         for (index in 0 until records.length()) {
             val record = records.optJSONObject(index) ?: continue
-            if (!isCompletedWaterBill(record)) continue
+            if (!isWaterBill(record, setOf(3), expectedDeviceId)) continue
             val recordKey = WaterRecordFields.recordKey(
                 "bill",
                 record,

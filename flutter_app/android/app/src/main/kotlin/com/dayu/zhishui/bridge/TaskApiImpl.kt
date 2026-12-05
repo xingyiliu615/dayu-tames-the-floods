@@ -1,9 +1,13 @@
 package com.dayu.zhishui.bridge
 
 import android.content.Context
+import com.dayu.zhishui.Account
 import com.dayu.zhishui.AccountStore
 import com.dayu.zhishui.IlifeApi
+import com.dayu.zhishui.TaskDailyPoints
 import com.dayu.zhishui.TaskForegroundService
+import com.dayu.zhishui.TaskMissionPlanner
+import com.dayu.zhishui.TaskPlatform
 import com.dayu.zhishui.TaskRiskConsent
 import com.dayu.zhishui.TaskRunRepository
 import com.dayu.zhishui.TaskRunState
@@ -15,9 +19,14 @@ import com.dayu.zhishui.bridge.pigeon.TaskRunSnapshot
 import com.dayu.zhishui.bridge.pigeon.TaskStartResult
 import com.dayu.zhishui.bridge.pigeon.TaskStartResultEnum
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 
-/** B-020~B-022：风险确认、启动积分任务、任务进度快照。 */
+/** B-020~B-022：风险确认、启动积分任务、任务进度快照与今日积分完成度。 */
 class TaskApiImpl(
     private val context: Context,
     private val permissions: BridgePermissions
@@ -33,17 +42,39 @@ class TaskApiImpl(
 
     override suspend fun startTasks(): TaskStartResult {
         // moved from ConfigActivity.kt:169-188（runTasksInHome）
-        // C3：先探一次积分档案。全部账号都未开通时直接返回，避免服务启动后 1 秒失败、
-        // 只在日志里留下“用户不存在积分信息”。
-        val blocked = probePointsBlockedPhones()
-        val withToken = AccountStore.list(context).filter { it.hasToken() || it.hasAppToken() }
-        if (withToken.isNotEmpty() && withToken.all { it.phone in blocked }) {
+        val accounts = AccountStore.list(context).filter { it.hasToken() || it.hasAppToken() }
+        if (accounts.isEmpty()) {
+            return TaskStartResult(TaskStartResultEnum.NO_ACCOUNTS, "请先添加并登录账号")
+        }
+        if (!TaskRiskConsent.isConfirmed(context)) {
+            return TaskStartResult(
+                TaskStartResultEnum.RISK_NOT_CONFIRMED,
+                "请先进入积分任务页，阅读风险提示并确认"
+            )
+        }
+
+        // C3/P12：先确认积分档案与今日完成度。全部未开通 → 不启动；
+        // 全部已领完 → 直接返回 ALREADY_COMPLETED，避免按钮看起来可点但再按不涨分。
+        val infos = withContext(Dispatchers.IO) { loadAccountTaskInfos(accounts) }
+        val blockedPhones = infos.filter { it.blocked }.mapNotNull { it.account.phone }.toSet()
+        val runnable = infos.filterNot { it.blocked }
+        if (runnable.isEmpty()) {
             return TaskStartResult(
                 TaskStartResultEnum.NO_ACCOUNTS,
                 "当前账号未开通积分，请先在官方客户端启用积分功能"
             )
         }
-        val result = withContext(Dispatchers.Main) { TaskForegroundService.start(context) }
+        val daily = runnable.mapNotNull { it.daily }
+        if (daily.size == runnable.size && daily.isNotEmpty() && daily.all { it.complete }) {
+            return TaskStartResult(
+                TaskStartResultEnum.ALREADY_COMPLETED,
+                "今日积分已领取完成，无需重复运行"
+            )
+        }
+
+        val result = withContext(Dispatchers.Main) {
+            TaskForegroundService.start(context, blockedPhones)
+        }
         // moved from ConfigActivity.kt:105/193-204（runWithNotificationPermission）：
         // 启动成功或已在运行时申请通知权限，失败不申请。
         if (result == TaskForegroundService.StartResult.STARTED ||
@@ -68,11 +99,16 @@ class TaskApiImpl(
         snapshotOf(context, TaskRunRepository.state.value)
     }
 
-    /** 可运行账号统计：复用核心 TaskUiStateFactory，不在 Dart 侧重新判断登录状态。 */
+    /** 可运行账号统计 + 今日积分完成度（全部网络读取在 IO 线程，DTO 只带脱敏结果）。 */
     override suspend fun taskOverview(): TaskOverview = withContext(Dispatchers.IO) {
         val run = TaskRunRepository.state.value
         val accounts = AccountStore.list(context)
-        val blocked = probePointsBlockedPhones()
+        val withToken = accounts.filter { it.hasToken() || it.hasAppToken() }
+        val infos = loadAccountTaskInfos(withToken)
+        val blockedPhones = infos.asSequence()
+            .filter { it.blocked }
+            .mapNotNull { it.account.phone }
+            .toSet()
         val ui = TaskUiStateFactory.from(
             accounts = accounts,
             running = run.running,
@@ -80,40 +116,130 @@ class TaskApiImpl(
             logs = run.logs,
             lanes = run.lanes,
             result = run.result,
-            pointsBlockedPhones = blocked
+            pointsBlockedPhones = blockedPhones
         )
+
+        val runnable = infos.filterNot { it.blocked }
+        val daily = runnable.mapNotNull { it.daily }
+        val dailyKnown = runnable.isNotEmpty() && daily.size == runnable.size
+        val completeAccounts = runnable.count { it.daily?.complete == true }
         TaskOverview(
             totalAccounts = ui.totalAccounts.toLong(),
             runnableAccounts = ui.runnableAccounts.toLong(),
             dualPlatformAccounts = ui.dualPlatformAccounts.toLong(),
             canRun = ui.canRun,
             summary = ui.summary,
-            pointsBlockedAccounts = blocked.count { phone ->
+            pointsBlockedAccounts = blockedPhones.count { phone ->
                 accounts.any { it.phone == phone && (it.hasToken() || it.hasAppToken()) }
-            }.toLong()
+            }.toLong(),
+            dailyKnown = dailyKnown,
+            dailyTotalPoints = if (dailyKnown) daily.sumOf { it.totalPoints }.toLong() else 0L,
+            dailyEarnedPoints = if (dailyKnown) daily.sumOf { it.earnedPoints }.toLong() else 0L,
+            dailyComplete = dailyKnown && completeAccounts == runnable.size,
+            dailyAccountCount = runnable.size.toLong(),
+            dailyCompleteAccounts = completeAccounts.toLong()
         )
     }
 
-    /**
-     * 用 /acc/score/acc-score 探测积分档案（与任务服务实际读取的接口一致）。
-     * 只有服务端明确返回“不存在积分”才判为未开通；网络失败/登录失效/其它错误不阻断任务，
-     * 避免一次超时把可用账号全禁掉。
-     */
-    private suspend fun probePointsBlockedPhones(): Set<String> {
-        val blocked = mutableSetOf<String>()
-        for (account in AccountStore.list(context)) {
-            val useApp = !account.hasToken()
-            val token = if (useApp) account.appToken else account.token
-            if (token.isBlank()) continue
-            val (json, _) = awaitJson { IlifeApi.accountScoreWithToken(token, useApp, it) }
-            if (json == null) continue
-            val code = json.optInt("code", -999)
-            if (code == 0) continue
-            if (code == 1 && json.optString("msg").contains("不存在积分")) {
-                blocked += account.phone
-            }
+    // ============================ 今日积分读取 ============================
+
+    private data class PlatformTaskData(
+        val useApp: Boolean,
+        val missionJson: JSONObject?,
+        val scoreJson: JSONObject?
+    ) {
+        val missionData: JSONObject?
+            get() = missionJson?.takeIf { it.optInt("code", -1) == 0 }?.optJSONObject("data")
+
+        val scoreData: JSONObject?
+            get() = scoreJson?.takeIf { it.optInt("code", -1) == 0 }?.optJSONObject("data")
+
+        val blocked: Boolean
+            get() = scoreJson?.optInt("code", -1) == 1 &&
+                scoreJson.optString("msg").contains("不存在积分")
+
+        val known: Boolean
+            get() = missionData != null && scoreData != null
+    }
+
+    private data class AccountTaskInfo(
+        val account: Account,
+        val daily: TaskDailyPoints?,
+        val blocked: Boolean,
+        val known: Boolean
+    )
+
+    private suspend fun loadAccountTaskInfos(accounts: List<Account>): List<AccountTaskInfo> =
+        coroutineScope {
+            accounts.map { account -> async { loadAccountTaskInfo(account) } }.awaitAll()
         }
-        return blocked
+
+    private suspend fun loadAccountTaskInfo(account: Account): AccountTaskInfo {
+        val platforms = buildList {
+            if (account.hasToken()) add(false)
+            if (account.hasAppToken()) add(true)
+        }
+        if (platforms.isEmpty()) {
+            return AccountTaskInfo(account, daily = null, blocked = false, known = false)
+        }
+        val loaded = coroutineScope {
+            platforms.map { useApp -> async { loadPlatform(account, useApp) } }.awaitAll()
+        }
+        val main = loaded.firstOrNull { !it.useApp }
+        val app = loaded.firstOrNull { it.useApp }
+        val missions = TaskMissionPlanner.merge(
+            main?.missionData?.optJSONArray("missions"),
+            app?.missionData?.optJSONArray("missions")
+        )
+        val mainCounts = countsOf(main?.scoreData)
+        val appCounts = countsOf(app?.scoreData)
+        val signInSource = main?.missionData ?: app?.missionData
+        val weekSource = main?.scoreData ?: app?.scoreData
+        val data = JSONObject()
+        signInSource?.optJSONObject("dailyRSP")?.let { data.put("dailyRSP", it) }
+        weekSource?.optJSONObject("daily")?.let {
+            data.put("accScoreRsp", JSONObject().put("daily", it))
+        }
+        val known = loaded.all { it.known } && signInSource != null
+        val daily = if (known) {
+            TaskMissionPlanner.dailyPoints(
+                data = data,
+                missions = missions,
+                doneCounts = mapOf(
+                    TaskPlatform.MAIN to mainCounts,
+                    TaskPlatform.APP to appCounts
+                )
+            )
+        } else {
+            null
+        }
+        return AccountTaskInfo(
+            account = account,
+            daily = daily,
+            blocked = loaded.any { it.blocked },
+            known = known
+        )
+    }
+
+    private suspend fun loadPlatform(account: Account, useApp: Boolean): PlatformTaskData {
+        val token = if (useApp) account.appToken else account.token
+        if (token.isNullOrBlank()) return PlatformTaskData(useApp, null, null)
+        val mission = withTimeoutOrNull(7_000L) {
+            awaitJson { IlifeApi.missionLstWithToken(token, useApp, it) }
+        }
+        val score = withTimeoutOrNull(7_000L) {
+            awaitJson { IlifeApi.accountScoreWithToken(token, useApp, it) }
+        }
+        return PlatformTaskData(useApp, mission?.json, score?.json)
+    }
+
+    private fun countsOf(scoreData: JSONObject?): Map<String, Int> {
+        if (scoreData == null) return emptyMap()
+        return try {
+            TaskMissionPlanner.progress(JSONObject().put("accScoreRsp", scoreData)).completed
+        } catch (_: IllegalArgumentException) {
+            emptyMap()
+        }
     }
 }
 

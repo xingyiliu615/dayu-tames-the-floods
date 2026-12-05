@@ -8,18 +8,18 @@ import org.junit.Test
 class TaskNotificationTextFormatterTest {
     @Test fun runningWithoutVerifiedCreditDoesNotClaimZeroEarned() {
         val content = TaskNotificationTextFormatter.format(TaskRunState(running = true))
-        assertEquals("今日任务运行中", content.title)
-        assertEquals("正在收尾", content.text)
+        assertEquals("积分任务运行中", content.title)
+        assertEquals("正在准备任务", content.text)
         assertEquals("任务中", content.shortCriticalText)
     }
 
     @Test fun partialRunWithoutVerifiedCreditDoesNotClaimZeroEarned() {
-        assertEquals("暂未确认有积分增加，可在运行记录中查看详情",
+        assertEquals("暂未确认有积分增加",
             TaskNotificationTextFormatter.format(TaskRunState(result = TaskRunResult.PARTIAL)).text)
     }
 
     @Test
-    fun formatsSingleLaneWithCurrentAccountAndTask() {
+    fun formatsSingleLaneWithCurrentTaskButNoAccountIndex() {
         val state = TaskRunState(
             running = true,
             totalGained = 15,
@@ -39,10 +39,10 @@ class TaskNotificationTextFormatterTest {
 
         assertEquals(
             TaskNotificationText(
-                title = "今日任务运行中 · 已确认 +15 分",
-                text = "第 1/2 个账号 · 测试账号 · [APP] 每日浏览（2/3）",
-                shortCriticalText = "1/2",
-                publicTitle = "今日任务运行中",
+                title = "积分任务 · 已确认 +15 分",
+                text = "[APP] 每日浏览（2/3）",
+                shortCriticalText = "+15分",
+                publicTitle = "积分任务进行中",
                 publicText = "积分任务正在后台运行，详情请打开应用"
             ),
             TaskNotificationTextFormatter.format(state)
@@ -50,7 +50,39 @@ class TaskNotificationTextFormatterTest {
     }
 
     @Test
-    fun formatsTwoConcurrentLanesWithoutLosingEitherCurrentTask() {
+    fun runningWithDailyProgressUsesPointsAndItemRound() {
+        val state = TaskRunState(
+            running = true,
+            totalGained = 5,
+            lanes = listOf(
+                TaskLaneState(
+                    laneId = 1,
+                    laneCount = 1,
+                    accountCount = 1,
+                    accountLabel = "测试账号",
+                    currentTask = "看视频",
+                    phase = TaskLanePhase.RUNNING_MISSION
+                )
+            )
+        )
+        val progress = TaskNotificationProgress(
+            completedItems = 3,
+            totalItems = 10,
+            earnedPoints = 5,
+            dailyTotalPoints = 25,
+            dailyEarnedPoints = 10,
+            currentRound = 2,
+            currentTotal = 3
+        )
+
+        val content = TaskNotificationTextFormatter.format(state, progress)
+        assertEquals("积分任务 · 今日 10/25", content.title)
+        assertEquals("看视频 2/3", content.text)
+        assertEquals("10/25", content.shortCriticalText)
+    }
+
+    @Test
+    fun formatsTwoConcurrentLanesWithoutLosingPrimaryTask() {
         val state = TaskRunState(
             running = true,
             totalGained = 10,
@@ -75,11 +107,8 @@ class TaskNotificationTextFormatterTest {
         )
 
         val content = TaskNotificationTextFormatter.format(state)
-        assertEquals(
-            "通道 1/2 · 第 1/1 个账号 · 账号甲 · 每日签到；账号乙 · [支付宝] 浏览商品",
-            content.text
-        )
-        assertEquals("1/2", content.shortCriticalText)
+        assertEquals("每日签到 · 另有 1 个账号", content.text)
+        assertEquals("+10分", content.shortCriticalText)
     }
 
     @Test
@@ -101,6 +130,24 @@ class TaskNotificationTextFormatterTest {
     }
 
     @Test
+    fun formatsCompletedDailyQuota() {
+        val state = TaskRunReducer.finish(
+            TaskRunState(running = true, totalGained = 5)
+        )
+        val progress = TaskNotificationProgress(
+            earnedPoints = 5,
+            dailyTotalPoints = 25,
+            dailyEarnedPoints = 25,
+            dailyComplete = true
+        )
+
+        val content = TaskNotificationTextFormatter.format(state, progress)
+        assertEquals("今日积分已领取完成", content.title)
+        assertEquals("今日 25/25 分 · 本次 +5", content.text)
+        assertEquals("已完成", content.shortCriticalText)
+    }
+
+    @Test
     fun formatsPartialCompletionWithoutClaimingFullSuccess() {
         val state = TaskRunReducer.finish(
             TaskRunState(running = true, totalGained = 20),
@@ -110,7 +157,7 @@ class TaskNotificationTextFormatterTest {
         assertEquals(
             TaskNotificationText(
                 title = "今日任务已结束 · 部分未完成",
-                text = "本次已确认增加 20 分，可在运行记录中查看详情",
+                text = "本次 +20 分",
                 shortCriticalText = "部分完成",
                 publicTitle = "今日任务已结束",
                 publicText = "详情请打开应用查看"
@@ -140,24 +187,7 @@ class TaskNotificationTextFormatterTest {
 
     @Test
     fun masksFullPhoneNumberInAccountLabel() {
-        val state = TaskRunState(
-            running = true,
-            lanes = listOf(
-                TaskLaneState(
-                    laneId = 1,
-                    laneCount = 1,
-                    accountIndex = 1,
-                    accountCount = 1,
-                    accountLabel = "13800000000",
-                    currentTask = "每日签到",
-                    phase = TaskLanePhase.SIGNING_IN
-                )
-            )
-        )
-
-        val text = TaskNotificationTextFormatter.format(state).text
-        assertTrue(text.contains("138****0000"))
-        assertFalse(text.contains("13800000000"))
+        assertEquals("138****0000", TaskNotificationTextFormatter.maskSensitiveLabel("13800000000"))
     }
 
     @Test
@@ -177,9 +207,12 @@ class TaskNotificationTextFormatterTest {
             )
         )
 
-        val content = TaskNotificationTextFormatter.format(state)
+        val content = TaskNotificationTextFormatter.format(
+            state,
+            TaskNotificationProgress(dailyTotalPoints = 30, dailyEarnedPoints = 12)
+        )
         assertTrue(content.shortCriticalText.length <= 6)
-        assertEquals("2/12", content.shortCriticalText)
+        assertEquals("12/30", content.shortCriticalText)
     }
 
     @Test

@@ -10,10 +10,18 @@ import 'package:dayu_zhishui/theme/app_typography.dart';
 import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class TaskStatusCard extends StatelessWidget {
-  const TaskStatusCard({super.key, required this.state, required this.onRun});
+  const TaskStatusCard({
+    super.key,
+    required this.state,
+    required this.onRun,
+    this.onOpenPoints,
+  });
 
   final TasksState state;
   final VoidCallback onRun;
+
+  /// 未开通积分时打开与首页相同的底部引导弹窗。
+  final VoidCallback? onOpenPoints;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +32,8 @@ class TaskStatusCard extends StatelessWidget {
     final text = theme.textTheme;
     final bodySmall = text.bodySmall!.copyWith(color: muted);
     final showGained =
-        state.totalGained > 0 || state.result == TaskRunResultEnum.completed;
+        state.totalGained > 0 ||
+        (state.result == TaskRunResultEnum.completed && !state.dailyComplete);
     final showNoGain =
         !showGained &&
         (state.isRunning ||
@@ -90,18 +99,41 @@ class TaskStatusCard extends StatelessWidget {
               Text(TasksStrings.runnableAccountsUnit, style: bodySmall),
             ],
           ),
+          if (state.dailyKnown) ...[
+            const SizedBox(height: AppSpacing.md),
+            _dailyPoints(text, content),
+          ] else if (state.totalAccounts > 0) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(TasksStrings.dailyPointsUnknown, style: bodySmall),
+          ],
+          if (state.pointsBlockedAccounts > 0 && onOpenPoints != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(TasksStrings.pointsBlockedHint, style: bodySmall),
+            const SizedBox(height: AppSpacing.xs),
+            OutlinedButton.icon(
+              onPressed: state.isBusy ? null : onOpenPoints,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: content,
+                side: BorderSide(color: content.withValues(alpha: 0.4)),
+              ),
+              icon: const Icon(Icons.workspace_premium_outlined),
+              label: const Text(TasksStrings.pointsBlockedAction),
+            ),
+          ],
           if (state.isRunning) ...[
             const SizedBox(height: AppSpacing.md),
             _laneProgress(text, content),
-            const SizedBox(height: AppSpacing.sm),
-            // F4：不知道总进度 → 不确定模式波浪进度；只在任务页可见且运行中
-            // 播放，离开页面/切后台/系统移除动画时变静帧。
-            WavyProgressIndicator(
-              color: content,
-              trackColor: content.withValues(alpha: 0.2),
-              semanticsLabel: TasksStrings.progressSemantics,
-              semanticsValue: AppStrings.progressIndeterminate,
-            ),
+            // 有今日积分分母时，上面的确定进度条已经承担进度表达；只有分母未知
+            // 才退回 M3 波浪不确定进度，避免同时出现两条进度线。
+            if (!state.dailyKnown || state.dailyTotalPoints <= 0) ...[
+              const SizedBox(height: AppSpacing.sm),
+              WavyProgressIndicator(
+                color: content,
+                trackColor: content.withValues(alpha: 0.2),
+                semanticsLabel: TasksStrings.progressSemantics,
+                semanticsValue: AppStrings.progressIndeterminate,
+              ),
+            ],
             const SizedBox(height: AppSpacing.sm),
             Text(TasksStrings.rateLimitHint, style: bodySmall),
           ],
@@ -125,12 +157,94 @@ class TaskStatusCard extends StatelessWidget {
             width: double.infinity,
             height: AppSpacing.giant,
             child: FilledButton(
-              onPressed: state.canRun && !state.isBusy ? onRun : null,
+              onPressed: state.canRunNow && !state.isBusy ? onRun : null,
               child: Text(_actionLabel(state)),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _dailyPoints(TextTheme text, Color content) {
+    final total = state.dailyTotalPoints;
+    // 运行中 overview 还是启动前快照；把本次已核验的新增分加上，进度条才会跟手。
+    final liveEarned =
+        state.dailyEarnedPoints + (state.isRunning ? state.totalGained : 0);
+    final earned = liveEarned.clamp(0, total <= 0 ? 0 : total);
+    final ratio = total <= 0
+        ? (state.dailyComplete ? 1.0 : 0.0)
+        : earned / total;
+    final complete = state.dailyComplete;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Icon(
+              complete ? Icons.check_circle : Icons.savings_outlined,
+              size: AppSizes.iconSm,
+              color: content,
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(
+                TasksStrings.dailyPointsLabel,
+                style: text.labelMedium!.copyWith(color: content),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                total > 0
+                    ? TasksStrings.dailyPointsValue(earned, total)
+                    : complete
+                    ? TasksStrings.dailyComplete
+                    : TasksStrings.dailyPointsEmpty,
+                textAlign: TextAlign.end,
+                style: AppTypography.tabular(
+                  text.titleSmall!.copyWith(
+                    color: content,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (total > 0) ...[
+          const SizedBox(height: AppSpacing.xs),
+          LinearProgressIndicator(
+            value: ratio,
+            minHeight: AppSpacing.xs,
+            borderRadius: BorderRadius.circular(AppSpacing.xs),
+            color: content,
+            backgroundColor: content.withValues(alpha: 0.2),
+            semanticsLabel: TasksStrings.dailyPointsSemantics(earned, total),
+          ),
+          if (state.dailyAccountCount > 1) ...[
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              TasksStrings.dailyCompleteAccounts(
+                state.dailyCompleteAccounts,
+                state.dailyAccountCount,
+              ),
+              style: text.bodySmall!.copyWith(
+                color: content.withValues(alpha: 0.72),
+              ),
+            ),
+          ],
+        ],
+        if (complete) ...[
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            TasksStrings.dailyCompleteMessage,
+            style: text.bodySmall!.copyWith(
+              color: content.withValues(alpha: 0.72),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -169,6 +283,7 @@ class TaskStatusCard extends StatelessWidget {
 
   static String _subtitle(TasksState state) {
     if (state.isRunning) return TasksStrings.runningSubtitle;
+    if (state.dailyComplete) return TasksStrings.dailyComplete;
     return switch (state.result) {
       TaskRunResultEnum.completed => TasksStrings.completedSubtitle,
       TaskRunResultEnum.partial => TasksStrings.partialSubtitle,
@@ -191,6 +306,7 @@ class TaskStatusCard extends StatelessWidget {
   static String _actionLabel(TasksState state) {
     if (state.starting) return TasksStrings.startingAction;
     if (state.isRunning) return TasksStrings.runningAction;
+    if (state.dailyComplete) return TasksStrings.dailyCompleteAction;
     if (state.totalAccounts == 0) return TasksStrings.noAccountsAction;
     if (!state.canRun && state.pointsBlockedAccounts > 0) {
       return TasksStrings.needPointsAction;

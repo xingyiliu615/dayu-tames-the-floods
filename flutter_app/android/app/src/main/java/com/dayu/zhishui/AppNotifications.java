@@ -11,7 +11,6 @@ import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.IconCompat;
 
 /**
  * 应用通知渠道与通知构建入口。
@@ -132,12 +131,16 @@ public final class AppNotifications {
                         content.getPublicText(),
                         NativeRoutes.ROUTE_HOME,
                         WATER_SESSION_ID + 10
-                ))
-                .addAction(new NotificationCompat.Action(
-                        R.drawable.ic_water_drop,
-                        "停止",
-                        stopWater(context, reservationId)
                 ));
+
+        // 只有接水中才提供“停止”；启动/停止/结算阶段重复下发 /dev/end 没有意义。
+        if (running) {
+            builder.addAction(new NotificationCompat.Action(
+                    R.drawable.ic_water_drop,
+                    "停止",
+                    stopWater(context, reservationId)
+            ));
+        }
 
         if (running && monitoringStartedAt > 0L) {
             builder.setWhen(monitoringStartedAt)
@@ -146,24 +149,66 @@ public final class AppNotifications {
             builder.setWhen(createdAt);
         }
 
-        // 低版本继续显示不确定进度条；Android 16 起用 ProgressStyle 参与实时更新。
-        builder.setProgress(0, 0, true);
-        if (LiveUpdateSupport.INSTANCE.isSupported(Build.VERSION.SDK_INT)) {
-            builder.setStyle(new NotificationCompat.ProgressStyle()
-                    .setProgressIndeterminate(true)
-                    .setProgressTrackerIcon(IconCompat.createWithResource(context, R.drawable.ic_water_drop)));
-            if (canPromote(context)) {
-                builder.setRequestPromotedOngoing(true);
-                builder.setShortCriticalText(content.getShortCriticalText());
-            }
-        } else {
-            builder.setStyle(new NotificationCompat.BigTextStyle().bigText(content.getText()));
+        // 接水没有可计算的百分比目标，不再画不确定进度条（那只会是一条无意义的线）。
+        // 计时器本身就是最准确的进度；Android 16 仍用 BigTextStyle 参与实时更新。
+        builder.setStyle(new NotificationCompat.BigTextStyle().bigText(content.getText()));
+        if (LiveUpdateSupport.INSTANCE.isSupported(Build.VERSION.SDK_INT) && canPromote(context)) {
+            builder.setRequestPromotedOngoing(true);
+            builder.setShortCriticalText(content.getShortCriticalText());
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
         }
         return builder.build();
+    }
+
+    /**
+     * 接水结算完成：把同一会话通知改成“金额已到达”的结束态。
+     * 动态岛先显示最终金额，20 秒后由系统移除；历史记录仍可在应用内查看。
+     */
+    public static Notification waterSettled(
+            Context context,
+            WaterConsumption consumption,
+            WaterEstimate estimate,
+            boolean promoted
+    ) {
+        WaterNotificationText content = WaterNotificationTextFormatter.INSTANCE.settled(consumption, estimate);
+        NotificationCompat.Builder builder = builder(context, CHANNEL_WATER_SESSION)
+                .setContentTitle(content.getTitle())
+                .setContentText(content.getText())
+                .setContentIntent(openApp(context, NativeRoutes.ROUTE_HOME, false, WATER_RESULT_ID))
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setOngoing(promoted)
+                .setAutoCancel(!promoted)
+                .setTimeoutAfter(20_000L)
+                .setShowWhen(false)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(content.getText()))
+                .setPublicVersion(publicVersion(
+                        context,
+                        CHANNEL_WATER_SESSION,
+                        content.getPublicTitle(),
+                        content.getPublicText(),
+                        NativeRoutes.ROUTE_HOME,
+                        WATER_RESULT_ID + 10
+                ));
+        // 结算态也保持 20 秒的实时更新，让动态岛有机会显示最终金额。
+        if (promoted &&
+            LiveUpdateSupport.INSTANCE.isSupported(Build.VERSION.SDK_INT) &&
+            canPromote(context)
+        ) {
+            builder.setRequestPromotedOngoing(true);
+            builder.setShortCriticalText(content.getShortCriticalText());
+        }
+        return builder.build();
+    }
+
+    public static Notification waterSettled(
+            Context context,
+            WaterConsumption consumption,
+            WaterEstimate estimate
+    ) {
+        return waterSettled(context, consumption, estimate, false);
     }
 
     public static Notification waterResult(

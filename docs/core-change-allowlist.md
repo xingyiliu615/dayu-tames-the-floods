@@ -9,6 +9,8 @@
 > **F9（2026-12-04）**：应用内更新链路重建，仅 `AppUpdates.kt` 一个 CORE 文件被改写（双源检查、语义化版本、ETag、固定资产命名、四个纯函数）。`check_core_unchanged.sh` 改为与 `flutter_app/tool/core-baseline-f9/AppUpdates.kt` 逐字节比较。`AppUpdateViewModel.kt` 只存在于 `legacy/`，Flutter 工程没有该文件，因此不在本清单。
 >
 > **P11（2026-12-04）**：设备停止后状态不同步的修复需要 CORE 支持服务端时间与积分明细通道；仅 `IlifeApi.java`、`WaterService.java` 两个文件改动，`check_core_unchanged.sh` 改为与 `flutter_app/tool/core-baseline-p11/` 逐字节比较。
+>
+> **P12（2026-12-05）**：实时更新（动态岛）内容/生命周期、物理停止同步、结算金额与每日积分完成度需要改 6 个 CORE/通知文件；经用户明确授权，`check_core_unchanged.sh` 改为与 `flutter_app/tool/core-baseline-p12/` 逐字节比较。P12 只改通知/服务编排与纯解析，不改登录、签名、网络域名、存储键名。
 
 | 文件（相对 `legacy/src/main`） | 行范围 | 原因 | 日期 | 会话 |
 |---|---|---|---|---|
@@ -55,3 +57,9 @@
 | `kotlin/com/water/widget/AppUpdates.kt` | 全文（原 100 行 → F9 版） | F9：更新源改为 `xingyiliu615/-` 与 `liu-xingyi-starrr/dayu-tames-the-floods`；语义化版本、预发布忽略、双源取高版本、8 秒超时、ETag 缓存；固定资产名 `<slug>-<version>-arm64-v8a.apk` 与 `.sha256`；新增主机白名单/哈希/APK 身份校验纯函数。宿主下载/安装与事件流在 bridge 新增文件，不在 CORE。 | 2026-12-04 | F9 |
 | `java/com/water/widget/IlifeApi.java` | 新增 `serverNowMillis()`；`scoreLstWithToken` 增加 `useApp` 重载；原单参方法委托旧通道 | P11：账单时间窗用服务端 HTTP Date 偏移，避免手机时钟偏差导致物理停止后漏单；积分明细按 token 通道发请求（上游 issue #35） | 2026-12-04 | P11 |
 | `java/com/water/widget/WaterService.java` | `beginDeviceStart` 的 `monitoringStartedAt`；`readScores` 的通道参数 | P11：用服务端时间计算本次账单起点；积分明细与 appToken/1,5 token 的通道保持一致 | 2026-12-04 | P11 |
+| `java/com/water/widget/WaterService.java` | 常量区；`beginQueryAfterManualStop`/`scheduleExpiry`/`markDeviceStopped`；账单/积分轮询与 `finishConsumption`；`onDestroy` | P12：物理停止后 4–10 秒内切“结算中”；待结算账单先于终态被发现；结算金额回写同一通知并保留 20 秒；不再出现“永久接水中” | 2026-12-05 | P12 |
+| `kotlin/com/water/widget/WaterConsumptionParser.kt` | `candidateIds`/`pendingIds`/`isWaterBill`/`latestSince` | P12：待结算账单识别；设备 ID 明确匹配时接受非 6 的 cata；时间窗容差 60 秒，避免服务端时钟偏差漏单 | 2026-12-05 | P12 |
+| `java/com/water/widget/AppNotifications.java` | `waterProgress` 样式/动作/置顶；新增 `waterSettled` | P12：去掉无意义的不确定进度条；接水用计时器；结算通知显示最终金额并短暂保持实时更新 | 2026-12-05 | P12 |
+| `kotlin/com/water/widget/TaskForegroundService.kt` | 进度字段、每日积分累计、完成态通知、跳过未开通账号、8 秒收尾 | P12：任务岛显示积分/任务进度而非 1/1；完成岛 8 秒后消失；全部领完不再重复执行 | 2026-12-05 | P12 |
+| `kotlin/com/water/widget/TaskNotificationTextFormatter.kt` | 全文 | P12：短芯片改为积分/项数进度；去掉账号序号 1/1；完成态显示“今日积分已领取完成”；≤6 字符 | 2026-12-05 | P12 |
+| `kotlin/com/water/widget/TaskMissionPlanner.kt` | `TaskDailyPoints`/`dailyPoints`/`isExecutable` | P12：按任务 score×limit + 当日签到分计算今日总分/已领取/完成度 | 2026-12-05 | P12 |

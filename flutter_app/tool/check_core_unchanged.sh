@@ -34,6 +34,11 @@
 # P11（设备停止/积分/服务端时间）：IlifeApi.java 增加 serverNowMillis、viewInfo/
 # scoreLst 的通道重载；WaterService.java 用服务端时间计算账单窗口并按通道请求积分明细。
 # 这两个文件改为与 tool/core-baseline-p11/ 逐字节比较（经用户确认，2026-12-04）。
+#
+# P12（实时更新/停止同步/每日积分）：WaterService 快速轮询与结算态、WaterConsumptionParser
+# 待结算/cata/时间容差、AppNotifications 结算通知与确定进度、TaskForegroundService 完成岛、
+# TaskNotificationTextFormatter 积分进度、TaskMissionPlanner 每日总分。经用户确认（2026-12-05），
+# 这 6 个文件改为与 tool/core-baseline-p12/ 逐字节比较，P12 之后的任何改动仍会失败。
 set -euo pipefail
 
 # 仓库根目录（本脚本位于 flutter_app/tool/）
@@ -116,6 +121,17 @@ P11_BASELINE=(
 )
 P11_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-p11"
 
+# P12 实时更新/停止同步/每日积分：与 P12 基线比较（优先于 P11/F5）。
+P12_BASELINE=(
+  "java/$LEGACY_PKG/AppNotifications.java"
+  "java/$LEGACY_PKG/WaterService.java"
+  "kotlin/$LEGACY_PKG/TaskForegroundService.kt"
+  "kotlin/$LEGACY_PKG/TaskNotificationTextFormatter.kt"
+  "kotlin/$LEGACY_PKG/TaskMissionPlanner.kt"
+  "kotlin/$LEGACY_PKG/WaterConsumptionParser.kt"
+)
+P12_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-p12"
+
 is_allowed() {
   local rel="$1"
   for item in "${ALLOWED[@]}"; do
@@ -143,6 +159,14 @@ is_f9_baseline() {
 is_p11_baseline() {
   local rel="$1"
   for item in "${P11_BASELINE[@]}"; do
+    [ "$item" = "$rel" ] && return 0
+  done
+  return 1
+}
+
+is_p12_baseline() {
+  local rel="$1"
+  for item in "${P12_BASELINE[@]}"; do
     [ "$item" = "$rel" ] && return 0
   done
   return 1
@@ -180,6 +204,18 @@ for rel in "${FILES[@]}"; do
   if [ ! -f "$b" ]; then
     echo "ERROR: Flutter 工程缺少 CORE 文件：$rel_new" >&2
     fail=1
+    continue
+  fi
+  if is_p12_baseline "$rel"; then
+    base="$P12_BASELINE_DIR/$(basename "$rel")"
+    if [ ! -f "$base" ]; then
+      echo "ERROR: 缺少 P12 基线文件：tool/core-baseline-p12/$(basename "$rel")" >&2
+      fail=1
+    elif ! cmp -s "$base" "$b"; then
+      echo "DIFF（P12 实时更新/停止同步/每日积分改动与 P12 基线不一致）：$rel_new" >&2
+      diff -u "$base" "$b" >&2 || true
+      fail=1
+    fi
     continue
   fi
   if is_p11_baseline "$rel"; then
@@ -243,4 +279,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；P11 的 IlifeApi/WaterService 与 P11 基线一致，F5 的 4 个通知呈现层文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"
+echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；P12 的 6 个实时更新/停止同步文件与 P12 基线一致，P11 的 IlifeApi 与 P11 基线一致，F5 剩余通知文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"

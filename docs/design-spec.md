@@ -144,3 +144,25 @@
 | 关于页徽章 | 56dp 纸色圆框；形状用与底部悬浮栏相同的 `StadiumBorder`，1dp 种子色 35% 边框；内嵌 40dp 标识 | `lib/features/me/about_page.dart`、`AppColors.logoPaper`、`AppSizes.logoBadge` |
 | 导出脚本 | 从 `bowl-drop.svg` 生成 SVG/PNG/Android 矢量，颜色按角色映射 | `docs/logo/tools/export_logo.py` |
 
+## 8. 实时更新 / 动态岛（P12）
+
+> 依据：Android 16 Live Updates（Promoted ongoing notifications）官方要求与 Apple Live Activities / Dynamic Island HIG。
+> 本项目是 Android 应用，不在 iOS 上运行；Apple HIG 只用于“动态岛/实时活动”的通用呈现原则（紧凑、一眼可读、只放必要信息、结束态短暂保留），不复制其代码或平台 API。
+
+| 原则 | 官方要点 | 本项目落点 |
+|---|---|---|
+| 资格（Android） | 通知必须是 Standard / BigText / Call / Progress / Metric 样式之一；必须 `setRequestPromotedOngoing(true)`；必须 ongoing；Manifest 声明 `POST_PROMOTED_NOTIFICATIONS`；渠道重要性不得为 `IMPORTANCE_MIN` | `AppNotifications.waterProgress` 用 BigTextStyle + ongoing + 置顶；`TaskNotifications` 用 ProgressStyle + ongoing + 置顶；渠道为 `IMPORTANCE_LOW` |
+| 状态芯片 | `setShortCriticalText` 只在能完整容纳时显示，官方建议 ≤7 字符 | 统一上限 6 字符：`接水中`、`结算中`、`¥0.16`、`12/30`、`已完成` |
+| 进度条 | 有明确分母才画确定进度；不要用无意义的 indeterminate 线 | 任务优先“今日积分 X/Y”，无总分时退回“已完成项/总项数”；接水没有百分比目标，改用原生计时器，不画假进度条 |
+| 信息密度（Apple HIG） | Compact 只放一眼能懂的关键信息；Expanded 才承载细节；避免把账号、说明、多个指标堆进紧凑视图 | 标题一行、正文一行、芯片一个；去掉 `1/1` 账号序号、设备名堆叠和“预估水量结算后显示”等解释 |
+| 结束态 | 实时活动结束后应尽快进入完成态并移除；不要长期保留“进行中”外观 | 任务完成岛保持 8 秒后移除；接水结算态保持 20 秒后移除；失败/需处理的结果才发普通结果通知 |
+| 时间/一致性 | 同一活动在各呈现面使用同一时间口径；计时器由系统原生渲染 | 接水使用 `setUsesChronometer(true)` + 服务端会话起点；任务用递增的任务/积分计数，不自造时间戳 |
+| 用户控制 | 用户可在系统设置关闭实时更新；关闭后必须降级为普通通知 | `canPostPromotedNotifications()` 为 false 时不请求置顶，只发普通通知；通知权限关闭时回退 Toast/结果通知 |
+
+参考：
+- [Create live update notifications（Android Developers）](https://developer.android.com/develop/ui/views/notifications/live-update)
+- [Progress-centric notifications / ProgressStyle（Android Developers）](https://developer.android.com/about/versions/16/features/progress-centric-notifications)
+- [Live Activities（Apple Human Interface Guidelines）](https://developer.apple.com/design/human-interface-guidelines/live-activities)
+
+实现与参数见 `docs/PROGRESS.md` 的 P12 记录；通知文案在 `WaterNotificationTextFormatter.kt` / `TaskNotificationTextFormatter.kt`，构建在 `AppNotifications.java` / `TaskNotifications.kt`。
+

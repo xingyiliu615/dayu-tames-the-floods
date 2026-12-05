@@ -140,6 +140,9 @@ class TasksController extends Notifier<TasksState> {
   /// 启动今日任务。风险未确认时返回 [TasksActionResult.requiresRiskConsent]，不调用核心。
   Future<TasksActionResult> run() async {
     if (state.isBusy) return const TasksActionResult();
+    if (state.dailyComplete) {
+      return const TasksActionResult(message: TasksStrings.alreadyCompleted);
+    }
     if (!state.riskConfirmed) {
       return const TasksActionResult(
         requiresRiskConsent: true,
@@ -159,6 +162,9 @@ class TasksController extends Notifier<TasksState> {
           case TaskStartResultEnum.alreadyRunning:
             unawaited(refreshRun());
             return TasksActionResult(message: value.message, isError: true);
+          case TaskStartResultEnum.alreadyCompleted:
+            unawaited(_refreshOverview());
+            return TasksActionResult(message: value.message);
           case TaskStartResultEnum.riskNotConfirmed:
             state = state.copyWith(riskConfirmed: false);
             return const TasksActionResult(

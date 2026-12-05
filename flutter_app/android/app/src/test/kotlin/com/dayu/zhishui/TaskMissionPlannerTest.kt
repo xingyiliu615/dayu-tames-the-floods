@@ -78,4 +78,72 @@ class TaskMissionPlannerTest {
         assertEquals(null, TaskMissionPlanner.verifiedIncrease(100, 99))
     }
 
+    @Test
+    fun `今日总分由任务上限与签到分组成`() {
+        val todayBit = todaySignInBit()
+        val missions = listOf(
+            PlannedMission("A", "广告", 5, 2, TaskPlatform.MAIN),
+            PlannedMission("B", "App任务", 10, 1, TaskPlatform.APP),
+            PlannedMission("C", "免费权益", 99, 1, TaskPlatform.MAIN)
+        )
+        val data = JSONObject()
+            .put("dailyRSP", JSONObject().put("adId", "DAILY_CHECK_IN").put("score", 5))
+            .put("accScoreRsp", JSONObject().put("daily", JSONObject().put("week", 0)))
+        val daily = TaskMissionPlanner.dailyPoints(
+            data,
+            missions,
+            mapOf(
+                TaskPlatform.MAIN to mapOf("A" to 1),
+                TaskPlatform.APP to emptyMap()
+            )
+        )
+
+        assertEquals(25, daily.totalPoints)
+        assertEquals(5, daily.earnedPoints)
+        assertEquals(3, daily.totalItems)
+        assertEquals(1, daily.earnedItems)
+        assertEquals(20, daily.remainingPoints)
+        assertTrue(!daily.complete)
+        assertTrue(!daily.signedIn)
+
+        // 今天已签到：签到分计入已领取，总分不变。
+        val signedData = JSONObject()
+            .put("dailyRSP", JSONObject().put("adId", "DAILY_CHECK_IN").put("score", 5))
+            .put("accScoreRsp", JSONObject().put("daily", JSONObject().put("week", todayBit)))
+        val signed = TaskMissionPlanner.dailyPoints(
+            signedData,
+            missions,
+            mapOf(
+                TaskPlatform.MAIN to mapOf("A" to 2),
+                TaskPlatform.APP to mapOf("B" to 1)
+            )
+        )
+        assertEquals(25, signed.totalPoints)
+        assertEquals(25, signed.earnedPoints)
+        assertEquals(0, signed.remainingPoints)
+        assertTrue(signed.complete)
+        assertTrue(signed.signedIn)
+        assertEquals(5, signed.signInPoints)
+    }
+
+    @Test
+    fun `今日无任务且签到已完成时视为已领取完成`() {
+        val daily = TaskMissionPlanner.dailyPoints(
+            JSONObject()
+                .put("dailyRSP", JSONObject().put("adId", "DAILY_CHECK_IN").put("score", 5))
+                .put("accScoreRsp", JSONObject().put("daily", JSONObject().put("week", todaySignInBit()))),
+            emptyList(),
+            emptyMap()
+        )
+        assertEquals(5, daily.totalPoints)
+        assertEquals(5, daily.earnedPoints)
+        assertTrue(daily.complete)
+    }
+
+    private fun todaySignInBit(): Int {
+        val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+        val weekDay = if (day == java.util.Calendar.SUNDAY) 7 else day - 1
+        return 1 shl (weekDay - 1)
+    }
+
 }

@@ -135,4 +135,58 @@ void main() {
       expect(container.read(tasksControllerProvider).riskConfirmed, isFalse);
     });
   });
+
+  group('TasksController 今日已领完', () {
+    test('核心返回 alreadyCompleted 时按成功提示处理', () async {
+      final repository = ScriptedTaskRepository(
+        riskConfirmed: true,
+        startResult: Ok<TaskStartResult>(
+          TaskStartResult(
+            result: TaskStartResultEnum.alreadyCompleted,
+            message: TasksStrings.alreadyCompleted,
+          ),
+        ),
+      );
+      final container = buildTasksContainer(repository);
+      await container.read(tasksControllerProvider.notifier).load();
+
+      final result = await container
+          .read(tasksControllerProvider.notifier)
+          .run();
+
+      expect(repository.startCalls, 1);
+      expect(result.isError, isFalse);
+      expect(result.message, TasksStrings.alreadyCompleted);
+    });
+
+    test('不调用核心启动并提示已领取完成', () async {
+      final repository = ScriptedTaskRepository(
+        overview: TaskOverview(
+          totalAccounts: 1,
+          runnableAccounts: 1,
+          dualPlatformAccounts: 0,
+          canRun: true,
+          summary: '1 个账号可运行',
+          pointsBlockedAccounts: 0,
+          dailyKnown: true,
+          dailyTotalPoints: 20,
+          dailyEarnedPoints: 20,
+          dailyComplete: true,
+          dailyAccountCount: 1,
+          dailyCompleteAccounts: 1,
+        ),
+        riskConfirmed: true,
+      );
+      final container = buildTasksContainer(repository);
+      await container.read(tasksControllerProvider.notifier).load();
+
+      final result = await container
+          .read(tasksControllerProvider.notifier)
+          .run();
+
+      expect(repository.startCalls, 0);
+      expect(result.message, TasksStrings.alreadyCompleted);
+      expect(container.read(tasksControllerProvider).canRunNow, isFalse);
+    });
+  });
 }

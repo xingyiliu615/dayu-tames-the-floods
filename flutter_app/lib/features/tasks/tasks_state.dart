@@ -70,6 +70,21 @@ class TasksState {
 
   bool get canRun => overview?.canRun ?? false;
 
+  /// 今日已领完时即使原生仍说 canRun，也不应再允许点“运行”。
+  bool get canRunNow => canRun && !dailyComplete;
+
+  bool get dailyKnown => overview?.dailyKnown ?? false;
+
+  int get dailyTotalPoints => overview?.dailyTotalPoints ?? 0;
+
+  int get dailyEarnedPoints => overview?.dailyEarnedPoints ?? 0;
+
+  bool get dailyComplete => overview?.dailyComplete ?? false;
+
+  int get dailyAccountCount => overview?.dailyAccountCount ?? 0;
+
+  int get dailyCompleteAccounts => overview?.dailyCompleteAccounts ?? 0;
+
   int get runnableAccounts => overview?.runnableAccounts ?? 0;
 
   int get totalAccounts => overview?.totalAccounts ?? 0;

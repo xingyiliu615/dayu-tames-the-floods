@@ -22,6 +22,7 @@ enum TaskStartResultEnum {
   alreadyRunning,
   riskNotConfirmed,
   noAccounts,
+  alreadyCompleted,
   failed,
 }
 
@@ -325,6 +326,14 @@ class TaskOverview {
 
   /// 有登录但服务端没有积分档案/未启用积分的账号数；0 表示全部可用。
   int pointsBlockedAccounts;
+
+  /// 今日积分按“任务列表 score×limit + 当日签到分”计算；dailyKnown 为 false 时不要展示分母。
+  bool dailyKnown;
+  int dailyTotalPoints;
+  int dailyEarnedPoints;
+  bool dailyComplete;
+  int dailyAccountCount;
+  int dailyCompleteAccounts;
 }
 
 class TaskStartResult {

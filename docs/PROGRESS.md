@@ -1791,6 +1791,69 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - 版本：`1.1.0` / versionCode 3；README/CHANGELOG 同步。正式 APK 用 `C:\Users\xingy\dayu-release\dayu-release.jks`（alias `dayu-release`）签名，文件放在仓库外的 `C:\Users\xingy\dayu-release\`，不提交 keystore/密码。
 - 验证：analyze 0；flutter test 334；Kotlin 单测成功；release APK 构建/签名/版本/包名/ABI 校验；详见交付说明。
 
+## P12（阶段二）：实时更新/动态岛、物理停止同步、结算金额与每日积分
 
+> 用户明确授权本会话修改 CORE/通知层（`WaterService.java`、`WaterConsumptionParser.kt`、`AppNotifications.java`、`TaskForegroundService.kt`、`TaskNotificationTextFormatter.kt`、`TaskMissionPlanner.kt`），并同意“今日积分 = 任务列表 score×limit + 当日签到分”的口径。分支 `feature/v2-polish`，tag `p12-done`。未新增权限/导出组件/网络域名。
+
+### 1. 根因（代码证据）
+
+1. **物理停止后长期“接水中”**：`WaterService` 只在启动后按固定间隔轮询；账单候选 `candidateIds` 用服务端时间窗 + `cata=6` 过滤。服务端 `Date` 偏移、账单 `utime` 落在起点前、或校区账单 `cata` 不是 6 时，本次账单会被永久过滤。待结算 `status=2` 账单没有用于展示，页面只能一直停在运行态。
+2. **手动停止后的积分/账单漏查**：`pollScoreConsumption` 在 `manualStopRequested` 时直接跳过，只有 appToken、没有 billToken 的账号在手动停止后永远不查积分流水。
+3. **动态岛内容异常**：任务短芯片取的是“账号序号/账号数”，单账号永远是 `1/1`；运行中强制 `ProgressStyle` 不确定进度，显示一条无意义白线；接水没有结算态，金额只在移除前台服务后另发普通结果通知，动态岛看不到。
+4. **结算金额不出现**：`finishConsumption` 先 `stopForeground(REMOVE)` 再发结果通知；实时更新在金额到达前就被移除。任务完成也只发普通通知，没有“任务结束岛”。
+5. **今日积分没有完成态**：`TaskUiStateFactory.canRun` 只判断“有可运行账号”，不判断今日是否已领完；任务全部完成后按钮仍可点，服务再次启动、发现 0 个任务、0 积分，造成“看似可点但不再涨分”。
+6. **积分不自动更新**：任务通知只在 `TaskRunRepository.state` 变化时刷新，服务没有维护“当前项/今日积分”进度；短芯片也没有积分信息。
+
+### 2. 实现
+
+- **停止同步**：`WaterService` 首次轮询 4 秒，前 90 秒每 4 秒，之后 10 秒；待结算账单（`status=2`）出现即切“设备已停止 · 结算中”并清运行态；手动停止后 8 次 2 秒快速轮询；基线读取成功时账单/积分候选不再用时间窗（`since=0`），失败时只保留 60 秒容差；设备 ID 明确匹配时接受非 6 的 `cata`；手动停止后仍查积分流水。
+- **结算金额**：新增 `WaterNotificationStage.QUERYING` 文案与 `waterSettled`；`finishConsumption` 把同一前台通知改成“接水完成 / 本次消费 ¥x.xx”，保持置顶 20 秒后移除；金额来自 `WaterConsumption.moneyText`（账单 `payment + promo.type=4 discount` 或积分 `spend`），不再发“金额待结算”到超时。
+- **任务岛**：`TaskNotificationProgress` 携带已完成项/总项数、今日已领取/总分、当前轮次、累计积分；`TaskNotificationTextFormatter` 芯片改为 `12/30`、`3/10` 或 `+5分`（≤6 字符），去掉账号序号 `1/1`；有分母时用确定进度条，无分母不画线；完成态标题“今日积分已领取完成”，保持置顶 8 秒后由服务移除。
+- **每日积分**：`TaskMissionPlanner.dailyPoints` 按任务目录 `score×limit` + 当日签到分计算 total/earned/items；`TaskApiImpl.taskOverview` 并行读取 main/app 的 mission+acc-score，返回 `dailyKnown/dailyTotalPoints/dailyEarnedPoints/dailyComplete/dailyAccountCount/dailyCompleteAccounts`；`TaskApiImpl.startTasks` 对全部已领完返回 `ALREADY_COMPLETED`；任务页显示 `今日积分 X/Y` 进度条，领完时禁用按钮并显示“今日积分已领取完成”。
+- **未开通积分入口**：抽出 `lib/features/points/points_activation_sheet.dart`，首页与任务页共用同一底部弹窗；任务页在 `pointsBlockedAccounts > 0` 时显示“开通积分”。
+- **其他**：`TaskForegroundService` 跳过未开通积分账号，避免 `hadFailures` 误报；完成/结算期间保留前台服务，防止通知被提前移除；新会话启动时用 generation/ACTIVE 防止旧定时器停掉新会话。
+
+### 3. 设计依据（官方手册）
+
+- Android Live Updates：允许 Standard / BigText / Call / Progress / Metric 样式；必须 ongoing + `setRequestPromotedOngoing(true)`；Manifest 声明 `POST_PROMOTED_NOTIFICATIONS`；渠道不能是 `IMPORTANCE_MIN`；`setShortCriticalText` 建议 ≤7 字符。见 [创建实时更新通知](https://developer.android.com/develop/ui/views/notifications/live-update) 与 [ProgressStyle](https://developer.android.com/reference/androidx/core/app/NotificationCompat.ProgressStyle)。
+- Apple Live Activities / Dynamic Island HIG：Compact 只放一眼可读的关键信息，Expanded 才放细节；避免把账号/说明/多指标堆进紧凑视图；结束后尽快进入完成态并移除。见 [Live Activities HIG](https://developer.apple.com/design/human-interface-guidelines/live-activities)。
+- 本项目落点：芯片 6 字符（比官方 7 更严）；标题一行、正文一行、芯片一个；接水无百分比目标时用原生计时器而不是假进度条；任务优先显示今日积分 X/Y；完成岛 8 秒、结算态 20 秒。详见 `docs/design-spec.md` 第 8 节。
+
+### 4. 验证（本机实测，2026-12-05）
+
+| 命令/检查 | 结果 |
+|---|---|
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter test` | **338 通过** |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（218 用例） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功** |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（P12 6 个文件与 P12 基线一致） |
+| `bash flutter_app/tool/check_core_vs_tag.sh` | **OK**（仅 3 个会话 0 前基线文件） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| `bash flutter_app/tool/check_forbidden_terms.sh` | **OK**（白名单外 0 命中） |
+| `python flutter_app/tool/check_icon_padding.py` | **OK**（前景/单色 50×48.8dp，启动页 69.44%） |
+| 密钥检查 | `git check-ignore -v secrets.properties` 有输出；`git log --all -- secrets.properties` 为空 |
+
+### 5. 你需要手动验证的清单（真机）
+
+1. **物理停止**：手机启动接水 → 在饮水机上按停止 → 不打开 App，手机通知/动态岛应在 10–20 秒内从“接水中”变成“设备已停止 · 结算中”，随后显示“接水完成 / 本次消费 ¥x.xx”；页面设备卡同步停止。若账单很慢，最多 10 分钟应有“本次接水提醒已结束”的兜底。
+2. **岛内停止**：在动态岛点“停止” → 岛上先显示“结算中”，账单到达后显示金额；20 秒后岛消失，不再残留“接水中”。
+3. **金额正确性**：与消费记录中的本次金额对比；纯积分抵扣、混合钱包+积分、0 元完成单三种情况都要看。
+4. **任务岛进度**：运行任务 → 岛上芯片显示 `X/Y`（今日积分）或 `已完成项/总项数`，不再出现 `1/1`；进度条随任务推进；退到桌面后积分数字仍会变化（无需打开 App）。
+5. **任务完成岛**：全部完成后出现“今日积分已领取完成”，约 8 秒后消失；任务页显示 `今日积分 Y/Y`，运行按钮禁用。
+6. **重复执行**：完成后再点运行（或从自动任务入口）→ 应提示已领取完成/不再发任务请求；不会出现“按钮可点但积分不涨”。
+7. **未开通积分**：用未开通账号进任务页 → 出现“开通积分”按钮 → 打开与首页相同的底部弹窗；一键开启/跳官方/重新检测/稍后再说四个入口都应可用。
+8. **兼容性**：Android 16 真机/模拟器验证置顶实时更新；Android 13–15 验证普通通知降级、进度条和按钮；深色/纯黑/200% 字体、窄屏/宽屏各看一次任务页卡片。
+
+### 6. 风险与已知问题
+
+- **未在真机/OEM 动态岛上验证**：本机 `adb devices` 无设备；厂商对 promoted ongoing 的渲染/裁剪差异只能在真机确认。
+- **设备端没有推送事件**：物理停止只能靠服务端账单轮询发现；若服务端迟迟不生成待结算/完成账单，手机仍只能看到“接水中”。本次把发现窗口压到 4–10 秒，并加了 10 分钟兜底，但不能改变服务端结算速度。
+- **`cata` 放宽有边界**：只有设备 ID 明确匹配时才接受非 6 的 `cata`；若账单既非 6 又没有设备 ID，仍会漏单。
+- **`limits` 语义按现有实现**：每日总分假定 `acc-score.limits[].limit` 是“已完成次数”；若服务端实际返回剩余次数，分母/已领取会反向，需真实账号复核。
+- **任务页加载变慢**：`taskOverview` 现在额外读取 mission+acc-score（每平台 2 个请求，7 秒超时）；弱网时骨架屏可能更久。
+- **自动任务入口**：`AutoTasks` 仍直接启动服务，不经过 `ALREADY_COMPLETED` 预检；服务会快速发现 0 任务并结束，但会多一次启动。
+- **20 秒/8 秒前台服务**：厂商省电策略可能提前杀进程；通知已设 `setTimeoutAfter` 兜底，但岛可能提前消失。
+- **未改版本号**：仍为 `1.1.0+3`；本轮只做本地 commit/tag，不发布。
 
 

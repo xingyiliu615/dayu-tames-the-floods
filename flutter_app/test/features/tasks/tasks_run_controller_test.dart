@@ -175,6 +175,12 @@ void main() {
         canRun: true,
         summary: '1 个账号可运行',
         pointsBlockedAccounts: 0,
+        dailyKnown: true,
+        dailyTotalPoints: 20,
+        dailyEarnedPoints: 5,
+        dailyComplete: false,
+        dailyAccountCount: 1,
+        dailyCompleteAccounts: 0,
       );
       container.read(accountRevisionProvider.notifier).bump();
       await flushAsync();

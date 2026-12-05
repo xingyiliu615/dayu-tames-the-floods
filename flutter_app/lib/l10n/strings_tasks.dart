@@ -25,6 +25,25 @@ abstract final class TasksStrings {
   static const String needPointsAction = '账号未开通积分';
   static const String runSemantics = '运行今日积分任务';
 
+  // ============================ 今日积分 ============================
+  static const String dailyPointsLabel = '今日积分';
+  static String dailyPointsValue(int earned, int total) => '$earned/$total';
+  static String dailyPointsSemantics(int earned, int total) =>
+      '今日积分已领取 $earned 分，共 $total 分';
+  static const String dailyPointsUnknown = '任务信息加载后显示今日积分进度';
+  static const String dailyPointsEmpty = '暂无任务';
+  static const String dailyComplete = '今日积分已领取完成';
+  static const String dailyCompleteMessage = '今日可领取的积分已全部到账，无需重复运行。';
+  static String dailyCompleteAccounts(int done, int total) =>
+      '已完成 $done/$total 个账号';
+  static const String dailyCompleteAction = '今日积分已领取完成';
+
+  // ============================ 未开通积分 ============================
+  static const String pointsBlockedAction = '开通积分';
+  static const String pointsBlockedHint = '当前账号未开通积分，开通后可运行今日任务。';
+  static const String alreadyCompleted = '今日积分已领取完成，无需重复运行';
+  static const String addAccountFirst = '请先在「我的」页添加账号';
+
   // ============================ 积分说明 ============================
   static String gainedSummary(String total) => '已确认增加 $total 积分';
   static const String gainedNote = '按官方累计积分确认，包含运行期间从其他途径获得的积分。';
