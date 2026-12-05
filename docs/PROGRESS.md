@@ -1906,7 +1906,7 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 | `check_core_unchanged.sh` | **OK**（P13 AutoTasks + P12 + P11 + F5/F9） |
 | `check_core_vs_tag.sh` / `check_rename.sh` / `check_forbidden_terms.sh` | **OK** |
 | 图标留白 / 密钥检查 | **OK** |
-| GitHub Actions `Android CI and Release`（`v1.2.0`） | **success**；Release 资产 `DayuZhishui-1.2.0-arm64-v8a.apk`（30,216,030 bytes）与 `.sha256` |
+| GitHub Actions `Android CI and Release`（`v1.2.0`） | **success**；Release 资产 `DayuZhishui-1.2.0-arm64-v8a.apk`（30,216,030 bytes，SHA-256 `29e2d0df708d53d87ceb607870cb9dc1afbd8fb2d40d6213b2caafd2d42150da`）与 `.sha256`；GitHub API asset digest 与校验文件一致 |
 
 ### 5. 未完成 / 待用户处理
 
