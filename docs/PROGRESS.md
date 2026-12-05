@@ -1913,6 +1913,7 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - **GitHub 改名（已完成）**：通过 Git Credential Manager 已保存的 GitHub 凭据调用一次 `PATCH /repos/xingyiliu615/-`，仓库已改为 `xingyiliu615/dayu-tames-the-floods`；未输出/写入 token，remote 已同步为新地址。旧地址由 GitHub 自动重定向。
 - **Release 签名（已由 CI 完成）**：本机 4 个 `ANDROID_KEYSTORE_*` 环境变量未设置，按用户选择本地只出 debug APK；推送 `v1.2.0` 后 GitHub Actions 使用仓库 Secrets 成功构建并发布签名 APK：<https://github.com/xingyiliu615/dayu-tames-the-floods/releases/tag/v1.2.0>（`DayuZhishui-1.2.0-arm64-v8a.apk` + `.sha256`）。
 - **推送（已完成）**：`feature/v2-polish` → `62bd1a4` 已推 GitHub 与 Gitee；`p12-done` → `e986c24`、`v1.2.0` → `62bd1a4` 已推两端；未推 main、未 force push。`v1.2.0` 触发 GitHub Actions（Android CI and Release）。
+- **Gitee Release**：`v1.2.0` 标签已推送，但 Gitee Release 附件尚未创建；本机没有可用的 `GITEE_TOKEN`（Git 凭据不是 API token，`/user` 返回 401）。需要你本机执行：`GITEE_TOKEN=... bash tool/publish_gitee_release.sh --tag v1.2.0 --apk <下载的 DayuZhishui-1.2.0-arm64-v8a.apk>`。
 - **真机验证**：仍需按 P12 清单验证物理停止、动态岛、金额、任务进度/完成岛、自动任务拦截。
 
 
