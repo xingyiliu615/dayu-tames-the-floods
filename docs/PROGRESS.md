@@ -2160,3 +2160,13 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 6. **图标**：桌面图标、Android 13 主题图标、启动页、关于页、通知栏、任务动态岛、小部件标题、
    快捷设置磁贴均为新水滴；不应出现旧碗图标。
 7. **登录 A**：三个步骤左上角图标容器为 cookie9Sided 不规则形；B/C/D 仍为圆形（可 debug 菜单切换）。
+
+### 10. 仓库发布（2026-12-06）
+
+- `README.md` 重写为面向用户的中文首页：新图标、双平台下载、快速开始、功能、截图、架构、构建、隐私与风险。
+- 新增 `docs/logo/social-preview-1280x640.png`；README 与两个默认分支使用新 Logo。
+- GitHub `main` 与 Gitee `release-1.0.0` 改为精简落地页，指向 `feature/v2-polish` 的完整 README 与源码。
+- GitHub About 简介、Topics、Website 已通过 API 更新；Gitee 简介沿用当前仓库设置。
+- 推送：`feature/v2-polish` 与 `p15-done` 已同步到 GitHub 和 Gitee。
+- GitHub/Gitee 的社交预览图仍需在网页端手动上传 `docs/logo/social-preview-1280x640.png`，两家都没有公开 API。
+
