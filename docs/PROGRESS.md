@@ -2261,6 +2261,8 @@ UI 补充：任务状态卡在进度条下新增说明“今日上限 = 任务�
 | `flutter test` | **356 通过** |
 | `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL** |
 | `flutter build apk --debug --target-platform android-arm64` | **成功**（`build\app\outputs\flutter-apk\app-debug.apk`） |
+| `flutter build apk --release --target-platform android-arm64`（正式证书） | **成功**（30,560,078 bytes；SHA-256 `7AFF8F795AF073BE28DFB05BD2AC1C8BA07545221A8C1F35CF30170459220752`） |
+| `apksigner verify` + `aapt2 dump badging` | **Verifies**；证书 SHA-256 `4e7a330c…9edd`；`versionCode=6` / `versionName=1.3.1` / `arm64-v8a` |
 | `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE；P16 基线一致） |
 | `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
 | `bash flutter_app/tool/check_forbidden_terms.sh` | **OK**（白名单外 0 命中） |
@@ -2278,9 +2280,8 @@ UI 补充：任务状态卡在进度条下新增说明“今日上限 = 任务�
 - 任务页“今日积分”来自 `TaskOverview`（服务端快照），通知来自 `runProgress`；两者仍可能在
   结束后的几秒内不同步，本轮只统一了通知内部口径并补充说明。
 - 首页图标移除后，运行中只能从任务页/通知进入；这是用户明确要求的行为。
-- 本机 `flutter build apk --release` 可编译成功，但 `apksigner` 报 `Missing META-INF/MANIFEST.MF`：
-  本机 `secrets.properties` 不含 release keystore 配置，产物未签名，不可安装/分发；正式签名包仍需
-  CI 或你自己的签名环境完成。未签名产物已删除，未写入仓库。
+- 本轮只在本地用官方 keystore 构建签名 APK，**未 push、未触发 GitHub Actions、未创建 GitHub/Gitee Release**；
+  远端发布与分发需用户确认后再做。
 
 ### 7. 需要在真机验证的清单
 
@@ -2293,10 +2294,14 @@ UI 补充：任务状态卡在进度条下新增说明“今日上限 = 任务�
 5. 任务页“今日积分”进度条下出现上限说明；205 不再被理解为账号累计积分。
 6. 关闭系统“实时活动/动态岛”开关：任务通知仍应作为普通通知更新，不崩溃、不残留旧岛。
 
-### 8. 提交
+### 8. 提交与打包
 
-- 代码与文档提交在 `feature/v2-polish`，会话结束打 tag `p16-done`；本轮未推送远端、未发版。
-- 版本号仍为 `1.3.0+5`；修复需重新打包/发版后才进入用户安装包。本机只产出 debug APK 与未签名 release
-  产物（后者已删除），不能用 debug 包覆盖已安装的正式签名 1.3.0。
+- 代码与文档提交在 `feature/v2-polish`，修复提交 `ec7285f` / `9864968`，文档提交 `fcbd88a`，会话 tag `p16-done`。
+- 版本升至 `1.3.1+6`；`CHANGELOG.md` 与 `docs/releases/v1.3.1.md` 已更新。
+- 正式证书签名 APK：`C:\Users\xingy\dayu-release\DayuZhishui-1.3.1-arm64-v8a.apk`（仓库外，未提交），
+  SHA-256 `7AFF8F795AF073BE28DFB05BD2AC1C8BA07545221A8C1F35CF30170459220752`；同目录有 `.sha256` 与
+  `mapping-1.3.1.txt`。
+- 未推送远端、未创建远程 tag/Release；本地 tag `v1.3.1` 仅标识本次正式构建。
+- debug 包不能覆盖已安装的正式签名 1.3.0/1.3.1；本正式包与 1.3.0 使用同一证书，可直接覆盖安装。
 
 
