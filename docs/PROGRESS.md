@@ -2299,12 +2299,36 @@ UI 补充：任务状态卡在进度条下新增说明“今日上限 = 任务�
 - 代码与文档提交在 `feature/v2-polish`，修复提交 `ec7285f` / `9864968`，文档提交 `fcbd88a`，会话 tag `p16-done`。
 - 版本升至 `1.3.2+7`（1.3.2 移除用户点名的“今日上限”说明文字）；`CHANGELOG.md` 与
   `docs/releases/v1.3.2.md` 已更新。
-- 正式证书签名 APK：`C:\Users\xingy\dayu-release\DayuZhishui-1.3.2-arm64-v8a.apk`（仓库外，未提交），
-  SHA-256 `C5D5EE95B521C226FE543196D1C984DEA2D4A4BB68A0F189FFF748E6081D08F7`；同目录有 `.sha256` 与
-  `mapping-1.3.2.txt`。
-- 已用 `adb install -r` 覆盖安装到 PLG110 真机，`versionCode=7` / `versionName=1.3.2`；任务页截图确认说明文字已移除。
-- 未推送远端、未创建远程 tag/Release；本地 tag `v1.3.1`、`v1.3.2` 仅标识本地正式构建。
-- debug 包不能覆盖已安装的正式签名包；本正式包与 1.3.0/1.3.1 使用同一证书，可直接覆盖安装。
+- 本地正式证书 APK：`C:\Users\xingy\dayu-release\DayuZhishui-1.3.2-arm64-v8a.apk`（仓库外，未提交），
+  SHA-256 `C5D5EE95B521C226FE543196D1C984DEA2D4A4BB68A0F189FFF748E6081D08F7`，30,560,082 bytes；
+  已 `adb install -r` 安装到 PLG110，`versionCode=7` / `versionName=1.3.2`；任务页截图确认说明文字已移除。
+- 已推送 `feature/v2-polish` 与 tag `v1.3.2` 到 GitHub/Gitee。GitHub Actions run `47616081541` 成功；
+  GitHub Release `470952297` 已创建并上传 CI 构建的 APK 与 `.sha256`：
+  `268F58D57B7C19F7BC936DBC1227C828480AE1B3005EEDCFE5C961668901AF4F`，30,560,014 bytes；
+  证书 SHA-256 仍为 `4e7a330c…9edd`。
+- CI 与本机构建字节不同（hash 不同）但版本、源码、签名一致；公开 Release 以 CI 构建为准。
+- Gitee 已推送分支与 tag，但 Gitee Release 尚未创建：本机没有 `GITEE_TOKEN`，git 凭据是账号密码，
+  API 返回 401。可用 `tool/publish_gitee_release.sh` 在提供 token 后补发，或在 Gitee 网页手动上传。
+- debug 包不能覆盖已安装的正式签名包；正式包可直接覆盖安装。
+
+## P16.2（阶段二）：1.3.2 发布
+
+> 日期：2026-12-06。用户要求“发布一次”，已完成 GitHub 正式发布；Gitee 仅推送代码/tag。
+
+- 推送：`git push github feature/v2-polish v1.3.2`、`git push gitee feature/v2-polish v1.3.2`。
+- GitHub Actions：run `47616081541`，`success`；release job 完成签名校验、R8 mapping artifact 与 Release 上传。
+- GitHub Release：<https://github.com/xingyiliu615/dayu-tames-the-floods/releases/tag/v1.3.2>
+  （id `470952297`，非 draft/pre-release），标题「大禹治水 1.3.2」，正文使用 `docs/releases/v1.3.2.md`。
+- 资产：
+  - `DayuZhishui-1.3.2-arm64-v8a.apk`，30,560,014 bytes，
+    SHA-256 `268F58D57B7C19F7BC936DBC1227C828480AE1B3005EEDCFE5C961668901AF4F`；
+  - `DayuZhishui-1.3.2-arm64-v8a.apk.sha256`。
+- 已下载 Release 资产复核：`apksigner` 证书 `4e7a330c…9edd`；`aapt2` 显示 `versionCode=7` /
+  `versionName=1.3.2` / `arm64-v8a` / `minSdk=33`。
+- 首次 PATCH Release 正文时 PowerShell 把字符串包装成了对象，导致正文异常；已用
+  `[IO.File]::ReadAllText` + UTF-8 字节重新 PATCH，正文恢复为 1003 字符的发布说明。
+- Gitee Release 未创建（无 token，见上）；Gitee 网页可用 GitHub Release 的同一 APK 上传。
+
 
 ## P16.1（阶段二）：ColorOS 17 流体云定位与 1.3.2 文字修正
 
