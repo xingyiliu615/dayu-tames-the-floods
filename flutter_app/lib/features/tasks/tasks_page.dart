@@ -232,6 +232,21 @@ class _TasksPageState extends ConsumerState<TasksPage>
                 ],
               ),
             ),
+          if (allRecords.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                width,
+                AppSpacing.xxs,
+                width,
+                AppSpacing.none,
+              ),
+              child: Text(
+                TasksStrings.recordsHistoryHint,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           if (groups.isEmpty)
             EmptyState(
               icon: Icons.history,

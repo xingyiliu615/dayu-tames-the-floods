@@ -8,6 +8,7 @@ import com.dayu.zhishui.AccountStore
 import com.dayu.zhishui.DeviceIdParser
 import com.dayu.zhishui.IlifeApi
 import com.dayu.zhishui.TokenValidity
+import com.dayu.zhishui.WaterBillParser
 import com.dayu.zhishui.WaterControlState
 import com.dayu.zhishui.WaterService
 import com.dayu.zhishui.bridge.pigeon.DeviceAddResult
@@ -259,5 +260,39 @@ class DeviceApiImpl(
                 .setAction(WaterService.ACTION_STOP_MONITORING)
                 .putExtra(WaterService.EXTRA_RESERVATION_ID, session.reservationId)
         )
+    }
+
+    /**
+     * P15：应用回前台时核对一次服务端是否已经生成本次接水的完成账单。
+     *
+     * 厂商省电策略可能杀掉 WaterService，导致进程内 WaterControlState 一直停在“接水中”；
+     * 这里只读账单列表，发现本次设备在会话开始后已有 status=3 的完成账单时，复用
+     * STOP_MONITORING 清掉本机运行态（不发送 /dev/end，不影响设备）。
+     * 没有会话/无 token/网络失败时返回 false，绝不误清仍在出水的会话。
+     */
+    override suspend fun reconcileWaterSession(): Boolean = withContext(Dispatchers.IO) {
+        val session = WaterControlState.state.value ?: return@withContext false
+        val account = AccountStore.getCurrent(context) ?: return@withContext false
+        val token = account.appToken?.takeIf { it.isNotBlank() } ?: return@withContext false
+        val (json, err) = awaitJson { IlifeApi.billListWithToken(token, it) }
+        if (err != null || json == null) return@withContext false
+        val completed = try {
+            WaterBillParser.candidateIds(
+                billJson = json,
+                sinceMillis = session.startedAtMillis,
+                excludedRecordKeys = emptySet(),
+                expectedDeviceId = session.deviceId,
+                statuses = setOf(3)
+            )
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (completed.isEmpty()) return@withContext false
+        context.startService(
+            Intent(context, WaterService::class.java)
+                .setAction(WaterService.ACTION_STOP_MONITORING)
+                .putExtra(WaterService.EXTRA_RESERVATION_ID, session.reservationId)
+        )
+        true
     }
 }

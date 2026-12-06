@@ -43,6 +43,11 @@
 # P13（自动任务前置拦截）：AutoTasks.kt 在触发前检查未开通积分/今日已领完，改为与
 # tool/core-baseline-p13/ 逐字节比较（经用户确认，2026-12-05）。新增 TaskDailyInspector.kt
 # 为共享只读检查，不属于 legacy 的 34 个 CORE 文件，登记在 allowlist。
+#
+# P15（任务进度源/去上限/消费双币种/会话时间）：TaskForegroundService.kt、
+# TaskMissionPlanner.kt、WaterConsumptionParser.kt、WaterControlState.kt 改为与
+# tool/core-baseline-p15/ 逐字节比较；WaterNotificationTextFormatter.kt 为通知呈现层
+# 新文件，也加入 P15_NEW_FILES 校验。经用户 2026-12-06 明确授权。
 set -euo pipefail
 
 # 仓库根目录（本脚本位于 flutter_app/tool/）
@@ -142,6 +147,19 @@ P13_BASELINE=(
 )
 P13_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-p13"
 
+# P15 任务进度源/去上限/消费双币种/会话时间：与 P15 基线比较（优先于 P13/P12）。
+P15_BASELINE=(
+  "kotlin/$LEGACY_PKG/TaskForegroundService.kt"
+  "kotlin/$LEGACY_PKG/TaskMissionPlanner.kt"
+  "kotlin/$LEGACY_PKG/WaterConsumptionParser.kt"
+  "kotlin/$LEGACY_PKG/WaterControlState.kt"
+)
+P15_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-p15"
+# P15 新增/不在 legacy FILES 的通知呈现层文件：只与 P15 基线比较。
+P15_NEW_FILES=(
+  "kotlin/$NEW_PKG/WaterNotificationTextFormatter.kt"
+)
+
 is_allowed() {
   local rel="$1"
   for item in "${ALLOWED[@]}"; do
@@ -190,6 +208,14 @@ is_p13_baseline() {
   return 1
 }
 
+is_p15_baseline() {
+  local rel="$1"
+  for item in "${P15_BASELINE[@]}"; do
+    [ "$item" = "$rel" ] && return 0
+  done
+  return 1
+}
+
 # 把 R1 改名与会话 8 允许的改动归一化掉，再逐字节比较。
 # R1：新包名 → 旧包名；品牌串/占位更新源 → 上游原文。
 # 会话 8：MainActivity 目标、路由 extra、恢复常量归属、通知颜色、对应 import 与空行。
@@ -222,6 +248,18 @@ for rel in "${FILES[@]}"; do
   if [ ! -f "$b" ]; then
     echo "ERROR: Flutter 工程缺少 CORE 文件：$rel_new" >&2
     fail=1
+    continue
+  fi
+  if is_p15_baseline "$rel"; then
+    base="$P15_BASELINE_DIR/$(basename "$rel")"
+    if [ ! -f "$base" ]; then
+      echo "ERROR: 缺少 P15 基线文件：tool/core-baseline-p15/$(basename "$rel")" >&2
+      fail=1
+    elif ! cmp -s "$base" "$b"; then
+      echo "DIFF（P15 任务进度/消费双币种/会话时间与 P15 基线不一致）：$rel_new" >&2
+      diff -u "$base" "$b" >&2 || true
+      fail=1
+    fi
     continue
   fi
   if is_p13_baseline "$rel"; then
@@ -297,6 +335,23 @@ for rel in "${FILES[@]}"; do
   fi
 done
 
+# P15 新增的通知呈现层文件不在 legacy FILES 中，单独与 P15 基线比较。
+for rel in "${P15_NEW_FILES[@]}"; do
+  b="$DST/$rel"
+  base="$P15_BASELINE_DIR/$(basename "$rel")"
+  if [ ! -f "$b" ]; then
+    echo "ERROR: Flutter 工程缺少 P15 核心文件：$rel" >&2
+    fail=1
+  elif [ ! -f "$base" ]; then
+    echo "ERROR: 缺少 P15 基线文件：tool/core-baseline-p15/$(basename "$rel")" >&2
+    fail=1
+  elif ! cmp -s "$base" "$b"; then
+    echo "DIFF（P15 通知呈现层与 P15 基线不一致）：$rel" >&2
+    diff -u "$base" "$b" >&2 || true
+    fail=1
+  fi
+done
+
 # 会话 8 验收：CORE 与资源里不得再有指向已删除 Compose Activity 的引用。
 if grep -rnE 'ConfigActivity\.(class|EXTRA_)' "$DST" >/dev/null 2>&1; then
   echo "ERROR: 仍有指向 ConfigActivity 的 CORE 引用：" >&2
@@ -309,4 +364,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；P13 的 AutoTasks.kt 与 P13 基线一致，P12 的 6 个实时更新/停止同步文件与 P12 基线一致，P11 的 IlifeApi 与 P11 基线一致，F5 剩余通知文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"
+echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；P15 的任务进度/消费双币种/会话时间文件与 P15 基线一致，P13 的 AutoTasks.kt 与 P13 基线一致，P12 的 6 个实时更新/停止同步文件与 P12 基线一致，P11 的 IlifeApi 与 P11 基线一致，F5 剩余通知文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"

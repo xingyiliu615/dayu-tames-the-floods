@@ -160,6 +160,12 @@ class SpyDeviceRepository implements DeviceRepository {
     _spy.record('device.forceEndMonitoring');
     return _inner.forceEndMonitoring();
   }
+
+  @override
+  Future<Result<bool>> reconcileWaterSession() {
+    _spy.record('device.reconcileWaterSession');
+    return _inner.reconcileWaterSession();
+  }
 }
 
 class SpyDeviceStateRepository implements DeviceStateRepository {

@@ -121,4 +121,36 @@ class WaterNotificationTextFormatterTest {
 
         assertEquals("本次消费 ¥0.16", content.text)
     }
+
+    @Test
+    fun settledPointsOnlyShowsScoreCount() {
+        val content = WaterNotificationTextFormatter.settled(
+            WaterConsumption(
+                spentScore = 160,
+                occurredAt = 1_800_000_000_000L,
+                historyKey = "score:id:1"
+            ),
+            WaterEstimate()
+        )
+
+        assertEquals("接水完成", content.title)
+        assertEquals("本次消费 160 积分 · 水量约 500 ml", content.text)
+        assertEquals("160分", content.shortCriticalText)
+    }
+
+    @Test
+    fun settledMixedShowsScoreAndAmount() {
+        val content = WaterNotificationTextFormatter.settled(
+            WaterConsumption(
+                spentScore = 200,
+                occurredAt = 1_800_000_000_000L,
+                paymentYuan = 0.30,
+                historyKey = "bill:id:mixed"
+            ),
+            WaterEstimate(visible = false)
+        )
+
+        assertEquals("本次消费 200 积分 + ¥0.30", content.text)
+        assertEquals("已结算", content.shortCriticalText)
+    }
 }

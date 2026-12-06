@@ -74,7 +74,7 @@ object WaterNotificationTextFormatter {
         }
     }
 
-    /** 结算完成：金额是本次接水最重要的结果，放在标题下方与状态芯片里。 */
+    /** 结算完成：按支付方式展示积分数量 / 支付宝金额 / 两者。 */
     fun settled(consumption: WaterConsumption, estimate: WaterEstimate): WaterNotificationText {
         if (consumption.scoreEquivalent == 0) {
             return WaterNotificationText(
@@ -85,14 +85,25 @@ object WaterNotificationTextFormatter {
                 publicText = "详情请打开应用查看"
             )
         }
-        val amount = consumption.moneyText
+        val text = consumption.completionText(estimate)
         return WaterNotificationText(
-            title = "接水完成",
-            text = "本次消费 $amount" +
-                if (estimate.visible) " · 水量约 ${estimate.waterText(consumption.scoreEquivalent)}" else "",
-            shortCriticalText = if (amount.length <= 6) amount else "已结算",
+            title = consumption.completionTitle,
+            text = text,
+            shortCriticalText = chipText(consumption),
             publicTitle = "接水已完成",
             publicText = "详情请打开应用查看"
         )
+    }
+
+    /** 动态岛芯片最多 6 个字符：混合支付放不下时用「已结算」。 */
+    private fun chipText(consumption: WaterConsumption): String {
+        val score = consumption.spentScore.takeIf { it > 0 }
+        val money = consumption.moneyOnlyText
+        return when {
+            score != null && money != null -> "已结算"
+            score != null -> "${score}分".take(6)
+            money != null -> money.take(6)
+            else -> "已结算"
+        }
     }
 }

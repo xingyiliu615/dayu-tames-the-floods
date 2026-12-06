@@ -124,25 +124,26 @@
 | 触觉 | success/failure = `lightImpact`；选择 = `selectionClick`；系统关闭时由平台忽略 | `lib/theme/app_haptics.dart` |
 | 性能预算 | UI p90 ≤ 7.4ms（模拟器实测）；静止首页 0 帧/0 重建；运行中只有波浪每帧重绘；raster 真机待测 | `docs/PROGRESS.md` F4 §4 |
 
-## 7. 品牌标识（F6）
+## 7. 品牌标识（P15 替换 F6）
 
-> 选定方案：空碗 + 悬停水珠。纸色 `#F4EFE3`、深青 `#00677D`、碗内 `#00363F`、
-> 水珠种子色 `#0097A7`、柔光 `#7FE0EC`。全部图形手写 SVG，无文字，不引用第三方标识。
+> P15 起按用户提供的 `dayu-4-seigaiha.svg` 替换旧「空碗 + 水珠」：深蓝底 `#0A1B3D`、
+> 海浪蓝 `#2B7BF0`、浪花白 `#EAF4FF`。1024 源在 `docs/logo/source/dayu-4-seigaiha.svg`，
+> 不再手绘图形；旧 F6 资产仅作历史保留。
 
 | 项目 | 取值 / 实现 | 落点 |
 |---|---|---|
-| 展示版 SVG | 1024 画布，纸底 + 细环 + 碗/水珠；碗体水平居中、略低于画面中心；碗托上压 30px 与碗身无接缝 | `docs/logo/explorations/bowl-drop.svg` |
-| 512 展示图 | 由同一 SVG 按 512/1200 比例重排；README 使用 | `docs/logo/logo-512.svg`、`logo-512.png` |
-| 应用内标识 | 512 纸底方形，碗/水珠放大到 90%；关于页徽章使用 | `docs/logo/logo-mark.svg`、`logo-mark.png`、`flutter_app/assets/logo/logo-mark.png` |
-| 自适应图标背景 | 固定 `#00677D`，不跟随动态取色；保证纸色前景始终可辨 | `res/values*` 的 `ic_launcher_background` |
-| 自适应图标前景 | 108dp，图形外接矩形 50×48.8dp（≤52×52dp，居中），落在 66dp 安全区；纸色碗 + 深色碗内 + 浅青水珠 | `res/drawable/ic_launcher_foreground.xml` |
-| 单色层 | 108dp 实心碗 + 水珠，系统按壁纸着色 | `res/drawable/ic_launcher_monochrome.xml` |
-| Android 12+ 启动页 | 复用前景层；图标底固定 `#00677D`；启动页底色仍随浅/深色资源 | `res/values-v31/styles.xml`、`values*` |
-| 通知小图标 | 只保留 Logo 的水滴，24dp 下比整只碗清楚；纯白 alpha | `res/drawable/ic_water_drop.xml` |
-| 磁贴 / 小部件标题图标 | 24dp 视口内 20dp 的碗+水珠，纯白由系统着色 | `res/drawable/ic_logo_mark.xml`、`AndroidManifest.xml`、`widget_water.xml` |
-| 小部件预览 | `android:previewImage="@drawable/widget_preview"`（4×2 PNG，选择器直接显示标题/按钮/状态；`previewLayout` 在 Pixel Launcher 上显示空白，已移除） | `res/xml/widget_info.xml`、`res/drawable-nodpi/widget_preview.png` |
-| 关于页徽章 | 56dp 纸色圆框；形状用与底部悬浮栏相同的 `StadiumBorder`，1dp 种子色 35% 边框；内嵌 40dp 标识 | `lib/features/me/about_page.dart`、`AppColors.logoPaper`、`AppSizes.logoBadge` |
-| 导出脚本 | 从 `bowl-drop.svg` 生成 SVG/PNG/Android 矢量，颜色按角色映射 | `docs/logo/tools/export_logo.py` |
+| 展示版 SVG | 1024 画布，深蓝渐变底 + seigaiha 水滴 + 白色外轮廓 | `docs/logo/source/dayu-4-seigaiha.svg`、`docs/logo/logo-512.svg` |
+| 512 展示图 | 完整构图缩放到 512；README 使用 | `docs/logo/logo-512.png` |
+| 应用内标识 | 512 深蓝方形 + 水滴放大到 90%；关于页徽章使用 | `docs/logo/logo-mark.png`、`flutter_app/assets/logo/logo-mark.png` |
+| 自适应图标背景 | 固定 `#0A1B3D`，不跟随动态取色 | `res/values*` 的 `ic_launcher_background` |
+| 自适应图标前景 | 108dp @4x 透明 PNG，水滴外接矩形 34.5×50dp（≤52×52dp，居中）；海浪纹样保留 | `res/drawable-xxxhdpi/ic_launcher_foreground.png` |
+| 单色层 | 108dp 实心水滴，系统按壁纸着色 | `res/drawable/ic_launcher_monochrome.xml` |
+| Android 12+ 启动页 | 复用前景 PNG；图标底固定 `#0A1B3D`；启动页底色仍随浅/深色资源 | `res/values-v31/styles.xml`、`values*` |
+| 通知小图标 | 24dp 实心水滴（纯白 alpha），动态岛/通知栏使用 | `res/drawable/ic_water_drop.xml` |
+| 磁贴 / 小部件标题图标 | 24dp 视口内 20dp 实心水滴，纯白由系统着色 | `res/drawable/ic_logo_mark.xml`、`AndroidManifest.xml`、`widget_water.xml` |
+| 小部件预览 | 4×2 PNG，标题图标改为新水滴剪影 | `res/xml/widget_info.xml`、`res/drawable-nodpi/widget_preview.png` |
+| 关于页徽章 | 56dp 深蓝圆框，海浪蓝 55% 边框，内嵌 40dp 标识 | `lib/features/me/about_page.dart`、`AppColors.logoNavy/logoWave` |
+| 导出脚本 | 从 seigaiha SVG 生成 PNG/Android 矢量/剪影；旧脚本已停用 | `docs/logo/tools/export_seigaiha_logo.py` |
 
 ## 8. 实时更新 / 动态岛（P12）
 

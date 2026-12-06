@@ -59,25 +59,25 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                 child: Row(
                   children: [
                     ExcludeSemantics(
-                      // F6：Logo 徽章与底部悬浮栏使用同一个 StadiumBorder，
-                      // 圆角形状完全一致；纸色底与 Logo 的纸底同色。
+                      // P15：Logo 徽章与底部悬浮栏使用同一个 StadiumBorder；
+                      // 底色取新图标的深蓝，边框取海浪蓝；图片以 cover 填满，避免露出旧纸色。
                       child: Container(
                         width: AppSizes.logoBadge,
                         height: AppSizes.logoBadge,
-                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        padding: EdgeInsets.zero,
                         clipBehavior: Clip.antiAlias,
                         decoration: ShapeDecoration(
-                          color: AppColors.logoPaper,
+                          color: AppColors.logoNavy,
                           shape: StadiumBorder(
                             side: BorderSide(
-                              color: AppColors.seed.withValues(alpha: 0.35),
+                              color: AppColors.logoWave.withValues(alpha: 0.55),
                               width: AppSizes.dividerThickness,
                             ),
                           ),
                         ),
                         child: Image.asset(
                           'assets/logo/logo-mark.png',
-                          fit: BoxFit.contain,
+                          fit: BoxFit.cover,
                           filterQuality: FilterQuality.high,
                         ),
                       ),

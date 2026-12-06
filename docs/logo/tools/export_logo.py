@@ -32,6 +32,11 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
+if (ROOT / "docs" / "logo" / "source" / "dayu-4-seigaiha.svg").exists():
+    raise SystemExit(
+        "P15 已改用 docs/logo/source/dayu-4-seigaiha.svg；"
+        "请运行 docs/logo/tools/export_seigaiha_logo.py，旧导出脚本保留仅作历史参考。"
+    )
 SOURCE = ROOT / "docs" / "logo" / "explorations" / "bowl-drop.svg"
 LOGO_MARK_SVG = ROOT / "docs" / "logo" / "logo-mark.svg"
 LOGO_MARK_PNG = ROOT / "docs" / "logo" / "logo-mark.png"

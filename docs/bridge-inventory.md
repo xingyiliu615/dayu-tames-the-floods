@@ -2,7 +2,7 @@
 
 > **来源**：契约 `flutter_app/pigeons/bridge_api.dart`（Pigeon 30.0.4，见 `flutter_app/pubspec.yaml:48`）；Kotlin 适配层 `flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/bridge/`（下文简写为 `bridge/`）；Dart 调用层 `flutter_app/lib/data/`（`repositories/**`、`providers.dart`、`app_error.dart`、`result.dart`）与页面 `flutter_app/lib/features/**`、`flutter_app/lib/app/**`。
 >
-> **编号规则**：严格按 `bridge_api.dart` 的声明顺序，每个 `@HostApi` 方法或 `@EventChannelApi` 事件流一条，从 B-001 起连续编号。共 **54 个 HostApi 方法**（10 个 `@HostApi` 类：Login 4、Account 6、Device 8、Scan 2、Wallet 8、Score 1、Task 6、Stats 3、Settings 10、Update 6）**+ 4 个事件流 = 58 条**。P14 的 `TaskApi.clearTaskRunHistory()` 按时间追加为 B-058，不重排既有编号。
+> **编号规则**：严格按 `bridge_api.dart` 的声明顺序，每个 `@HostApi` 方法或 `@EventChannelApi` 事件流一条，从 B-001 起连续编号。共 **55 个 HostApi 方法**（10 个 `@HostApi` 类：Login 4、Account 6、Device 9、Scan 2、Wallet 8、Score 1、Task 6、Stats 3、Settings 10、Update 6）**+ 4 个事件流 = 59 条**。P14 的 `TaskApi.clearTaskRunHistory()`、P15 的 `DeviceApi.reconcileWaterSession()` 按时间追加为 B-058/B-059，不重排既有编号。
 >
 > **与旧 B 编号的关系**：旧 `docs/bridge-coverage.md` 的 B-001~B-049 按「UI 动作」聚合编号（一个动作可能覆盖多个通道方法）；本文改为「每个通道方法一个编号」，旧编号不再作为契约索引。旧 B-001~B-032 整体被本文取代；旧 B-033~B-049 的逐条对照见附录。
 >
@@ -36,7 +36,7 @@
 | B-009 | `deleteAccount(String accountId) → void` | `lib/features/me/me_controller.dart:116`（`me_page.dart:268` 触发二次确认） | `AccountApiImpl.deleteAccount`（`AccountApiImpl.kt:114`） | `accountById()`、`AccountStore.remove` | `withContext(IO)` | —（账号不存在静默返回） |
 | B-010 | `copyTokenToClipboard(String accountId, bool app) → void` | `lib/features/me/me_controller.dart:157` `MeController.copyToken()` | `AccountApiImpl.copyTokenToClipboard`（`AccountApiImpl.kt:120`） | `AccountStore.list`、系统 `ClipboardManager`/`ClipData`（token 不进入 DTO） | `withContext(IO)` 写系统剪贴板 | `INVALID_INPUT`（账号不存在/对应 token 为空）、`UNKNOWN`（无法访问剪贴板） |
 
-### 2.3 DeviceApi（B-011~B-018）
+### 2.3 DeviceApi（B-011~B-018、B-059）
 
 | 编号 | 通道方法（签名） | Dart 调用方（页面/provider，文件路径） | Kotlin 适配类.方法（文件:行） | 所调用的核心类.方法 | 线程模型 | 错误码 |
 |---|---|---|---|---|---|---|
@@ -48,6 +48,7 @@
 | B-016 | `selectControlCenterDevice(String deviceId) → void` | `lib/features/home/home_controller.dart:249`、`:358` | `DeviceApiImpl.selectControlCenterDevice`（`DeviceApiImpl.kt:113`） | `AccountStore.getCurrent`、`Account.selectedDeviceId`、`Account.selectDevice`、`AccountStore.updateCurrent`、`WidgetRefresh.request` | `withContext(IO)` | `INVALID_INPUT`（已是默认设备） |
 | B-017 | `startDevice(String deviceId) → DeviceStartResult` | `lib/features/home/home_controller.dart:206`（`home_page.dart:210` 触发） | `DeviceApiImpl.startDevice`（`DeviceApiImpl.kt:123`） | `AccountStore.getCurrent`、`Account.hasAppToken`、`WaterService.start(context, deviceId, INVALID_APPWIDGET_ID)`、`BridgePermissions.requestNotificationsIfNeeded` | Pigeon 回调用 `Dispatchers.Main`，方法未切 IO；`WaterService.start` 与权限申请显式 `withContext(Main)`；Service 内部 `mainHandler` 轮询 | —（FAILED/ALREADY_RUNNING 用 `DeviceStartResult.message`） |
 | B-018 | `stopDevice(String deviceId) → String` | `lib/features/home/home_controller.dart:228`（`home_page.dart:218` 触发） | `DeviceApiImpl.stopDevice`（`DeviceApiImpl.kt:148`） | `WaterService.isStarting`、`WaterControlState.state`、`IlifeApi.devEndWithToken`、`WaterService.queryAfterManualStop` | `withContext(IO)`；`devEndWithToken` 在 `IlifeApi` 线程；停止后 `queryAfterManualStop` 切 `Dispatchers.Main` | `INVALID_INPUT`（未登录/设备号空/正在启动） |
+| B-059 | `reconcileWaterSession() → bool` | `lib/features/home/home_controller.dart` `reconcileWaterSession()`（首页启动/回前台） | `DeviceApiImpl.reconcileWaterSession`（`DeviceApiImpl.kt`） | `WaterControlState.state`（含 startedAtMillis）、`AccountStore.getCurrent`、`IlifeApi.billListWithToken`、`WaterBillParser.candidateIds(status=3)`、`WaterService.ACTION_STOP_MONITORING` | `withContext(IO)`；账单只读；发现完成账单后发 STOP_MONITORING intent（不清除设备出水） | —（无会话/无 token/网络失败返回 false，不抛） |
 
 ### 2.4 ScanApi（B-019~B-020）
 

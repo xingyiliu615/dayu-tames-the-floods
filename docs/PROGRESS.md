@@ -2007,6 +2007,8 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 
 ### 9. 未完成/风险
 
+> P15（下节）已补齐本节的任务自动停止、接水通知双币种与物理停止兜底；以下保留为 P14 当时的交接状态。
+
 - 任务自动停止未修复（CORE 授权）。
 - 接水完成通知的双币种文案未修复（CORE 授权）。
 - 小米物理停止同步未做服务级兜底（CORE 授权）；当前只能手动「结束本机监测」。
@@ -2021,3 +2023,128 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - 登录方案选定后改 `lib/features/login/login_scheme.dart` 的 `kLoginScheme`，重新跑登录页 widget 测试与截图。
 - 新增 Pigeon 方法后必须跑 `bash flutter_app/tool/gen_pigeon.sh`，并同步 `docs/bridge-inventory.md` 的 B 编号。
 - 运行记录持久化使用新文件 `task_run_history`，不要复用旧 Kotlin 键；清空按钮在任务运行中必须禁用并由原生再次拒绝。
+
+## P15（阶段二）：任务进度源修复、消费双币种、物理停止兜底、跨天刷新与品牌图标
+
+> 日期：2026-12-06。用户在本会话明确回复「授权全部 CORE」，并选定登录 A 方案；要求 A 方案
+> 左上角图标改为官方 MD3 不规则形状、所有图标替换为 `dayu-4-seigaiha.svg`，并解决
+> 「早上打开仍显示昨天记录」。分支 `feature/v2-polish`，tag `p15-done`。
+
+### 1. 任务领取 5 分后停止：根因与修复（截图证据）
+
+用户 1.2.0 截图：`今日积分 5/205`，记录在开始 1 秒后显示「全部完成，已确认增加 5 分」。
+根因在 `TaskForegroundService.loadAndRunAccountTasks`：
+
+- service 用 **mission-lst 响应内嵌的 `accScoreRsp.limits`** 作为已完成次数；
+- 部分账号该字段是任务上限（如 5），不是已完成次数；`buildWork` 因此算出全部任务剩余 0；
+- 服务完成签到（+5）后没有可执行任务，直接 `finishRun` → 页面显示「全部完成」。
+- 任务页 `TaskDailyInspector` 用的是独立 **acc-score**，所以页面仍显示 5/205 且按钮可点。
+
+修复（P15）：
+
+- `loadPlatformTaskData` 在 mission-lst 成功后追加请求 `IlifeApi.accountScoreWithToken`；
+- `TaskMissionPlanner.completedFromScore`/`resolveCompleted` 优先使用 acc-score 的已完成次数，
+  失败才回退 mission-lst 内嵌进度（并写一条日志提示）；
+- 单轮任务上限从 30 项提升到 500 项（`MAX_WORK_ITEMS`），今日总分单项上限从 100 提到 500；
+- 任务安全运行上限从 1 小时放宽到 2 小时（205 分正常远低于此；仍保留防耗电兜底）。
+- 新增测试：`acc-score 的已完成次数优先于 mission-lst 内嵌 limits`、`acc-score 不可用时回退`、
+  `任务数量过多时限制本轮最多五百次`。
+
+### 2. 接水完成消费：积分 / 支付宝金额 / 两者都写
+
+- `WaterConsumption` 拆出 `spentScore`（积分）与 `paymentYuan`（支付宝金额），
+  `moneyText` 返回组合值（如 `200 积分 + ¥0.30`），`expenseText` 带「本次消费」前缀；
+- `WaterBillParser.latestSince` 不再把 `promo.type=4/discount` 加到 `payment`；积分数量按
+  1000 积分/元换算，金额保留 `payment`；
+- `WaterNotificationTextFormatter.settled` 与 `WaterService` 的完成结果统一使用
+  `completionText`：仅积分 → `本次消费 160 积分`；仅金额 → `本次消费 ¥0.25`；
+  两者 → `本次消费 200 积分 + ¥0.30`；零消费 → `本次未产生费用`；
+- 动态岛芯片 ≤6 字符：积分 `160分`、金额 `¥0.25`、混合显示 `已结算`；
+- 应用内账单合计已在 P14 按同一规则；P15 把通知层也补齐。
+- 新增测试：解析混合账单、积分单、双币种通知、金额单、零消费/缺 payment 边界。
+
+### 3. 小米物理停止后仍显示使用中：回前台只读核对
+
+- `WaterControlState` 增加 `startedAtMillis`（会话开始时间）；
+- 新增 Pigeon `DeviceApi.reconcileWaterSession()`（B-059）与 `DeviceApiImpl`：
+  - 无会话/无 token/网络失败返回 false；
+  - 查询当前账号账单列表，若本设备在会话开始后有 `status=3` 完成账单，复用
+    `WaterService.ACTION_STOP_MONITORING` 清掉本机运行态（不发送 `/dev/end`）；
+- `HomeController.reconcileWaterSession()`：成功后清运行态并刷新；
+- `HomePage` 打开与回前台时自动调用；没有账单时绝不误清仍在出水的会话。
+- 限制：若整个进程被 MIUI 杀掉，`WaterControlState` 也已不存在；此时应用打开会显示未运行，
+  不会误显示“使用中”。真正长期后台同步仍受厂商省电策略影响。
+
+### 4. 早上打开仍显示昨天记录：跨天刷新 + 记录保留
+
+- 新增 `DayChangeStore`（新键 `flutter.last_active_day`）：应用启动/回前台比较本地日期，
+  跨天时 `accountRevision.bump()` + 任务活动刷新；今日积分/额度/统计重新向服务端拉取；
+- 运行记录仍跨天永久保留（P14），每条时间带 `MM-dd`；任务页新增提示
+  「记录跨天保留，时间带日期；今日积分只统计当天」；
+- 不使用定时器；只在启动/回前台检查，符合省电预算。
+
+### 5. 登录 A 方案 + 官方 MD3 不规则图标容器
+
+- 发布默认 `kLoginScheme = flow`（A）。
+- A 方案 `LoginStepHead` 的左上交标容器改用 `M3EShapeContainer.cookie9Sided`
+  （Material 3 Expressive 官方 `cookie9Sided` 形状，来自 `material_new_shapes`），不再用圆形；
+  B/C/D 仍保留圆形。
+- 重新渲染 A 的 3 个步骤截图；`docs/screenshots/login-designs/compare.png` 已更新。
+
+### 6. 全应用图标替换为 seigaiha 水滴
+
+- 源：`docs/logo/source/dayu-4-seigaiha.svg`（用户提供，1024）。
+- 新导出脚本 `docs/logo/tools/export_seigaiha_logo.py`：
+  - 自适应图标前景：`drawable-xxxhdpi/ic_launcher_foreground.png`，108dp @4x，
+    水滴外接 34.5×50dp，居中；替换旧 vector XML；
+  - 单色层 `ic_launcher_monochrome.xml`：50dp 实心水滴；
+  - 通知小图标 `ic_water_drop.xml`、磁贴/小部件标题 `ic_logo_mark.xml`：20dp 实心水滴；
+  - 启动页：复用前景 PNG；图标底改为 `#0A1B3D`；
+  - 关于页 `logo-mark.png`：深蓝方形 + 90% 水滴；README `logo-512.png` 更新；
+  - 小部件预览 `widget_preview.png` 改用新水滴剪影；
+  - 旧 `export_logo.py` 加保护，存在新源时拒绝运行，避免覆盖。
+- 颜色：`ic_launcher_background`/`splash_icon_background` 固定 `#0A1B3D`；
+  通知强调色浅色 `#2B7BF0`、深色 `#7FB4FF`。
+- 动态岛：任务 ProgressStyle 的 tracker icon `ic_logo_mark`、通知 smallIcon `ic_water_drop`
+  均已替换，无需改 CORE 通知构建逻辑。
+- `check_icon_padding.py` 扩展为同时测量 PNG 前景与 vector 单色层；结果通过。
+
+### 7. 验证（本机实测，2026-12-06）
+
+| 命令/检查 | 结果 |
+|---|---|
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter test` | **356 通过** |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（236 tests） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（160,925,364 bytes，SHA-256 `ADDD7885C9B968FA56F2EC75B3B0FDE5F5FDD8BD2EC2341F6D5EFC89AC5C3F41`） |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（P15 5 个基线文件一致） |
+| `bash flutter_app/tool/check_core_vs_tag.sh` | **OK**（仅 3 个会话 0 前基线文件） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| `bash flutter_app/tool/check_forbidden_terms.sh` | **OK**（白名单外 0 命中） |
+| `python flutter_app/tool/check_icon_padding.py` | **OK**（前景 34.50×50dp、单色 34.20×50dp、启动页 69.44%） |
+| 密钥检查 | `git check-ignore -v secrets.properties` 有输出；`git log --all -- secrets.properties` 为空 |
+
+### 8. 风险与已知问题
+
+- 5 分停止的根因基于用户截图 + 代码路径判断；修复后仍需真机真实账号验证完整一轮（尤其
+  mission-lst 内嵌 limits 与 acc-score 不一致的账号）。
+- 任务安全上限仍为 2 小时/500 项；极端慢速或大量限流时仍需下一次手动运行。
+- 小米回前台核对依赖账单列表第一页能查到本次完成账单；若账单生成很慢/翻页，仍可能延迟。
+- 通知双币种只覆盖「结算完成」；进行中仍显示「本次花费结算后显示」。
+- 新图标为 PNG 前景（seigaiha 是插画），不是纯 vector；`check_icon_padding.py` 已适配。
+- 未在真机动态取色、200% 字体、TalkBack、MIUI 下验证；未发版（版本仍 `1.2.0+4`）。
+
+### 9. 手动验证清单（真机）
+
+1. **5 分停止**：用截图中的账号运行任务 → 应看到「待执行 N 次任务」N>0，签到后继续执行，
+   不再 1 秒内「全部完成」；今日积分应从 5/205 继续增长。
+2. **接近 200**：持续运行到 190+ → 不再因 30 项上限提前结束；若 2 小时上限触发，记录应显示
+   两小时提示。
+3. **双币种**：分别制造积分单、金额单、混合单 → 通知/动态岛/应用内账单合计按规则显示。
+4. **小米物理停止**：启动接水 → 在饮水机停止 → 退出/重开应用（或从后台回前台）→ 若服务端
+   已有完成账单，应自动从「接水中」变回「启动」；无账单时保持运行，不得误清。
+5. **跨天**：晚上保留任务记录 → 次日早上打开 → 今日积分重新拉取；记录仍在但时间带日期，
+   并有「记录跨天保留」提示。
+6. **图标**：桌面图标、Android 13 主题图标、启动页、关于页、通知栏、任务动态岛、小部件标题、
+   快捷设置磁贴均为新水滴；不应出现旧碗图标。
+7. **登录 A**：三个步骤左上角图标容器为 cookie9Sided 不规则形；B/C/D 仍为圆形（可 debug 菜单切换）。

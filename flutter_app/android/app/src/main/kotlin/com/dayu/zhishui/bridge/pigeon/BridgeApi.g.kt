@@ -3221,6 +3221,11 @@ interface DeviceApi {
    * 用于设备已物理停止、但本机会话卡在运行中/查询中的场景；页面必须二次确认并说明风险。
    */
   suspend fun forceEndMonitoring()
+  /**
+   * 回前台只读核对：若本次会话开始后服务端已有完成账单，自动结束本机监测。
+   * 没有会话、无 token、网络失败或账单尚未完成时返回 false；不发送 /dev/end。
+   */
+  suspend fun reconcileWaterSession(): Boolean
 
   companion object {
     /** The codec used by DeviceApi. */
@@ -3392,6 +3397,23 @@ interface DeviceApi {
               val wrapped: List<Any?> = try {
                 api.forceEndMonitoring()
                 listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.DeviceApi.reconcileWaterSession$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.reconcileWaterSession())
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
               }

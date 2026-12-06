@@ -55,6 +55,13 @@ class _HomePageState extends ConsumerState<HomePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ref.read(homeControllerProvider.notifier).ensureLoaded();
+    // P15：应用打开时只读核对一次；若服务端已有完成账单，自动清掉本机“接水中”。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        ref.read(homeControllerProvider.notifier).reconcileWaterSession(),
+      );
+    });
   }
 
   @override
@@ -67,6 +74,8 @@ class _HomePageState extends ConsumerState<HomePage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // 对应原 ConfigActivity.onResume：回到前台时静默刷新额度/统计/设备（不显示刷新按钮）。
     if (state != AppLifecycleState.resumed) return;
+    // P15：先只读核对一次本机会话，处理厂商杀服务导致的“设备已停止但仍显示接水中”。
+    unawaited(ref.read(homeControllerProvider.notifier).reconcileWaterSession());
     if (!ref.read(homeControllerProvider).hasData) return;
     final now = DateTime.now();
     final last = _lastResumeRefresh;

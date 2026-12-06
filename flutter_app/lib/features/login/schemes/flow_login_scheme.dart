@@ -38,7 +38,7 @@ class FlowLoginScheme extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LoginStepHead(state: data.state),
+              LoginStepHead(state: data.state, irregularIcon: true),
               const SizedBox(height: AppSpacing.lg),
               data.fields,
               if (data.error != null) ...[

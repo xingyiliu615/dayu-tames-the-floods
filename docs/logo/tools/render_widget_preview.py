@@ -20,6 +20,7 @@ ICON = "#171C1E"
 MUTED = "#3F484B"
 PRIMARY = "#00677D"
 ON_PRIMARY = "#FFFFFF"
+ICON_SILHOUETTE = ROOT / "docs" / "logo" / "icon-silhouette.png"
 
 
 def font(path: str, size: int) -> ImageFont.FreeTypeFont:
@@ -38,15 +39,15 @@ def main() -> None:
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((8, 8, 632, 312), radius=48, fill=PAPER)
 
-    # Widget title row: a small bowl + drop in the header colour.
-    # Drop.
-    draw.polygon([(50, 34), (41, 50), (59, 50)], fill=ICON)
-    draw.ellipse((41, 44, 59, 60), fill=ICON)
-    # Bowl (a shallow U with a foot).
-    draw.ellipse((32, 54, 68, 68), fill=ICON)
-    draw.rectangle((32, 61, 68, 68), fill=ICON)
-    draw.ellipse((40, 58, 60, 68), fill=PAPER)
-    draw.polygon([(45, 68), (55, 68), (58, 74), (42, 74)], fill=ICON)
+    # Widget title row: the P15 seigaiha water-drop silhouette in header colour.
+    if ICON_SILHOUETTE.exists():
+        icon = Image.open(ICON_SILHOUETTE).convert("RGBA")
+        icon.thumbnail((40, 40), Image.Resampling.LANCZOS)
+        image.alpha_composite(icon, (32 + (44 - icon.width) // 2, 34))
+    else:
+        # Fallback for checkouts predating the P15 icon.
+        draw.polygon([(50, 34), (41, 50), (59, 50)], fill=ICON)
+        draw.ellipse((41, 44, 59, 60), fill=ICON)
 
     title = font(r"C:\Windows\Fonts\msyhbd.ttc", 30)
     body = font(r"C:\Windows\Fonts\msyh.ttc", 24)

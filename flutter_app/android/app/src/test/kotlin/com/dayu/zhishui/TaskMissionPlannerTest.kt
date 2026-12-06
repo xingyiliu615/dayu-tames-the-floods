@@ -39,13 +39,58 @@ class TaskMissionPlannerTest {
     }
 
     @Test
-    fun `任务数量过多时限制本轮最多三十次`() {
-        val missions = listOf(PlannedMission("A", "广告", 1, 50, TaskPlatform.MAIN))
+    fun `任务数量过多时限制本轮最多五百次`() {
+        val missions = listOf(
+            PlannedMission("A", "广告", 1, 50, TaskPlatform.MAIN),
+            PlannedMission("B", "视频", 1, 900, TaskPlatform.APP)
+        )
 
         val work = TaskMissionPlanner.buildWork(missions, emptyMap())
 
-        assertEquals(30, work.size)
-        assertTrue(work.all { it.refId == "A" })
+        assertEquals(TaskMissionPlanner.MAX_WORK_ITEMS, work.size)
+    }
+
+    @Test
+    fun `acc-score 的已完成次数优先于 mission-lst 内嵌 limits`() {
+        // 真实账号上 mission-lst 内嵌 limits 可能是任务上限（5），独立 acc-score 才是已完成次数（1）。
+        val missionData = JSONObject().put(
+            "accScoreRsp",
+            JSONObject().put("totalScore", 100).put(
+                "limits",
+                JSONArray().put(JSONObject().put("refId", "a").put("limit", 5))
+            )
+        )
+        val scoreData = JSONObject().put("totalScore", 105).put(
+            "limits",
+            JSONArray().put(JSONObject().put("refId", "a").put("limit", 1))
+        )
+
+        val completed = TaskMissionPlanner.resolveCompleted(missionData, scoreData)
+        val missions = TaskMissionPlanner.merge(
+            JSONArray().put(
+                JSONObject().put("refId", "a").put("name", "广告").put("score", 5).put("limit", 5)
+            ),
+            null
+        )
+        val work = TaskMissionPlanner.buildWork(missions, completed)
+
+        assertEquals(1, completed["a"])
+        assertEquals(4, work.size)
+    }
+
+    @Test
+    fun `acc-score 不可用时回退 mission-lst 内嵌进度`() {
+        val missionData = JSONObject().put(
+            "accScoreRsp",
+            JSONObject().put("totalScore", 100).put(
+                "limits",
+                JSONArray().put(JSONObject().put("refId", "a").put("limit", 2))
+            )
+        )
+
+        val completed = TaskMissionPlanner.resolveCompleted(missionData, null)
+
+        assertEquals(2, completed["a"])
     }
     @Test
     fun serverLimitsTakePrecedenceOverMissionCntAndHandleCompletedSentinel() {

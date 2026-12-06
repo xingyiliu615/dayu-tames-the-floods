@@ -140,6 +140,13 @@ void main() {
       expect(find.text(LoginStrings.stepPhoneTitle), findsOneWidget);
     }
   });
+
+  testWidgets('A 方案左上角图标使用官方不规则形状', (tester) async {
+    _setPhoneSize(tester);
+    await tester.pumpWidget(_app(scheme: LoginScheme.flow));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('login-step-icon-shape')), findsOneWidget);
+  });
 }
 
 void _setPhoneSize(WidgetTester tester) {

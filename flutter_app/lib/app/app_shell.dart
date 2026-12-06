@@ -13,9 +13,11 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:dayu_zhishui/app/feature_flags.dart';
+import 'package:dayu_zhishui/app/day_change.dart';
 import 'package:dayu_zhishui/app/native_entry.dart';
 import 'package:dayu_zhishui/app/native_entry_source.dart';
 import 'package:dayu_zhishui/app/nav_bar_scope.dart';
+import 'package:dayu_zhishui/data/account_revision.dart';
 import 'package:dayu_zhishui/features/home/home_page.dart';
 import 'package:dayu_zhishui/features/me/me_page.dart';
 import 'package:dayu_zhishui/features/me/update_controller.dart';
@@ -68,6 +70,7 @@ class _AppShellState extends ConsumerState<AppShell>
     unawaited(_consumeInitialEntry());
     // 应用级任务同步：不依赖任务页是否打开，结束时也能刷新首页额度/统计。
     ref.read(taskActivityProvider.notifier).ensureStarted();
+    unawaited(_checkDayChange());
     _autoCheckUpdate();
   }
 
@@ -84,10 +87,19 @@ class _AppShellState extends ConsumerState<AppShell>
     ref.read(taskActivityProvider.notifier).setForeground(resumed);
     // 沿用原 ConfigActivity.onResume 的自动检查时机；频率判断在 Kotlin。
     if (resumed) {
+      unawaited(_checkDayChange());
       _autoCheckUpdate();
       // 原生推送失败时参数会暂存在 MainActivity，回前台再取一次兜底。
       unawaited(_consumeInitialEntry());
     }
+  }
+
+  /// 跨天时让“今日积分/额度/统计”重新向服务端拉取；运行记录仍按日期保留。
+  Future<void> _checkDayChange() async {
+    final changed = await DayChangeStore.hasDayChanged();
+    if (!mounted || !changed) return;
+    ref.read(accountRevisionProvider.notifier).bump();
+    unawaited(ref.read(taskActivityProvider.notifier).refresh());
   }
 
   Future<void> _consumeInitialEntry() async {

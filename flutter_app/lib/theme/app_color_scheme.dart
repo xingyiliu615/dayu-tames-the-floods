@@ -6,8 +6,13 @@ abstract final class AppColors {
   /// 默认种子色：青蓝。
   static const Color seed = Color(0xFF0097A7);
 
-  /// F6 Logo 的纸色底：关于页品牌徽章固定使用，跟随种子色而不是动态取色。
+  /// F6 Logo 的旧纸色底；P15 起图标改为深蓝海浪水滴，保留常量供旧引用兼容。
   static const Color logoPaper = Color(0xFFF4EFE3);
+
+  /// P15 品牌色：取自用户提供的 seigaiha 水滴 SVG。
+  static const Color logoNavy = Color(0xFF0A1B3D);
+  static const Color logoWave = Color(0xFF2B7BF0);
+  static const Color logoFoam = Color(0xFFEAF4FF);
 
   /// 可选主题色（外观设置用）。
   static const List<Color> seeds = [

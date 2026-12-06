@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
-"""Measure the launcher/splash icon padding from the generated Android vectors.
+"""Measure the launcher/splash icon padding from generated assets.
 
-Why this exists
----------------
-The F6 logo is fully vector.  A vector can look "centred" in the editor while its
-ink still touches the adaptive-icon mask, or while the splash icon is scaled up
-by the system.  This script rasterises the two generated layers (foreground and
-monochrome), measures the real pixel bounding box, and asserts:
-
-  * adaptive icon (108dp canvas): ink bbox <= 52 x 52 dp and centred at 54,54;
-  * the ink also stays inside the 66dp safe circle (radius 33dp);
-  * Android 12+ splash icon: ink <= 70% of the icon circle diameter, for both
-    documented canvases (240dp/160dp with background, 288dp/192dp without).
-
-It reads the XML that `export_logo.py` writes; it never edits generated files.
+P15: the adaptive foreground is a transparent PNG (the seigaiha pattern is an
+illustration, not a simple vector), while the monochrome layer stays a vector.
+This script measures both: PNG alpha at 4x density, and the vector XML via
+Edge/Chrome.  Assertions are unchanged:
+  * adaptive icon (108dp canvas): ink bbox <= 52 x 52 dp and centred;
+  * ink inside the 66dp safe circle;
+  * Android 12+ splash icon: ink <= 70% of the icon circle diameter.
 
 Usage:
     python flutter_app/tool/check_icon_padding.py [--edge PATH]
@@ -33,7 +27,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "flutter_app" / "android" / "app" / "src" / "main" / "res"
-FG_XML = RES / "drawable" / "ic_launcher_foreground.xml"
+FG_PNG = RES / "drawable-xxxhdpi" / "ic_launcher_foreground.png"
 MONO_XML = RES / "drawable" / "ic_launcher_monochrome.xml"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
@@ -185,6 +179,38 @@ def measure(image: Image.Image) -> dict:
     }
 
 
+def measure_png(path: Path) -> dict:
+    image = Image.open(path).convert("RGBA")
+    if image.width != image.height or image.width % 4 != 0:
+        raise SystemExit(f"{path.name}: expected square 4x asset, got {image.size}")
+    scale = image.width / CANVAS_DP
+    alpha = image.getchannel("A")
+    box = alpha.getbbox()
+    if box is None:
+        raise SystemExit(f"{path.name}: no visible ink")
+    min_x, min_y, max_x, max_y = box
+    width = (max_x - min_x) / scale
+    height = (max_y - min_y) / scale
+    centre_x = (min_x + max_x) / 2 / scale
+    centre_y = (min_y + max_y) / 2 / scale
+    centre_px = CANVAS_DP / 2 * scale
+    max_radius_px = 0.0
+    for y in range(image.height):
+        for x in range(image.width):
+            if alpha.getpixel((x, y)) < 8:
+                continue
+            radius = math.hypot(x + 0.5 - centre_px, y + 0.5 - centre_px)
+            if radius > max_radius_px:
+                max_radius_px = radius
+    return {
+        "width": width,
+        "height": height,
+        "centre_x": centre_x,
+        "centre_y": centre_y,
+        "max_radius": max_radius_px / scale,
+    }
+
+
 def assert_layer(label: str, result: dict) -> None:
     print(
         f"{label}: bbox {result['width']:.2f} x {result['height']:.2f} dp, "
@@ -227,16 +253,17 @@ def main() -> None:
     args = parser.parse_args()
     edge = find_edge(args.edge)
 
-    if not FG_XML.exists() or not MONO_XML.exists():
-        raise SystemExit("generated vectors missing; run docs/logo/tools/export_logo.py first")
+    if not FG_PNG.exists() or not MONO_XML.exists():
+        raise SystemExit(
+            "generated icon assets missing; run docs/logo/tools/export_seigaiha_logo.py first"
+        )
 
-    foreground_paths, foreground_viewport = read_vector(FG_XML)
+    foreground = measure_png(FG_PNG)
     mono_paths, mono_viewport = read_vector(MONO_XML)
 
-    assert_layer("foreground", measure(render_png(foreground_paths, foreground_viewport, edge)))
+    assert_layer("foreground", foreground)
     assert_layer("monochrome", measure(render_png(mono_paths, mono_viewport, edge)))
-    splash = measure(render_png(foreground_paths, foreground_viewport, edge))
-    assert_splash(splash)
+    assert_splash(foreground)
     print("OK: icon padding within limits")
 
 

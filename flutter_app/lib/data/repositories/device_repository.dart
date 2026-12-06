@@ -24,6 +24,9 @@ abstract class DeviceRepository {
 
   /// 仅结束本机监测（不向设备发 /dev/end）；用于设备已物理停止后的兜底。
   Future<Result<void>> forceEndMonitoring();
+
+  /// 回前台只读核对；服务端已有完成账单时自动结束本机监测，返回是否已清理。
+  Future<Result<bool>> reconcileWaterSession();
 }
 
 /// 通过 Pigeon 通道调用 Kotlin 原生核心。
@@ -67,6 +70,10 @@ class PigeonDeviceRepository implements DeviceRepository {
   @override
   Future<Result<void>> forceEndMonitoring() =>
       guardUnit(() => _api.forceEndMonitoring());
+
+  @override
+  Future<Result<bool>> reconcileWaterSession() =>
+      guard(() => _api.reconcileWaterSession());
 }
 
 /// 内存假数据实现，用于契约测试与 debug。
@@ -85,6 +92,7 @@ class FakeDeviceRepository implements DeviceRepository {
     this.stateful = false,
     this.inspection,
     this.accountId = '',
+    this.reconcileResult = false,
   }) : _devices = List<DeviceInfo>.of(devices ?? fakeDevices()) {
     for (final device in _devices) {
       _knownNames[device.id] = device.name;
@@ -101,6 +109,9 @@ class FakeDeviceRepository implements DeviceRepository {
 
   /// 假事件流使用的账号 ID；测试跨账号过滤时传入。
   final String accountId;
+
+  /// 回前台核对是否发现完成账单（测试用）。
+  final bool reconcileResult;
 
   final List<DeviceInfo> _devices;
 
@@ -278,6 +289,20 @@ class FakeDeviceRepository implements DeviceRepository {
       ),
     );
     return result;
+  }
+
+  @override
+  Future<Result<bool>> reconcileWaterSession() async {
+    if (!reconcileResult) return const Ok<bool>(false);
+    onControlState?.call(
+      DeviceControlState(
+        active: false,
+        deviceId: '',
+        starting: false,
+        accountId: accountId,
+      ),
+    );
+    return const Ok<bool>(true);
   }
 
   void _select(String deviceId) {

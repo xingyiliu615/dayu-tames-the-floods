@@ -212,8 +212,8 @@ class TaskForegroundService : Service() {
         runGeneration: Int,
         done: (Int?) -> Unit
     ) {
-        loadPlatformTaskData(account, false, runGeneration) { mainData ->
-            loadPlatformTaskData(account, true, runGeneration) appLoaded@{ appData ->
+        loadPlatformTaskData(account, false, runGeneration) { mainData, mainScore ->
+            loadPlatformTaskData(account, true, runGeneration) appLoaded@{ appData, appScore ->
                 if (mainData == null && appData == null) {
                     TaskRunRepository.updateLane(laneId = laneId, currentTask = "任务列表获取失败", phase = TaskLanePhase.FAILED)
                     done(null)
@@ -227,8 +227,10 @@ class TaskForegroundService : Service() {
                 val data = mainData ?: requireNotNull(appData)
                 val points = TaskPointsTracker(TaskMissionPlanner.progress(data).totalScore)
                 val missions = TaskMissionPlanner.merge(mainData?.optJSONArray("missions"), appData?.optJSONArray("missions"))
-                val mainCounts = mainData?.let(TaskMissionPlanner::progress)?.completed.orEmpty()
-                val appCounts = appData?.let(TaskMissionPlanner::progress)?.completed.orEmpty()
+                // P15：优先使用独立 acc-score 的已完成次数；mission-lst 内嵌的 limits
+                // 在部分账号上是任务上限，直接当 doneCount 会让 buildWork 为空（签到 +5 后结束）。
+                val mainCounts = TaskMissionPlanner.resolveCompleted(mainData, mainScore)
+                val appCounts = TaskMissionPlanner.resolveCompleted(appData, appScore)
                 val counts = missions.associate { it.refId to
                     ((if (it.platform == TaskPlatform.MAIN) mainCounts else appCounts)[it.refId] ?: 0) }
                 val work = TaskMissionPlanner.buildWork(missions, counts)
@@ -278,11 +280,11 @@ class TaskForegroundService : Service() {
         account: Account,
         useApp: Boolean,
         runGeneration: Int,
-        done: (JSONObject?) -> Unit
+        done: (JSONObject?, JSONObject?) -> Unit
     ) {
         val token = if (useApp) account.appToken else account.token
         if (token.isNullOrBlank()) {
-            done(null)
+            done(null, null)
             return
         }
         IlifeApi.taskDataWithToken(token, useApp) { json, err ->
@@ -301,8 +303,25 @@ class TaskForegroundService : Service() {
                 if (!valid) {
                     hadFailures = true
                     appendTaskLog("  [${account.phone}] "+(if (useApp) "App" else "支付宝")+"任务读取失败，跳过该平台: "+(error ?: "响应缺失"))
+                    done(null, null)
+                    return@onMain
                 }
-                done(if (valid) data else null)
+                // P15：再读一次独立 acc-score。mission-lst 内嵌 limits 不能作为已完成次数。
+                IlifeApi.accountScoreWithToken(token, useApp) { scoreJson, _ ->
+                    onMain {
+                        if (!isActive(runGeneration)) return@onMain
+                        val scoreData = scoreJson
+                            ?.takeIf { it.optInt("code", -999) == 0 }
+                            ?.optJSONObject("data")
+                        if (scoreData == null) {
+                            appendTaskLog(
+                                "  [${account.phone}] " + (if (useApp) "App" else "支付宝") +
+                                    " 积分进度读取失败，使用任务列表内嵌进度（可能重复执行）"
+                            )
+                        }
+                        done(data, scoreData)
+                    }
+                }
             }
         }
     }
@@ -679,7 +698,7 @@ class TaskForegroundService : Service() {
                 acquire(MAX_RUN_MILLIS)
             }
         mainHandler.postDelayed({
-            softCancel("本次积分任务已运行一小时，为避免持续耗电已停止，可稍后继续运行。")
+            softCancel("本次积分任务已运行两小时，为避免持续耗电已停止，可稍后继续运行。")
         }, MAX_RUN_MILLIS)
     }
 
@@ -752,7 +771,7 @@ class TaskForegroundService : Service() {
     companion object {
         const val ACTION_RUN_TASKS = "com.dayu.zhishui.action.RUN_TASKS"
         private const val EXTRA_SKIP_PHONES = "com.dayu.zhishui.extra.SKIP_PHONES"
-        private const val MAX_RUN_MILLIS = 60 * 60 * 1_000L
+        private const val MAX_RUN_MILLIS = 2 * 60 * 60 * 1_000L
         private const val ACCOUNT_GAP_MILLIS = 1_200L
         private const val MISSION_GAP_MILLIS = 30_000L
         private const val RETRY_DELAY_MILLIS = 60_000L

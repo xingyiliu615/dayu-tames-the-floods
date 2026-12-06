@@ -501,6 +501,11 @@ abstract class DeviceApi {
   /// 用于设备已物理停止、但本机会话卡在运行中/查询中的场景；页面必须二次确认并说明风险。
   @async
   void forceEndMonitoring();
+
+  /// 回前台只读核对：若本次会话开始后服务端已有完成账单，自动结束本机监测。
+  /// 没有会话、无 token、网络失败或账单尚未完成时返回 false；不发送 /dev/end。
+  @async
+  bool reconcileWaterSession();
 }
 
 @HostApi()

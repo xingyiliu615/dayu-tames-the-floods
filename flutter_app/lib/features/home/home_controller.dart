@@ -318,6 +318,21 @@ class HomeController extends Notifier<HomeState> {
     }
   }
 
+  /// 回前台只读核对：服务端已有完成账单时自动清掉本机“接水中”状态。
+  ///
+  /// 只处理 WaterControlState 仍认为在运行、但账单已完成的场景；没有会话/网络失败时
+  /// 原生返回 false，页面保持原状，绝不误清仍在出水的会话。
+  Future<void> reconcileWaterSession() async {
+    final result = await ref
+        .read(deviceRepositoryProvider)
+        .reconcileWaterSession();
+    if (!ref.mounted) return;
+    if (result case Ok(value: true)) {
+      state = state.copyWith(clearControl: true, otherAccountRunning: false);
+      await refresh();
+    }
+  }
+
   Future<HomeActionResult> setDefaultDevice(DeviceInfo device) async {
     final result = await ref
         .read(deviceRepositoryProvider)

@@ -13,6 +13,8 @@
 > **P12（2026-12-05）**：实时更新（动态岛）内容/生命周期、物理停止同步、结算金额与每日积分完成度需要改 6 个 CORE/通知文件；经用户明确授权，`check_core_unchanged.sh` 改为与 `flutter_app/tool/core-baseline-p12/` 逐字节比较。P12 只改通知/服务编排与纯解析，不改登录、签名、网络域名、存储键名。
 >
 > **P13（2026-12-05）**：自动任务入口前置拦截需要改 `AutoTasks.kt`，并新增共享只读检查 `TaskDailyInspector.kt`；经用户明确授权，`AutoTasks.kt` 改为与 `flutter_app/tool/core-baseline-p13/` 逐字节比较。新文件不属于 legacy 的 34 个 CORE 文件，但属于核心逻辑，登记在本表。
+>
+> **P15（2026-12-06）**：用户明确授权「全部 CORE」，用于修复任务领取 5 分后停止/接近 200 分停止、接水完成通知双币种、以及物理停止后的本机监测清理。`TaskForegroundService.kt`、`TaskMissionPlanner.kt`、`WaterConsumptionParser.kt`、`WaterControlState.kt` 改为与 `tool/core-baseline-p15/` 逐字节比较；`WaterNotificationTextFormatter.kt` 为新通知呈现层，加入 `P15_NEW_FILES` 校验。未改登录、签名、网络域名、存储键名。
 
 | 文件（相对 `legacy/src/main`） | 行范围 | 原因 | 日期 | 会话 |
 |---|---|---|---|---|
@@ -67,3 +69,8 @@
 | `kotlin/com/water/widget/TaskMissionPlanner.kt` | `TaskDailyPoints`/`dailyPoints`/`isExecutable` | P12：按任务 score×limit + 当日签到分计算今日总分/已领取/完成度 | 2026-12-05 | P12 |
 | `kotlin/com/water/widget/AutoTasks.kt` | `AutoTaskReceiver` + `AutoTaskPlan`/`decideAutoTaskPlan` | P13：自动任务触发前检查未开通/今日已领完；整批无需运行时不再启动任务服务；未知不拦截 | 2026-12-05 | P13 |
 | `TaskDailyInspector.kt`（新增，无 legacy 对应文件） | 全文 | P13：任务页 bridge 与自动任务入口共享的只读 mission+acc-score 检查；6 秒超时、失败不误拦截 | 2026-12-05 | P13 |
+| `kotlin/com/water/widget/TaskForegroundService.kt` | `loadAndRunAccountTasks` 的进度源；`loadPlatformTaskData` 追加 acc-score；`MAX_RUN_MILLIS` | P15：任务领取 5 分后停止的根因是 service 把 mission-lst 内嵌 limits 当已完成次数；改用独立 acc-score，失败回退；单轮上限从 1h 放宽到 2h | 2026-12-06 | P15 |
+| `kotlin/com/water/widget/TaskMissionPlanner.kt` | `completedFromScore`/`resolveCompleted`；`buildWork` 默认上限；`MAX_DAILY_ITEMS`/`MAX_WORK_ITEMS` | P15：统一任务页与 service 的进度口径；单轮最多 500 项，避免接近 200 分时被 30 项上限截断 | 2026-12-06 | P15 |
+| `kotlin/com/water/widget/WaterConsumptionParser.kt` | `WaterConsumption` 的积分/金额拆分与文案；`WaterBillParser.latestSince` | P15：接水完成通知按「积分数量 / 支付宝金额 / 两者」展示，不再把积分折算成 ¥ | 2026-12-06 | P15 |
+| `kotlin/com/water/widget/WaterControlState.kt` | `WaterControlSession.startedAtMillis`、`begin` 重载 | P15：应用回前台只读核对本次会话开始后的完成账单，供 bridge `reconcileWaterSession` 使用 | 2026-12-06 | P15 |
+| `WaterNotificationTextFormatter.kt`（新增，无 legacy 对应文件） | `settled`、`chipText` | P15：结算通知/动态岛使用双币种文案，芯片 ≤6 字符（混合支付显示「已结算」） | 2026-12-06 | P15 |

@@ -6,9 +6,11 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * 从积分流水中识别一次饮水消费。
+ * 从积分流水/账单中识别一次饮水消费。
  *
- * 服务端当前没有返回可靠的出水毫升数字，水量仅按用户设置的比例估算。
+ * P15：积分与支付宝金额分开保存，完成通知按用户规则展示：
+ * 仅积分 → 积分数量；仅金额 → 金额；两者都有 → 两者都写。
+ * 服务端当前没有返回可靠的出水毫升数字，水量仍按用户设置的比例估算。
  */
 data class WaterConsumption(
     val spentScore: Int,
@@ -16,23 +18,47 @@ data class WaterConsumption(
     val paymentYuan: Double? = null,
     val historyKey: String
 ) {
+    /** 用于估算水量的总价值（1000 积分 = 1 元），不是展示金额。 */
     val scoreEquivalent: Int
-        get() = if (spentScore > 0) {
-            spentScore
-        } else {
-            ((paymentYuan ?: 0.0) * 1000).roundToInt()
+        get() = spentScore + (((paymentYuan ?: 0.0) * 1000).roundToInt())
+
+    /** 仅支付宝金额的展示（无金额时为 null）。 */
+    val moneyOnlyText: String?
+        get() {
+            val yuan = paymentYuan ?: return null
+            if (yuan <= 0.000001) return null
+            return "¥${String.format(Locale.CHINA, "%.2f", yuan)}"
         }
 
+    /** 仅积分的展示（无积分为 null）。 */
+    val scoreOnlyText: String?
+        get() = spentScore.takeIf { it > 0 }?.let { "$it 积分" }
+
+    /** 按支付方式组合的金额/积分文本；零消费返回 ¥0.00。 */
     val moneyText: String
-        get() = "¥${String.format(Locale.CHINA, "%.2f", paymentYuan ?: spentScore / 1000.0)}"
+        get() = listOfNotNull(scoreOnlyText, moneyOnlyText)
+            .joinToString(" + ")
+            .ifEmpty { "¥0.00" }
+
+    /** 按支付方式组合的消费文案；零消费返回「本次未产生费用」。 */
+    val expenseText: String
+        get() = if (scoreOnlyText == null && moneyOnlyText == null) {
+            "本次未产生费用"
+        } else {
+            "本次消费 $moneyText"
+        }
 
     val completionTitle: String
         get() = if (scoreEquivalent == 0) "设备使用已结束" else "接水完成"
 
     fun completionText(estimate: WaterEstimate = WaterEstimate()): String =
-        if (scoreEquivalent == 0) "本次未产生费用"
-        else if (estimate.visible) "本次消费 $moneyText · 水量约 ${estimate.waterText(scoreEquivalent)}"
-        else "本次消费 $moneyText"
+        if (scoreEquivalent == 0) {
+            "本次未产生费用"
+        } else if (estimate.visible) {
+            "$expenseText · 水量约 ${estimate.waterText(scoreEquivalent)}"
+        } else {
+            expenseText
+        }
 }
 
 object WaterBillParser {
@@ -139,12 +165,20 @@ object WaterBillParser {
             val createdAt = WaterRecordFields.normalizeEpochMillis(record.optLong("ctime", 0L))
             val occurredAt = updatedAt.takeIf { it > 0L } ?: createdAt
             if (occurredAt < sinceMillis) continue
-            // 已核验：积分抵扣记录在详情的 promo.type=4 / discount，列表 payment 可以为零。
-            val scoreDiscount = if (record.optJSONObject("promo")?.optInt("type") == 4) {
-                record.optDouble("discount", Double.NaN)
-            } else 0.0
-            val payment = record.optDouble("payment", Double.NaN) + scoreDiscount
+            // P15：积分抵扣（promo.type=4/discount）与支付宝实付（payment）分开保存；
+            // 不再把 discount 加到 payment 里，否则完成通知无法告诉用户用了多少积分。
+            val rawDiscount = if (record.optJSONObject("promo")?.optInt("type") == 4) {
+                record.optDouble("discount", 0.0)
+            } else {
+                0.0
+            }
+            val scoreDiscount = rawDiscount.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+            val hasPayment = record.has("payment") && !record.isNull("payment")
+            // 既没有 payment 也没有积分抵扣：信息不足，保持旧行为不当作零元完成。
+            if (!hasPayment && scoreDiscount == 0.0) continue
+            val payment = if (hasPayment) record.optDouble("payment", Double.NaN) else 0.0
             if (!payment.isFinite() || payment < 0.0) continue
+            val scoreCount = (scoreDiscount * 1000).roundToInt()
 
             val explicitDeviceId = WaterRecordFields.readDeviceId(record, record.optJSONObject("data"))
             if (expectedDeviceId.isNotBlank() &&
@@ -156,7 +190,7 @@ object WaterBillParser {
 
             if (latest == null || occurredAt > latest.occurredAt) {
                 latest = WaterConsumption(
-                    spentScore = 0,
+                    spentScore = scoreCount,
                     occurredAt = occurredAt,
                     paymentYuan = payment,
                     historyKey = WaterRecordFields.recordKey("bill", record, record.optJSONObject("data"))

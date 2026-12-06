@@ -19,7 +19,8 @@ class WaterConsumptionParserTest {
         val detail = JSONObject().put("code", 0).put("data", JSONObject().put("bill", bill))
         val result = WaterBillParser.fromDetail(detail, "mixed-water", "water-device")
         assertEquals(200, result?.scoreEquivalent)
-        assertEquals("¥0.20", result?.moneyText)
+        assertEquals("80 积分 + ¥0.12", result?.moneyText)
+        assertEquals("本次消费 80 积分 + ¥0.12", result?.expenseText)
         assertEquals("bill:id:mixed-water", result?.historyKey)
     }
 
@@ -33,13 +34,13 @@ class WaterConsumptionParserTest {
         val detail = JSONObject().put("code", 0).put("data", JSONObject().put("bill", record))
         val result = WaterBillParser.fromDetail(detail, "bill-160", "water-device")
         assertEquals(160, result?.scoreEquivalent)
-        assertEquals("¥0.16", result?.moneyText)
+        assertEquals("160 积分", result?.moneyText)
         assertEquals("bill:id:bill-160", result?.historyKey)
         assertNull(WaterBillParser.fromDetail(detail, "bill-160", "other-device"))
         assertNull(WaterBillParser.fromDetail(detail, "other-bill", "water-device"))
         // P12：部分校区账单 cata 不是 6；设备 ID 明确匹配时仍应完成结算，避免一直接水中。
         record.put("cata", 1)
-        assertEquals("¥0.16", WaterBillParser.fromDetail(detail, "bill-160", "water-device")?.moneyText)
+        assertEquals("160 积分", WaterBillParser.fromDetail(detail, "bill-160", "water-device")?.moneyText)
         assertNull(WaterBillParser.fromDetail(detail, "bill-160", "other-device"))
     }
 
@@ -95,8 +96,8 @@ class WaterConsumptionParserTest {
         )
 
         assertEquals(160, result?.spentScore)
-        assertEquals("¥0.16", result?.moneyText)
-        assertEquals("本次消费 ¥0.16 · 水量约 500 ml", result?.completionText())
+        assertEquals("160 积分", result?.moneyText)
+        assertEquals("本次消费 160 积分 · 水量约 500 ml", result?.completionText())
     }
 
     @Test
@@ -117,7 +118,7 @@ class WaterConsumptionParserTest {
         val result = WaterConsumptionParser.latestSince(json, 1_800_000_000_000L)
 
         assertEquals(335, result?.spentScore)
-        assertEquals("本次消费 ¥0.34 · 水量约 1.0 L", result?.completionText())
+        assertEquals("本次消费 335 积分 · 水量约 1.0 L", result?.completionText())
     }
 
     @Test

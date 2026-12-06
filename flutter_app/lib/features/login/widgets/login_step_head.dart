@@ -1,6 +1,7 @@
 // 登录三级步骤的共享 MD3 组件：步骤标题、进度、错误、操作与隐私说明。
 //
 // 四个视觉方案共用这些组件，保证文案、可用性与无障碍行为一致；方案只改变排版。
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:dayu_zhishui/features/login/login_state.dart';
@@ -8,10 +9,18 @@ import 'package:dayu_zhishui/l10n/strings_login.dart';
 import 'package:dayu_zhishui/theme/app_tokens.dart';
 
 class LoginStepHead extends StatelessWidget {
-  const LoginStepHead({super.key, required this.state, this.compact = false});
+  const LoginStepHead({
+    super.key,
+    required this.state,
+    this.compact = false,
+    this.irregularIcon = false,
+  });
 
   final LoginState state;
   final bool compact;
+
+  /// 方案 A 使用 Material 3 Expressive 官方 cookie 形；其余方案保留圆形。
+  final bool irregularIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -39,15 +48,26 @@ class LoginStepHead extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(
-              width: AppSpacing.giant,
-              height: AppSpacing.giant,
-              decoration: BoxDecoration(
+            if (irregularIcon)
+              M3EShapeContainer.cookie9Sided(
+                key: const Key('login-step-icon-shape'),
+                width: AppSpacing.giant,
+                height: AppSpacing.giant,
                 color: scheme.primaryContainer,
-                shape: BoxShape.circle,
+                child: Center(
+                  child: Icon(icon, color: scheme.onPrimaryContainer),
+                ),
+              )
+            else
+              Container(
+                width: AppSpacing.giant,
+                height: AppSpacing.giant,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: scheme.onPrimaryContainer),
               ),
-              child: Icon(icon, color: scheme.onPrimaryContainer),
-            ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(

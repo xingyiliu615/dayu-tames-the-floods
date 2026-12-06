@@ -10,14 +10,14 @@
     <color name="widget_button_text">#FFFFFF</color>
 
     <!-- 通知强调色（Notification.setColor） -->
-    <color name="notification_accent">#00677D</color>
+    <color name="notification_accent">#2B7BF0</color>
 
     <!-- 启动页（SplashScreen API） -->
     <color name="splash_background">#F5FAFC</color>
-    <color name="splash_icon_background">#00677D</color>
+    <color name="splash_icon_background">#0A1B3D</color>
 
     <!-- 自适应图标背景 -->
-    <color name="ic_launcher_background">#00677D</color>
+    <color name="ic_launcher_background">#0A1B3D</color>
 
     <!-- 应用主题背景 -->
     <color name="bg_main">#F5FAFC</color>

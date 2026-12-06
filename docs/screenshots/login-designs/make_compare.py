@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 FONT = r"C:\Windows\Fonts\NotoSansSC-VF.ttf"
 BASE = Path(__file__).resolve().parent
 items = [
-    ("flow-step1.png", "A · 分步卡片", "推荐：与首页卡片层级最一致"),
+    ("flow-step1.png", "A · 分步卡片", "已选定：与首页卡片层级最一致"),
     ("stack-step1.png", "B · 三级卡片", "三级同屏，可回看已完成步骤"),
     ("timeline-step1.png", "C · 步骤时间线", "强调顺序与进度关系"),
     ("focus-step1.png", "D · 沉浸聚焦", "大号步骤编号，单手操作"),

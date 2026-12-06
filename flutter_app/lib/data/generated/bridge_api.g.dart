@@ -3380,6 +3380,26 @@ class DeviceApi {
     )
     ;
   }
+
+  /// 回前台只读核对：若本次会话开始后服务端已有完成账单，自动结束本机监测。
+  /// 没有会话、无 token、网络失败或账单尚未完成时返回 false；不发送 /dev/end。
+  Future<bool> reconcileWaterSession() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.DeviceApi.reconcileWaterSession$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
 }
 
 class ScanApi {

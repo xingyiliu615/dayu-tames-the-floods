@@ -61,6 +61,7 @@ abstract final class TasksStrings {
   // ============================ 运行记录 ============================
   static const String recordsSection = '运行记录';
   static String recordsCount(int count) => '最近 $count 条 · 按账号分组';
+  static const String recordsHistoryHint = '记录跨天保留，时间带日期；今日积分只统计当天。';
   static String recordsFailuresCount(int count) => '$count 条失败记录';
   static const String recordsFilterFailures = '仅看失败';
   static const String recordsNoFailuresTitle = '没有失败记录';

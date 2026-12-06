@@ -74,6 +74,32 @@ object TaskMissionPlanner {
         return TaskScoreProgress(completed, score.opt("totalScore")?.toString()?.toIntOrNull()?.takeIf { it >= 0 })
     }
 
+    /**
+     * 读取服务端 acc-score 的已完成次数。
+     *
+     * P15 修复：mission-lst 内嵌的 `accScoreRsp.limits` 在部分账号上是任务上限（不是已完成
+     * 次数），旧服务直接拿它当 doneCount，导致 buildWork 为空：签到 +5 分后立刻“全部完成”。
+     * 独立 acc-score 接口返回的 limits 才是已完成次数（任务页 `TaskDailyInspector` 也用它）。
+     *
+     * [scoreData] 为 null/格式异常时返回 null，由调用方回退到 mission-lst 内嵌进度，
+     * 保证网络短暂失败不会把全部任务当成已完成。
+     */
+    fun completedFromScore(scoreData: JSONObject?): Map<String, Int>? {
+        if (scoreData == null) return null
+        return try {
+            progress(JSONObject().put("accScoreRsp", scoreData)).completed
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    /**
+     * 服务端 acc-score 进度优先；不可用时回退到 mission-lst 内嵌进度。
+     * 只做进度来源选择，不改变任务执行/积分核验顺序。
+     */
+    fun resolveCompleted(missionData: JSONObject?, scoreData: JSONObject?): Map<String, Int> =
+        completedFromScore(scoreData) ?: missionData?.let(TaskMissionPlanner::progress)?.completed.orEmpty()
+
     fun verifiedIncrease(before: Int?, after: Int?): Int? =
         if (before == null || after == null || after < before) null else after - before
 
@@ -102,7 +128,7 @@ object TaskMissionPlanner {
         return out
     }
 
-    fun buildWork(missions: List<PlannedMission>, doneCount: Map<String, Int>, maxItems: Int = 30): List<MissionWorkItem> {
+    fun buildWork(missions: List<PlannedMission>, doneCount: Map<String, Int>, maxItems: Int = MAX_WORK_ITEMS): List<MissionWorkItem> {
         val out = mutableListOf<MissionWorkItem>()
         for (mission in missions) {
             if (!isExecutable(mission)) continue
@@ -225,8 +251,11 @@ object TaskMissionPlanner {
         return if (calendarDay == java.util.Calendar.SUNDAY) 7 else calendarDay - 1
     }
 
-    private const val MAX_DAILY_ITEMS = 100
+    private const val MAX_DAILY_ITEMS = 500
     private const val VALID_WEEK_MASK = 0b1111111
+
+    /** 单轮安全上限：205 分的账号也远小于该值；防止异常响应无限循环。 */
+    const val MAX_WORK_ITEMS = 500
 
     private fun shouldSkip(name: String): Boolean = listOf("免费权益", "借贷", "贷款").any { name.contains(it) }
 }
