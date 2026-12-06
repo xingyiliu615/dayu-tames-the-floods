@@ -2203,7 +2203,7 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - 新增 `todayGained(progress)`：`dailyTotalPoints > 0` 时取 `dailyEarnedPoints`（含运行前签到/任务），
   否则返回 null；
 - 运行中标题与芯片使用同一个数：`今日已增 N 分` / `+N分`；没有今日分母时才退回 `本次 +N 分`；
-- 展开正文追加 `今日 X/Y` 作为进度说明，不再承担“增加数”；
+- 展开正文追加 `今日进度 X/Y` 作为进度说明，不再承担“增加数”；
 - 部分完成/完成态在有今日分母时同样优先显示“今日已增 N 分”。
 
 ### 2. 首页右上角任务图标移除

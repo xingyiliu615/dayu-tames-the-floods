@@ -76,7 +76,7 @@ class TaskNotificationTextFormatterTest {
 
         val content = TaskNotificationTextFormatter.format(state, progress)
         assertEquals("积分任务 · 今日已增 10 分", content.title)
-        assertEquals("看视频 2/3 · 今日 10/25", content.text)
+        assertEquals("看视频 2/3 · 今日进度 10/25", content.text)
         assertEquals("+10分", content.shortCriticalText)
     }
 
@@ -105,7 +105,7 @@ class TaskNotificationTextFormatterTest {
         val content = TaskNotificationTextFormatter.format(state, progress)
         assertEquals("积分任务 · 今日已增 10 分", content.title)
         assertEquals("+10分", content.shortCriticalText)
-        assertEquals("看视频 · 今日 10/205", content.text)
+        assertEquals("看视频 · 今日进度 10/205", content.text)
     }
 
     @Test

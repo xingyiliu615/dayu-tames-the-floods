@@ -85,7 +85,7 @@ object TaskNotificationTextFormatter {
         if (progress == null || progress.dailyTotalPoints <= 0) return ""
         val total = progress.dailyTotalPoints
         val earned = progress.dailyEarnedPoints.coerceIn(0, total)
-        return "今日 $earned/$total"
+        return "今日进度 $earned/$total"
     }
 
     private fun taskText(lane: TaskLaneState, progress: TaskNotificationProgress?): String {
