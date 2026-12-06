@@ -53,8 +53,8 @@ https://github.com/xingyiliu615/dayu-tames-the-floods/releases
 
 ## 发布状态
 
-- 最新正式版：`1.2.0`（versionCode 4）
+- 最新正式版：`1.3.0`（versionCode 5）
 - 主开发分支：`feature/v2-polish`
 - 默认分支：GitHub `main`、Gitee `release-1.0.0`，只放精简落地页与下载入口
 - GitHub 主仓库，Gitee 为代码镜像与 Release 副本
-- `feature/v2-polish` 比 1.2.0 多出的改动尚未打包为正式版
+- `1.3.0` 已包含登录页重做、120/240 上限、开屏通知权限、跨天刷新、消费双币种与新图标

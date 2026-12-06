@@ -50,8 +50,8 @@ android {
         applicationId = "com.dayu.zhishui"
         minSdk = 33
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 敏感配置注入 BuildConfig（与原工程字段一致）。
