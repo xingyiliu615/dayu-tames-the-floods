@@ -101,7 +101,6 @@ void main() {
     expect(find.byType(WavyProgressIndicator), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.text('13/30'), findsOneWidget);
-    expect(find.text(TasksStrings.dailyPointsTotalHint), findsOneWidget);
     expect(find.text('每日签到'), findsOneWidget);
     expect(find.text(TasksStrings.rateLimitHint), findsOneWidget);
 

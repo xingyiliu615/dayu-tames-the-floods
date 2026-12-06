@@ -32,8 +32,6 @@ abstract final class TasksStrings {
       '今日积分已领取 $earned 分，共 $total 分';
   static const String dailyPointsUnknown = '任务信息加载后显示今日积分进度';
   static const String dailyPointsEmpty = '暂无任务';
-  static const String dailyPointsTotalHint =
-      '今日上限 = 任务分值×每日次数 + 今日签到分；含运行前已领取，不是账号累计积分。';
   static const String dailyComplete = '今日积分已领取完成';
   static const String dailyCompleteMessage = '今日可领取的积分已全部到账，无需重复运行。';
   static String dailyCompleteAccounts(int done, int total) =>
