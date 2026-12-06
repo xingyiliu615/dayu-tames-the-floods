@@ -119,12 +119,7 @@ DashboardSummary fakeDashboard() => DashboardSummary(
 // ============================ 设备 ============================
 
 List<DeviceInfo> fakeDevices() => <DeviceInfo>[
-  DeviceInfo(
-    id: 'dev-1',
-    name: '客厅水表',
-    alias: '',
-    isControlCenterDevice: true,
-  ),
+  DeviceInfo(id: 'dev-1', name: '客厅水表', alias: '', isControlCenterDevice: true),
   DeviceInfo(
     id: 'dev-2',
     name: '厨房水表',
@@ -135,10 +130,8 @@ List<DeviceInfo> fakeDevices() => <DeviceInfo>[
 
 String fakeRemoveDeviceResult() => '设备已从本地移除';
 
-DeviceStopResult fakeStopDeviceResult() => DeviceStopResult(
-  outcome: DeviceStopOutcomeEnum.stopped,
-  message: '',
-);
+DeviceStopResult fakeStopDeviceResult() =>
+    DeviceStopResult(outcome: DeviceStopOutcomeEnum.stopped, message: '');
 
 DeviceStartResult fakeDeviceStartResult() =>
     DeviceStartResult(result: WaterStartResultEnum.started, message: '已启动');
@@ -405,4 +398,4 @@ UpdateCheckResult fakeUpdateCheckResult() => UpdateCheckResult(
   source: 'auto',
 );
 
-AutoUpdateCheckEnum fakeUpdatePolicy() => AutoUpdateCheckEnum.daily;
+AutoUpdateCheckEnum fakeUpdatePolicy() => AutoUpdateCheckEnum.onOpen;

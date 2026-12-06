@@ -1917,4 +1917,107 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - **Gitee Release（已完成）**：`v1.2.0` Release 已创建并上传 `DayuZhishui-1.2.0-arm64-v8a.apk`（30,216,030 bytes）与 `.sha256`；目标 commit `62bd1a4`，SHA-256 与 GitHub 一致（`29e2…50da`）。地址：<https://gitee.com/liu-xingyi-starrr/dayu-tames-the-floods/releases>。
 - **真机验证**：仍需按 P12 清单验证物理停止、动态岛、金额、任务进度/完成岛、自动任务拦截。
 
+## P14（阶段二）：更新默认、运行记录持久化、任务同步、消费展示与登录重设计
 
+> 日期：2026-12-06。分支 `feature/v2-polish`。本轮**未修改 CORE**（`check_core_unchanged.sh` OK），
+> 未新增权限/导出组件/网络域名；新增一个 SharedPreferences 文件 `task_run_history`（P14 新键，与旧数据无关）。
+> 新增 Pigeon 方法 `TaskApi.clearTaskRunHistory`（B-058），已用 `dart run pigeon` 重新生成两端代码。
+
+### 1. 应用更新（用户要求：每次打开检查、默认开启、默认 Gitee、取消后 24h 不再弹）
+
+- `UpdateApiImpl`：
+  - 默认策略改为 `ON_OPEN`，默认源改为 `GITEE`（仅在旧版本没有写入 `app_updates.policy/source` 时生效，不改已有用户显式选择）。
+  - `ON_OPEN` 以「本次进程启动时刻」为界：冷启动时上次检查发生在旧进程 → 必定检查一次；同一次启动内回前台不重复检查。DAILY/WEEKLY 仍沿用 24h/7 天下限。
+- `UpdatePromptStore`（新文件，`shared_preferences` 新键 `flutter.update.prompt_suppressed_until`）：自动检查与手动检查发现新版本后，点「稍后」记录 24h 冷却；冷却期内仍可静默检查、更新页仍显示最新状态，但不再自动弹窗。手动点「检查更新」且确认下载不受冷却影响。
+- 文案：默认项改为「每次打开应用时（推荐）」；源改为「Gitee Releases（默认）」；说明去掉「最多每 24 小时一次」，写明「稍后后 24 小时内不再弹出」。
+- 验证：`update_controller_test` 增加默认策略/源断言；`update_prompt_store_test` 覆盖 24h 边界与清除。
+
+### 2. 金币/积分运行记录（用户要求：重启不丢、永久保存、可清理、MD3）
+
+- 原因：`TaskRunRepository` 是进程级 `StateFlow`，bridge `TaskRunTimeline` 只保存在内存；杀进程后记录随状态清空。
+- 新增 `TaskRunHistoryStore.kt`：把 `TaskRunTimeline` 的（脱敏日志, 首次出现时间）写入新 SharedPreferences 文件；`current` 为最近批次，`history` 为归档批次；跨重启加载；存储上限 5000 条、单次快照最多 300 条。
+- `TaskRunTimeline`：新批次开始时归档上一批；同一批日志幂等不重复写；清空后记住当前核心日志快照防止「清空后立刻复活」；时间格式改为 `MM-dd HH:mm:ss`，重启后仍能区分日期。
+- `TaskApi.clearTaskRunHistory`（B-058）：运行中拒绝；清空 current/history 并通知 UI 刷新。
+- UI：任务页「运行记录」计数行右侧新增 MD3 `TextButton.icon`「清空」；二次确认（`showCommonDialog` 破坏性样式）；运行中禁用；清空成功/失败 Snackbar。
+- 测试：Kotlin `TaskRunHistoryStoreTest`（JSON 编解码/损坏数据/不完整条目/上限），Dart `tasks_controller_test` 覆盖成功、运行中拒绝、失败保留。
+
+### 3. 顶栏任务进度与应用内同步（用户问「设计问题还是 bug」）
+
+结论：**首先是设计缺口，其次才可能是事件流/厂商后台限制导致的 bug。**
+- 通知栏的实时进度由 `TaskForegroundService.runProgress` 维护，应用内任务页的「今日积分」来自 `TaskOverview` + `totalGained`；两者模型不同，数字本来就可能不同（P12 已记录）。
+- 任务页只在被创建/激活时订阅事件流；用户停留在首页/我的页时，任务结束不会触发首页额度/统计刷新（只有任务页 `TasksController` 在结束时 bump `accountRevision`）。
+- 本轮修复（不碰 CORE）：
+  - 新增 `TaskActivityController`（`lib/features/tasks/task_activity.dart`），由 `AppShell` 启动即订阅原生任务快照；运行中每 5 秒用 `currentTaskRun()` 兜底（仅前台），回前台立即对齐，结束后 bump 数据页刷新。任务页不再独自承担结束刷新。
+  - 首页大顶栏新增 `TaskRunIndicator`（MD3 `IconButton.filledTonal` + `Badge`），运行中显示「任务运行中 / 已确认 +N」，点击进任务页；不在静止页面创建计时器。
+- 仍未统一：通知栏的「今日 X/Y」与应用内任务页的「今日 X/Y」分母/已领取口径仍来自两套 native 状态；要彻底一致需在 `TaskRunSnapshot` 暴露 `runProgress`（CORE/DTO 改动，待授权）。
+
+### 4. 接水消费展示（用户规则：积分→积分数量；支付宝→金额；两者都有→都写）
+
+- 已完成（**应用内账单**）：`WaterBillUiStateFactory.payment()` 的合计改为组合文案：
+  - 仅积分：`200 积分`；仅支付宝：`¥0.30`；两者：`200 积分 + ¥0.30`；零消费：`¥0.00`。
+  - `WaterBillPaymentTextTest` 覆盖四种情况与 1000 积分/元换算。`BillCard` 直接展示该合计；明细仍拆分「钱包礼品金 / 金额支付 / 积分抵扣」。
+- **未完成（接水完成通知）**：`WaterConsumption.moneyText` / `completionText` 与 `WaterNotificationTextFormatter.settled` 仍把积分按 1000:1 折成 `¥`；且 `WaterBillParser` 把 payment 与 discount 合并，无法区分「有多少积分、多少支付宝」。需要改 CORE（`WaterConsumptionParser.kt` 增加 `paidScore/paidYuan` 拆分，`WaterNotificationTextFormatter.kt` 按同一规则拼文案），待授权。
+
+### 5. 小米等机型物理停止不同步（用户报告）
+
+- 现状：P12 已把 `WaterService` 轮询压到首次 4 秒、前 90 秒每 4 秒、之后 10 秒，并支持待结算账单；但这是「服务仍活着」的前提。
+- 本轮未改 CORE/服务，只在应用层增加任务同步兜底；接水会话的 `WaterControlState` 仍由 `WaterService` 生命周期决定。
+- 可能原因（按优先级）：
+  1. 厂商省电/后台限制杀掉 `WaterService`（小米自启动/电池优化）；进程级 `WaterControlState` 随即丢失或服务不再轮询；
+  2. 服务端迟迟不生成 `status=2/3` 账单，P12 的 10 分钟兜底之前页面只能保持运行态；
+  3. 账单 `cata`/设备 ID 与预期不匹配（P12 已对明确设备 ID 放宽 `cata`）。
+- 建议（需授权）：`WaterService` 增加前台恢复/结算看门狗，或在 bridge 增加只读 `checkSettlement(deviceId, since)` + 前台定时核对后自动 `forceEndMonitoring`；MIUI 另加「自启动/电池优化」引导。未改前仍可用设备菜单/停止失败 Snackbar 的「结束本机监测」兜底。
+
+### 6. 任务自动停止（用户报告：领 5 个金币停、接近 200 个也停）
+
+**未修复，需要 CORE 授权。** 代码里能确认的硬停止点：
+- `TaskForegroundService.kt:755` `MAX_RUN_MILLIS = 60 * 60 * 1_000L`；`:681-683` 到点 `softCancel("本次积分任务已运行一小时…")`，`TaskRunResult.CANCELLED`。
+- `TaskMissionPlanner.buildWork(..., maxItems = 30)`（`:105`）：每个账号单轮最多 30 项，达到后本轮结束；接近 200 分时可能正好撞到。
+- `TaskApiImpl.startTasks` 的今日已领完预检（`dailyComplete`）会拒绝再次启动；若服务端 `acc-score.limits` 语义变化，可能误判。
+- 若 5 个金币只花了几分钟，更像是小米等 ROM 杀掉前台服务；`onDestroy` 会写「任务服务被系统停止，可重新运行。」（`TaskForegroundService.kt:163`），任务页记录里可看到这句话。
+- 建议修复（待授权）：
+  - 去掉/放宽 30 项单轮上限；
+  - 1 小时停止改为「自动续跑下一批」（批次间隔 10–30 秒，最多 N 批/直至今日完成），或延长上限并明确文案；
+  - 若确认是厂商杀服务，增加前台服务恢复/自启动引导；
+  - 在 `TaskRunSnapshot` 暴露 runProgress，统一应用内与通知栏进度。
+
+### 7. 登录页三级步骤 × 4 个 MD3 方案
+
+- 状态/控制器：`LoginStep { phone, captcha, sms }`；`confirmPhone/confirmCaptcha/confirmSms/backStep/goToStep`；手机号改变清空旧图形码与短信状态；保留刷新图形码后的焦点与 60 秒重发倒计时。
+- 页面：`LoginPage` 每级一个输入框，下面固定「确定 / 返回上一级」；系统返回先回上一步；debug 顶栏可切换方案；发布版默认方案 A。
+- 四个方案：A 分步卡片（推荐）、B 三级卡片、C 步骤时间线、D 沉浸聚焦；共用 `LoginStepFields`/`LoginStepHead`/`LoginStepActions`，全部 M3 组件与 token。
+- 欢迎页不再内嵌旧登录表单，改为进入统一 `LoginPage`；删除旧 `login_form.dart`/`login_header.dart`。
+- 方案对比图与单步截图：`docs/login-redesign.md`、`docs/screenshots/login-designs/`（`compare.png`、4 个 step1、flow step2/3）；渲染工具 `flutter_app/tool/login_scheme_shots_test.dart`（本地字体，不入默认测试）。
+- 待用户选择：A/B/C/D；选择后只需改 `kLoginScheme` 默认值，可选微调品牌插画与文案。
+
+### 8. 验证（本机实测，2026-12-06）
+
+| 命令/检查 | 结果 |
+|---|---|
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter test` | **352 通过** |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL** |
+| `flutter build apk --debug --target-platform android-arm64` | **成功** |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE 文件；本轮零 CORE 改动） |
+| `bash flutter_app/tool/check_core_vs_tag.sh` | **OK**（34 个 CORE；差异仅 3 个会话 0 前基线文件） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| `bash flutter_app/tool/check_forbidden_terms.sh` | **OK**（白名单外 0 命中） |
+| `python flutter_app/tool/check_icon_padding.py` | **OK**（前景/单色 50×48.8dp，启动页 69.44%） |
+| 密钥检查 | `git check-ignore -v secrets.properties` 有输出；`git log --all -- secrets.properties` 为空 |
+
+### 9. 未完成/风险
+
+- 任务自动停止未修复（CORE 授权）。
+- 接水完成通知的双币种文案未修复（CORE 授权）。
+- 小米物理停止同步未做服务级兜底（CORE 授权）；当前只能手动「结束本机监测」。
+- 应用内运行记录与通知栏「今日积分」仍可能数字不同（两套 native 进度模型）。
+- 四个登录方案只在本机模拟器/渲染测试验证；真机动态取色、200% 字体、TalkBack 仍未验证。
+- `tool/login_scheme_shots_test.dart` 依赖 Windows 字体路径，仅本地设计稿工具；CI 不运行。
+- 本轮未升版本号（仍 `1.2.0+4`），未发布。
+
+### 10. 下一会话需知
+
+- 先确认用户是否授权改 CORE：`TaskForegroundService.kt`、`TaskMissionPlanner.kt`、`WaterConsumptionParser.kt`、`WaterNotificationTextFormatter.kt`、`WaterService.java`（及必要的新 allowlist 条目）。
+- 登录方案选定后改 `lib/features/login/login_scheme.dart` 的 `kLoginScheme`，重新跑登录页 widget 测试与截图。
+- 新增 Pigeon 方法后必须跑 `bash flutter_app/tool/gen_pigeon.sh`，并同步 `docs/bridge-inventory.md` 的 B 编号。
+- 运行记录持久化使用新文件 `task_run_history`，不要复用旧 Kotlin 键；清空按钮在任务运行中必须禁用并由原生再次拒绝。

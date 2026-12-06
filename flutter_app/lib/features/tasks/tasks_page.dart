@@ -210,13 +210,26 @@ class _TasksPageState extends ConsumerState<TasksPage>
           if (allRecords.isNotEmpty)
             Padding(
               padding: EdgeInsets.symmetric(horizontal: width),
-              child: Text(
-                _onlyFailures
-                    ? TasksStrings.recordsFailuresCount(visibleRecords.length)
-                    : TasksStrings.recordsCount(allRecords.length),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _onlyFailures
+                          ? TasksStrings.recordsFailuresCount(
+                              visibleRecords.length,
+                            )
+                          : TasksStrings.recordsCount(allRecords.length),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: state.isRunning ? null : _clearRecords,
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                    label: const Text(TasksStrings.recordsClearAction),
+                  ),
+                ],
               ),
             ),
           if (groups.isEmpty)
@@ -440,6 +453,23 @@ class _TasksPageState extends ConsumerState<TasksPage>
         const TasksActionResult(message: AppStrings.pointsOpenOfficialFailed),
       );
     }
+  }
+
+  Future<void> _clearRecords() async {
+    final confirmed = await showCommonDialog(
+      context,
+      title: TasksStrings.recordsClearTitle,
+      message: TasksStrings.recordsClearMessage,
+      confirmText: TasksStrings.recordsClearConfirm,
+      cancelText: AppStrings.cancel,
+      destructive: true,
+    );
+    if (!mounted || confirmed != true) return;
+    final result = await ref
+        .read(tasksControllerProvider.notifier)
+        .clearRecords();
+    if (!mounted) return;
+    _show(result);
   }
 
   void _show(TasksActionResult result) {

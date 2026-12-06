@@ -220,17 +220,32 @@ class TasksController extends Notifier<TasksState> {
     }
   }
 
+  /// 清空本机保存的运行记录；原生会拒绝运行中的清空请求。
+  Future<TasksActionResult> clearRecords() async {
+    if (state.isRunning) {
+      return const TasksActionResult(
+        message: TasksStrings.recordsClearRunning,
+        isError: true,
+      );
+    }
+    final result = await ref.read(taskRepositoryProvider).clearRunHistory();
+    if (!ref.mounted) return const TasksActionResult();
+    if (result case Err(:final error)) {
+      return TasksActionResult(
+        message: '${TasksStrings.recordsClearFailed}${error.message}',
+        isError: true,
+      );
+    }
+    await refreshRun();
+    if (!ref.mounted) return const TasksActionResult();
+    return const TasksActionResult(message: TasksStrings.recordsCleared);
+  }
+
   // ============================ 事件流 ============================
 
   void _onSnapshot(TaskRunSnapshot snapshot) {
     if (!ref.mounted) return;
-    final wasRunning = state.isRunning;
     _applySnapshot(snapshot);
-    if (wasRunning && !snapshot.running) {
-      // 运行结束：积分可能变化，通知首页/额度/消费记录重新拉取。
-      // （对应原 ConfigActivity.kt:206-222 observeTaskCompletion 的 refreshCurrentScore。）
-      ref.read(accountRevisionProvider.notifier).bump();
-    }
   }
 
   void _applySnapshot(TaskRunSnapshot snapshot) {

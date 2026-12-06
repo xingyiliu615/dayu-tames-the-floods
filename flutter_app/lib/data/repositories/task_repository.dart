@@ -16,6 +16,9 @@ abstract class TaskRepository {
 
   /// 可运行账号统计（核心 TaskUiStateFactory，不在 Dart 侧判断登录状态）。
   Future<Result<TaskOverview>> taskOverview();
+
+  /// 清空本机保存的运行记录（原生在任务运行中会拒绝）。
+  Future<Result<void>> clearRunHistory();
 }
 
 /// 通过 Pigeon 通道调用 Kotlin 原生核心。
@@ -41,6 +44,10 @@ class PigeonTaskRepository implements TaskRepository {
   @override
   Future<Result<TaskOverview>> taskOverview() =>
       guard(() => _api.taskOverview());
+
+  @override
+  Future<Result<void>> clearRunHistory() =>
+      guardUnit(() => _api.clearTaskRunHistory());
 }
 
 /// 内存假数据实现，用于契约测试与 debug。
@@ -105,4 +112,8 @@ class FakeTaskRepository implements TaskRepository {
       empty: () => overview ?? fakeTaskOverviewEmpty(),
     ),
   );
+
+  @override
+  Future<Result<void>> clearRunHistory() =>
+      guardUnit(() => resolveFakeUnit(scenario));
 }

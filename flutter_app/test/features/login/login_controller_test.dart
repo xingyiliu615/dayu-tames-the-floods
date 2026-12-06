@@ -18,11 +18,42 @@ void main() {
     final harness = _Harness();
     final state = harness.state;
 
-    expect(state.actionLabel, LoginStrings.action);
+    expect(state.step, LoginStep.phone);
+    expect(state.actionLabel, LoginStrings.confirm);
     expect(state.canLoadCaptcha, isFalse);
     expect(state.canSendSms, isFalse);
     expect(state.canLogin, isFalse);
     expect(state.nextHint, LoginStrings.hintCaptcha);
+  });
+
+  test('确认手机号后进入图形码步骤', () async {
+    final harness = _Harness();
+    harness.controller.setPhone('13800138000');
+
+    final result = await harness.controller.confirmPhone();
+
+    expect(result?.success, isTrue);
+    expect(harness.state.step, LoginStep.captcha);
+    expect(harness.state.captchaLoaded, isTrue);
+    expect(harness.state.actionLabel, LoginStrings.confirm);
+  });
+
+  test('确认图形码后进入短信步骤，可返回上一级', () async {
+    final harness = _Harness();
+    harness.controller.setPhone('13800138000');
+    await harness.controller.confirmPhone();
+    harness.controller.setGraphCode('1234');
+
+    final result = await harness.controller.confirmCaptcha();
+
+    expect(result?.success, isTrue);
+    expect(harness.state.step, LoginStep.sms);
+    expect(harness.state.actionLabel, LoginStrings.confirmAndLogin);
+
+    harness.controller.backStep();
+    expect(harness.state.step, LoginStep.captcha);
+    harness.controller.backStep();
+    expect(harness.state.step, LoginStep.phone);
   });
 
   test('手机号实时校验与按钮可用性', () {
@@ -105,15 +136,14 @@ void main() {
 
   test('登录只走 App 通道，不再有通道切换', () async {
     final harness = _Harness();
-    await harness.prepareSmsReady();
-    await harness.controller.sendSms();
+    await harness.prepareSmsStep();
     harness.controller.setSmsCode('123456');
 
     await harness.controller.login();
 
     // 源码两个旧入口都传 asApp = true；F1 移除通道后固定传 app。
     expect(harness.lastPlatform, LoginPlatformEnum.app);
-    expect(harness.state.actionLabel, LoginStrings.action);
+    expect(harness.state.actionLabel, LoginStrings.confirmAndLogin);
   });
 
   test('图形码获取失败给出可操作错误', () async {
@@ -175,6 +205,13 @@ class _Harness {
     controller.setPhone('13800138000');
     await controller.loadCaptcha();
     controller.setGraphCode('1234');
+  }
+
+  Future<void> prepareSmsStep() async {
+    controller.setPhone('13800138000');
+    await controller.confirmPhone();
+    controller.setGraphCode('1234');
+    await controller.confirmCaptcha();
   }
 }
 

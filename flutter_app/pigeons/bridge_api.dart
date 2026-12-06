@@ -579,6 +579,10 @@ abstract class TaskApi {
 
   @async
   TaskOverview taskOverview();
+
+  /// 清空本机保存的全部运行记录；任务运行中由原生拒绝。
+  @async
+  void clearTaskRunHistory();
 }
 
 @HostApi()

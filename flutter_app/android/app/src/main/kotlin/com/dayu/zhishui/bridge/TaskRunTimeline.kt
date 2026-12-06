@@ -1,12 +1,13 @@
 // 会话 6 新增（bridge 适配层）：给核心任务日志补「首次出现时间」并结构化。
 //
-// 核心 `TaskRunState.logs` 只有文本、没有时间；任务页需要「时间 + 结果 + 已核验积分变化」的
-// 运行记录。这里只做展示适配：
+// P14：运行记录改为持久化——核心 `TaskRunRepository` 仍是进程级状态，这里把
+// bridge 生成的（脱敏日志, 时间）保存到新文件，应用重启后继续展示；同时提供清空入口。
 // - 不改变任务执行、并发、频率限制或积分核验逻辑，只观察 `TaskRunRepository.state`；
-// - 时间在 bridge 侧记录，进程内保留（运行状态本身也是进程级状态）；
-// - 文本、结果与积分数值全部来自核心日志，不重新计算积分。
+// - 文本、结果与积分数值全部来自核心日志，不重新计算积分；
+// - 一个批次开始/结束时归档上一批，避免新批次把旧记录覆盖。
 package com.dayu.zhishui.bridge
 
+import android.content.Context
 import com.dayu.zhishui.TaskRunRepository
 import com.dayu.zhishui.bridge.pigeon.TaskRunRecord
 import com.dayu.zhishui.ui.TaskLogFormatter
@@ -19,48 +20,103 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 运行记录时间线：与核心日志一一对应的（文本, 时间）。 */
+/** 运行记录时间线：与核心日志一一对应的（文本, 时间），并持久化保留历史批次。 */
 object TaskRunTimeline {
-    data class Entry(val line: String, val time: String)
-
-    private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    private val timeFormat = SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault())
     private val scope: CoroutineScope by lazy {
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     }
 
-    private var entries: List<Entry> = emptyList()
+    private var current: List<TaskRunLogEntry> = emptyList()
+    private var history: List<TaskRunLogEntry> = emptyList()
+    private var store: TaskRunHistoryStore? = null
     private var job: Job? = null
+
+    /** 清空后，核心日志仍会因快照请求再次传入；记住这一份以免记录立即复活。 */
+    private var clearedLines: List<String>? = null
 
     /** 应用启动时调用一次；持续观察核心任务状态，保证后台期间的时间也准确。 */
     @Synchronized
-    fun start() {
+    fun start(context: Context) {
         if (job != null) return
+        val historyStore = TaskRunHistoryStore(context)
+        store = historyStore
+        current = historyStore.loadCurrent()
+        history = historyStore.loadHistory()
         job = scope.launch {
-            TaskRunRepository.state.collect { state -> observe(state.logs) }
+            TaskRunRepository.state.collect { state ->
+                observe(state.logs, running = state.running)
+            }
         }
     }
 
     /**
      * 同步核心日志。可重复调用（同一份日志不会重置时间）；
-     * 日志为空表示新批次开始，时间线清空。
+     * 运行开始时日志为空表示新批次，先把上一批归档到历史，再开始新批次。
      */
     @Synchronized
-    fun observe(lines: List<String>, now: String = timeFormat.format(Date())) {
+    fun observe(
+        lines: List<String>,
+        running: Boolean = false,
+        now: String = timeFormat.format(Date())
+    ) {
+        if (clearedLines != null) {
+            if (lines == clearedLines) return
+            clearedLines = null
+        }
         if (lines.isEmpty()) {
-            entries = emptyList()
+            if (running) {
+                archiveCurrent()
+            }
             return
         }
+        // 兜底：事件流断档后直接收到新批次第一行（同一固定表头）时，先归档旧批次。
+        if (running &&
+            current.isNotEmpty() &&
+            lines.size == 1 &&
+            lines[0].startsWith(BATCH_HEADER_PREFIX) &&
+            current.none { it.line == lines[0] }
+        ) {
+            archiveCurrent()
+        }
         val times = alignTaskLogTimes(
-            previousLines = entries.map { it.line },
-            previousTimes = entries.map { it.time },
+            previousLines = current.map { it.line },
+            previousTimes = current.map { it.time },
             newLines = lines,
             now = now
         )
-        entries = lines.mapIndexed { index, line -> Entry(line, times[index]) }
+        val next = lines.mapIndexed { index, line -> TaskRunLogEntry(line, times[index]) }
+        if (next == current) return
+        current = next
+        store?.saveCurrent(current)
     }
 
     @Synchronized
-    fun snapshot(): List<Entry> = entries
+    fun snapshot(): List<TaskRunLogEntry> =
+        (history + current).takeLast(TaskRunHistoryStore.MAX_VISIBLE_RECORDS)
+
+    /**
+     * 清空本机保存的全部运行记录（不影响账号、积分或正在执行的任务）。
+     * 调用方必须保证当前没有任务在运行；运行中的实时状态由核心持有。
+     */
+    @Synchronized
+    fun clear() {
+        current = emptyList()
+        history = emptyList()
+        clearedLines = TaskRunRepository.state.value.logs
+        store?.clear()
+    }
+
+    @Synchronized
+    private fun archiveCurrent() {
+        if (current.isEmpty()) return
+        history = (history + current).takeLast(TaskRunHistoryStore.MAX_STORED_RECORDS)
+        current = emptyList()
+        store?.saveHistory(history)
+        store?.saveCurrent(emptyList())
+    }
+
+    private const val BATCH_HEADER_PREFIX = "===== 首页任务中心"
 }
 
 /**

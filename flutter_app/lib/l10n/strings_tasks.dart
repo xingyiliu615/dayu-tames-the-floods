@@ -5,6 +5,9 @@
 // - 状态副标题/说明：原 Compose 工程 ui/TaskScreen.kt
 abstract final class TasksStrings {
   static const String tasksTitle = '任务';
+  static const String taskRunningTopBar = '任务运行中，打开任务页查看进度';
+  static String taskRunningTopBarGained(int gained) =>
+      '任务运行中，已确认 +$gained 积分，打开任务页查看进度';
   static const String statusTitle = '今日任务';
   static const String runnableAccountsLabel = '可运行账号';
   static const String runnableAccountsUnit = '个';
@@ -68,6 +71,14 @@ abstract final class TasksStrings {
   static const String recordsEmptyMessage = '运行一次任务后，这里会按账号显示结果与已核验的积分变化。';
   static String expandRecords(int count) => '展开全部 $count 条记录';
   static const String collapseRecords = '收起记录';
+  static const String recordsClear = '清空运行记录';
+  static const String recordsClearAction = '清空';
+  static const String recordsClearTitle = '清空运行记录？';
+  static const String recordsClearMessage = '将删除本机保存的全部任务运行记录，不影响账号、积分与任务执行。';
+  static const String recordsClearConfirm = '清空';
+  static const String recordsCleared = '运行记录已清空';
+  static const String recordsClearRunning = '任务运行中，结束后再清空运行记录';
+  static const String recordsClearFailed = '清空失败：';
   static const String recordFailure = '失败';
   static const String recordVerified = '已核验积分变化';
   static const String recordSuccess = '已确认';

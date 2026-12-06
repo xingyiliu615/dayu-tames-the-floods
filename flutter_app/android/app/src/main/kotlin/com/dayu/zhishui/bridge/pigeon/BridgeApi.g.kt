@@ -3719,6 +3719,8 @@ interface TaskApi {
   suspend fun startTasks(): TaskStartResult
   suspend fun currentTaskRun(): TaskRunSnapshot
   suspend fun taskOverview(): TaskOverview
+  /** 清空本机保存的全部运行记录；任务运行中由原生拒绝。 */
+  suspend fun clearTaskRunHistory()
 
   companion object {
     /** The codec used by TaskApi. */
@@ -3805,6 +3807,24 @@ interface TaskApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.taskOverview())
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.TaskApi.clearTaskRunHistory$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.clearTaskRunHistory()
+                listOf(null)
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)
               }

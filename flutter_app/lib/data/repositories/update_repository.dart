@@ -117,7 +117,7 @@ class FakeUpdateRepository implements UpdateRepository {
     this.scenario, {
     this.checkResult,
     this.policy,
-    this.source = UpdateSourceEnum.auto,
+    this.source = UpdateSourceEnum.gitee,
     this.autoCheckResult,
     this.version = '5.5.0',
   });
@@ -191,8 +191,9 @@ class FakeUpdateRepository implements UpdateRepository {
       guardUnit(() => resolveFakeUnit(scenario));
 
   @override
-  Future<Result<UpdateSourceEnum>> readUpdateSource() =>
-      guard(() => resolveFake(scenario, data: () => source, empty: () => source));
+  Future<Result<UpdateSourceEnum>> readUpdateSource() => guard(
+    () => resolveFake(scenario, data: () => source, empty: () => source),
+  );
 
   @override
   Future<Result<void>> setUpdateSource(UpdateSourceEnum source) =>
@@ -210,7 +211,8 @@ class FakeUpdateRepository implements UpdateRepository {
       guardUnit(() => resolveFakeUnit(scenario));
 
   @override
-  Future<Result<void>> installUpdate() => guardUnit(() => resolveFakeUnit(scenario));
+  Future<Result<void>> installUpdate() =>
+      guardUnit(() => resolveFakeUnit(scenario));
 
   @override
   Future<Result<void>> clearUpdateCache() =>

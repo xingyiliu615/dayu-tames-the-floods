@@ -28,7 +28,6 @@ import 'package:dayu_zhishui/data/repositories/wallet_repository.dart';
 import 'package:dayu_zhishui/features/legal/consent_store.dart';
 import 'package:dayu_zhishui/l10n/strings.dart';
 import 'package:dayu_zhishui/l10n/strings_legal.dart';
-import 'package:dayu_zhishui/l10n/strings_login.dart';
 import 'package:dayu_zhishui/theme/theme.dart';
 
 import '../../support/fake_native_entry_source.dart';
@@ -137,8 +136,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(LegalStrings.welcomeTitle), findsOneWidget);
-    expect(find.text(LoginStrings.phoneLabel), findsWidgets);
-    // 「暂不登录，先看看」固定在底部，不随表单滚动。
+    expect(find.text(LegalStrings.welcomeLoginCta), findsOneWidget);
+    // 「暂不登录，先看看」固定在底部，不随内容滚动。
     expect(find.text(LegalStrings.welcomeLater), findsOneWidget);
     expect(find.text(AppStrings.homeTitle), findsNothing);
     expect(spy.calls, isEmpty, reason: '欢迎页发生了网络调用：${spy.names}');

@@ -19,8 +19,8 @@ final updateControllerProvider =
 class UpdateState {
   const UpdateState({
     this.version = '',
-    this.policy = AutoUpdateCheckEnum.daily,
-    this.source = UpdateSourceEnum.auto,
+    this.policy = AutoUpdateCheckEnum.onOpen,
+    this.source = UpdateSourceEnum.gitee,
     this.checking = false,
     this.statusText = MeStrings.updateStatusIdle,
     this.result,

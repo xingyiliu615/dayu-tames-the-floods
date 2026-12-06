@@ -12,16 +12,19 @@ class ScriptedTaskRepository implements TaskRepository {
     this.riskConfirmed = true,
     Result<TaskStartResult>? startResult,
     Result<void>? confirmResult,
+    Result<void>? clearResult,
   }) : overview = overview ?? fakeTaskOverview(),
        snapshot = snapshot ?? fakeTaskRunEmpty(),
        startResult = startResult ?? Ok<TaskStartResult>(fakeTaskStartResult()),
-       confirmResult = confirmResult ?? const Ok<void>(null);
+       confirmResult = confirmResult ?? const Ok<void>(null),
+       clearResult = clearResult ?? const Ok<void>(null);
 
   TaskOverview overview;
   TaskRunSnapshot snapshot;
   bool riskConfirmed;
   Result<TaskStartResult> startResult;
   Result<void> confirmResult;
+  Result<void> clearResult;
 
   /// 下一次 `taskOverview` 返回该值后清空（用于账号切换/运行结束后的刷新）。
   TaskOverview? nextOverview;
@@ -31,6 +34,7 @@ class ScriptedTaskRepository implements TaskRepository {
 
   int startCalls = 0;
   int confirmCalls = 0;
+  int clearCalls = 0;
 
   @override
   Future<Result<bool>> isRiskConfirmed() async => Ok<bool>(riskConfirmed);
@@ -61,5 +65,21 @@ class ScriptedTaskRepository implements TaskRepository {
       overview = next;
     }
     return Ok(overview);
+  }
+
+  @override
+  Future<Result<void>> clearRunHistory() async {
+    clearCalls++;
+    if (clearResult case Ok()) {
+      snapshot = TaskRunSnapshot(
+        running: snapshot.running,
+        totalGained: snapshot.totalGained,
+        logs: const <String>[],
+        lanes: snapshot.lanes,
+        result: snapshot.result,
+        records: const <TaskRunRecord>[],
+      );
+    }
+    return clearResult;
   }
 }

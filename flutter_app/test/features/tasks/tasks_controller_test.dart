@@ -189,4 +189,52 @@ void main() {
       expect(container.read(tasksControllerProvider).canRunNow, isFalse);
     });
   });
+
+  group('TasksController 运行记录', () {
+    test('清空记录后刷新为空并返回成功文案', () async {
+      final repository = ScriptedTaskRepository(snapshot: fakeTaskRun());
+      final container = buildTasksContainer(repository);
+      final controller = container.read(tasksControllerProvider.notifier);
+      await controller.load();
+      expect(container.read(tasksControllerProvider).records, isNotEmpty);
+
+      final result = await controller.clearRecords();
+
+      expect(repository.clearCalls, 1);
+      expect(result.isError, isFalse);
+      expect(result.message, TasksStrings.recordsCleared);
+      expect(container.read(tasksControllerProvider).records, isEmpty);
+    });
+
+    test('任务运行中不调用清空通道', () async {
+      final repository = ScriptedTaskRepository(snapshot: fakeTaskRunRunning());
+      final container = buildTasksContainer(repository);
+      final controller = container.read(tasksControllerProvider.notifier);
+      await controller.load();
+
+      final result = await controller.clearRecords();
+
+      expect(repository.clearCalls, 0);
+      expect(result.isError, isTrue);
+      expect(result.message, TasksStrings.recordsClearRunning);
+    });
+
+    test('清空失败保留原记录并返回错误', () async {
+      final repository = ScriptedTaskRepository(
+        snapshot: fakeTaskRun(),
+        clearResult: const Err<void>(
+          AppError(AppErrorCode.unknown, '磁盘不可用', 'UNKNOWN'),
+        ),
+      );
+      final container = buildTasksContainer(repository);
+      final controller = container.read(tasksControllerProvider.notifier);
+      await controller.load();
+
+      final result = await controller.clearRecords();
+
+      expect(result.isError, isTrue);
+      expect(result.message, contains(TasksStrings.recordsClearFailed));
+      expect(container.read(tasksControllerProvider).records, isNotEmpty);
+    });
+  });
 }

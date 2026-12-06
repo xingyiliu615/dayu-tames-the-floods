@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
 import 'package:dayu_zhishui/features/me/update_controller.dart';
+import 'package:dayu_zhishui/features/me/update_prompt_store.dart';
 import 'package:dayu_zhishui/l10n/strings_me.dart';
 import 'package:dayu_zhishui/theme/app_tokens.dart';
 import 'package:dayu_zhishui/widgets/widgets.dart';
@@ -252,9 +253,7 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 '${MeStrings.updateDownloadFailed}${state.downloadMessage}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.error,
-                ),
+                style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
               ),
             ],
             if (installed) ...[
@@ -314,7 +313,12 @@ class _UpdatePageState extends ConsumerState<UpdatePage> {
         confirmText: MeStrings.updateDownloadAndInstall,
         cancelText: MeStrings.updateLater,
       );
-      if (download == true) await _startDownload(controller);
+      if (download != true) {
+        // 与自动检查共用同一条「稍后」冷却，避免回到首页又立刻弹出。
+        await UpdatePromptStore.suppressForDay();
+        return;
+      }
+      await _startDownload(controller);
       return;
     }
     await showCommonDialog(

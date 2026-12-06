@@ -19,8 +19,8 @@ object BridgeRegistrar {
         val appContext = activity.applicationContext
         // 通知权限：启动设备/任务成功后申请（对应原 ConfigActivity.runWithNotificationPermission）。
         val permissions = BridgePermissions(activity)
-        // 会话 6：从应用启动就观察任务日志，回前台/切页后运行记录的时间仍准确。
-        TaskRunTimeline.start()
+        // 会话 6/P14：从应用启动就观察任务日志；运行记录持久化到本机，重启后仍可查看。
+        TaskRunTimeline.start(appContext)
         LoginApi.setUp(messenger, LoginApiImpl(appContext))
         AccountApi.setUp(messenger, AccountApiImpl(appContext))
         DeviceApi.setUp(messenger, DeviceApiImpl(appContext, permissions))

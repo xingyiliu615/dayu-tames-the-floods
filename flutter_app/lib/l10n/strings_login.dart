@@ -9,6 +9,30 @@ abstract final class LoginStrings {
   static const String subtitle = '用手机号短信登录，额度、积分与任务随登录可用。';
 
   static const String action = '登录';
+  static const String confirm = '确定';
+  static const String confirmAndLogin = '确定并登录';
+
+  // ============================ 三级步骤 ============================
+  static const String stepPhoneTitle = '输入手机号';
+  static const String stepPhoneDescription = '用于接收短信验证码；号码只在本机校验，不会写入日志。';
+  static const String stepCaptchaTitle = '输入图形验证码';
+  static const String stepCaptchaDescription = '填写图片中的数字，用来确认本次操作由你发起。';
+  static const String stepSmsTitle = '输入短信验证码';
+  static const String stepSmsDescription = '短信已发送，请填写收到的数字验证码。';
+
+  static String stepOf(int current, int total) => '第 $current 步，共 $total 步';
+  static const String stepDone = '已完成';
+  static const String stepPending = '待填写';
+  static const String stepPhoneShort = '手机号';
+  static const String stepCaptchaShort = '图形码';
+  static const String stepSmsShort = '短信码';
+  static const String schemePreview = '登录页设计方案（仅调试版）';
+  static const String backStep = '返回上一步';
+  static const String backToPhone = '返回手机号';
+  static const String cancelLogin = '取消登录';
+  static const String changePhone = '修改手机号';
+  static String sentTo(String maskedPhone) =>
+      maskedPhone.isEmpty ? stepSmsDescription : '验证码已发送至 $maskedPhone。';
 
   static const String phoneLabel = '手机号';
   static const String phoneHint = '请输入 11 位手机号';

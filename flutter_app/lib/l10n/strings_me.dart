@@ -141,16 +141,18 @@ abstract final class MeStrings {
   static const String updateChecking = '正在检查更新…';
   static const String updatePolicy = '自动检查更新';
   static const String updatePolicyOff = '关闭';
-  static const String updatePolicyOnOpen = '每天一次（打开应用时）';
+  static const String updatePolicyOnOpen = '每次打开应用时（推荐）';
   static const String updatePolicyDaily = '每天一次';
   static const String updatePolicyWeekly = '每周一次';
-  static const String updatePolicySheetMessage = '打开应用时，按所选频率检查新版本；自动检查最多每 24 小时一次。';
+  static const String updatePolicySheetMessage =
+      '默认每次打开应用时检查一次；选择「稍后」后 24 小时内不再弹出提示。';
   static const String updatePolicySaved = '自动检查频率已保存';
   static const String updateSource = '更新源';
   static const String updateSourceAuto = '自动（两源取较高版本）';
   static const String updateSourceGithub = 'GitHub Releases';
-  static const String updateSourceGitee = 'Gitee Releases';
-  static const String updateSourceHint = '自动会依次尝试 GitHub 与 Gitee（每源约 8 秒）；两源都成功时取版本更高者。';
+  static const String updateSourceGitee = 'Gitee Releases（默认）';
+  static const String updateSourceHint =
+      '默认使用 Gitee；自动会依次尝试 GitHub 与 Gitee（每源约 8 秒），两源都成功时取版本更高者。';
   static const String updateSourceSaved = '更新源已保存';
   static const String updateAvailableTitle = '发现新版本';
   static const String updateNotesFallback = '暂无更新说明。';

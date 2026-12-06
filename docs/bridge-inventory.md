@@ -2,7 +2,7 @@
 
 > **来源**：契约 `flutter_app/pigeons/bridge_api.dart`（Pigeon 30.0.4，见 `flutter_app/pubspec.yaml:48`）；Kotlin 适配层 `flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/bridge/`（下文简写为 `bridge/`）；Dart 调用层 `flutter_app/lib/data/`（`repositories/**`、`providers.dart`、`app_error.dart`、`result.dart`）与页面 `flutter_app/lib/features/**`、`flutter_app/lib/app/**`。
 >
-> **编号规则**：严格按 `bridge_api.dart` 的声明顺序，每个 `@HostApi` 方法或 `@EventChannelApi` 事件流一条，从 B-001 起连续编号。共 **53 个 HostApi 方法**（10 个 `@HostApi` 类：Login 4、Account 6、Device 8、Scan 2、Wallet 8、Score 1、Task 5、Stats 3、Settings 10、Update 6）**+ 4 个事件流 = 57 条**，无跳号。
+> **编号规则**：严格按 `bridge_api.dart` 的声明顺序，每个 `@HostApi` 方法或 `@EventChannelApi` 事件流一条，从 B-001 起连续编号。共 **54 个 HostApi 方法**（10 个 `@HostApi` 类：Login 4、Account 6、Device 8、Scan 2、Wallet 8、Score 1、Task 6、Stats 3、Settings 10、Update 6）**+ 4 个事件流 = 58 条**。P14 的 `TaskApi.clearTaskRunHistory()` 按时间追加为 B-058，不重排既有编号。
 >
 > **与旧 B 编号的关系**：旧 `docs/bridge-coverage.md` 的 B-001~B-049 按「UI 动作」聚合编号（一个动作可能覆盖多个通道方法）；本文改为「每个通道方法一个编号」，旧编号不再作为契约索引。旧 B-001~B-032 整体被本文取代；旧 B-033~B-049 的逐条对照见附录。
 >
@@ -75,7 +75,7 @@
 |---|---|---|---|---|---|---|
 | B-029 | `loadScoreOverview() → List<ScoreAccountOverview>` | `lib/features/quota/score_controller.dart:48` | `ScoreApiImpl.loadScoreOverview`（`ScoreApiImpl.kt:21`） | `AccountStore.list`、`AccountStore.getCurrent`、`IlifeApi.missionLstWithToken`、`IlifeApi.scoreLstWithToken`、`TokenValidity.expiredMessage`、`ScoreUiStateFactory.from` | `withContext(IO)`；每个账号 2 个请求串行，各自 `IlifeApi` 线程 | —（逐账号失败写入 `message` 字段，不抛） |
 
-### 2.7 TaskApi（B-030~B-034）
+### 2.7 TaskApi（B-030~B-034、B-058）
 
 | 编号 | 通道方法（签名） | Dart 调用方（页面/provider，文件路径） | Kotlin 适配类.方法（文件:行） | 所调用的核心类.方法 | 线程模型 | 错误码 |
 |---|---|---|---|---|---|---|
@@ -84,6 +84,7 @@
 | B-032 | `startTasks() → TaskStartResult` | `lib/features/tasks/tasks_controller.dart:145` `TasksController.run()` | `TaskApiImpl.startTasks`（`TaskApiImpl.kt:34`） | `TaskMissionPlanner.dailyPoints`（先读今日完成度）、`TaskForegroundService.start(context, skipPhones)`、`BridgePermissions.requestNotificationsIfNeeded` | Pigeon 主线程；`start` 与权限 `withContext(Main)`。Service 的 `onStartCommand` 在主线程，账号通道由 `IlifeApi` 线程回调、`mainHandler.postDelayed` 串行推进 | `ALREADY_COMPLETED` 表示今日已领完，不启动服务 |
 | B-033 | `currentTaskRun() → TaskRunSnapshot` | `lib/features/tasks/tasks_controller.dart:82`、`:194` | `TaskApiImpl.currentTaskRun`（`TaskApiImpl.kt:57`） | `TaskRunRepository.state.value`、`snapshotOf()` → `TaskRunTimeline.observe/snapshot`、`TaskLogFormatter.readableText` | `withContext(IO)`；快照读取与脱敏在 IO | — |
 | B-034 | `taskOverview() → TaskOverview` | `lib/features/tasks/tasks_controller.dart:75`、`:202` | `TaskApiImpl.taskOverview`（`TaskApiImpl.kt:62`） | `TaskUiStateFactory.from`、`AccountStore.list`、`TaskRunRepository.state.value`、`TaskMissionPlanner.dailyPoints`（并行读取 mission+acc-score） | `withContext(IO)`；每平台 7 秒超时，返回 dailyKnown/dailyTotalPoints/dailyEarnedPoints/dailyComplete 等 | — |
+| B-058 | `clearTaskRunHistory() → void` | `lib/features/tasks/tasks_controller.dart` 的 `clearRecords()`（任务页「清空」） | `TaskApiImpl.clearTaskRunHistory`（`TaskApiImpl.kt`） | `TaskRunTimeline.clear` → `TaskRunHistoryStore.clear`；运行中直接拒绝，不触碰核心任务状态 | `withContext(IO)` | `INVALID_INPUT`（任务运行中） |
 
 ### 2.8 StatsApi（B-035~B-037）
 
@@ -124,7 +125,7 @@
 | 编号 | 通道方法（签名） | Dart 调用方（页面/provider，文件路径） | Kotlin 适配类.方法（文件:行） | 所调用的核心类.方法 | 线程模型 | 错误码 |
 |---|---|---|---|---|---|---|
 | B-054 | `watchDeviceState() → Stream<DeviceControlState>` | `lib/features/home/home_controller.dart:29` `DeviceStateRepository.watch()` | `DeviceStateStreamHandler.onListen`（`EventStreams.kt:39`） | `WaterControlState.state.collect` | `CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)`；`StateFlow` 订阅即发当前值（等效 replay=1）；`onCancel` 取消 job | —（无错误载荷） |
-| B-055 | `watchTaskRun() → Stream<TaskRunSnapshot>` | `lib/features/tasks/tasks_controller.dart:28` `TaskRunRepository.watch()` | `TaskRunStreamHandler.onListen`（`EventStreams.kt:62`） | `TaskRunRepository.state.collect`、`snapshotOf()`（脱敏 + `TaskRunTimeline`） | `Dispatchers.Main.immediate`；核心写入经 `TaskRunRepository` 的 `mainHandler` 归一主线程；`StateFlow` 订阅即发当前值；`onCancel` 取消 | — |
+| B-055 | `watchTaskRun() → Stream<TaskRunSnapshot>` | `lib/features/tasks/tasks_controller.dart:28`、`lib/features/tasks/task_activity.dart` `TaskActivityController` | `TaskRunStreamHandler.onListen`（`EventStreams.kt:71`） | `TaskRunRepository.state.collect`、`snapshotOf()`（脱敏 + `TaskRunTimeline`）；记录由 `TaskRunHistoryStore` 持久化 | `Dispatchers.Main.immediate`；核心写入经 `TaskRunRepository` 的 `mainHandler` 归一主线程；`StateFlow` 订阅即发当前值；`onCancel` 取消 | — |
 | B-056 | `watchLoginStatus() → Stream<List<AccountLoginStatus>>` | `lib/features/me/me_controller.dart:31` `LoginStatusRepository.watch()` | `LoginStatusStreamHandler.onListen`（`EventStreams.kt:77`） | `LoginStatusStore.changes.collect`、`AccountStore.list`、`LoginStatusStore.status` | `Dispatchers.Main.immediate`；每次 `LoginStatusStore.record` 推全量账号状态；`StateFlow(revision)` 订阅即发一次；`onCancel` 取消 | — |
 | B-057 | `watchUpdateStatus() → Stream<UpdateCheckResult>` | `lib/features/me/update_controller.dart:75` `UpdateRepository.watchStatus()` | `UpdateStatusStreamHandler.onListen`（`EventStreams.kt:101`） | `UpdateStatusBus.events.collect`（由 `UpdateApiImpl.performCheck` emit） | `Dispatchers.Main.immediate`；`tryEmit` 来自 IO；`replay=1`、`extraBufferCapacity=1`；`onCancel` 取消 | — |
 
@@ -143,7 +144,7 @@
 
 - **数据源**：`TaskRunRepository.state`（`TaskRunRepository.kt:139`，`StateFlow<TaskRunState>`）。
 - **推送时机**：`start/appendLog/updateLane/completeLane/finish/cancel/fail` 经 `mutate` 写入；非主线程写入会 `mainHandler.post`（`TaskRunRepository.kt:174-180`）。
-- **内容适配**：每条事件都经 `snapshotOf` 脱敏手机号，并用 `TaskRunTimeline` 补记录时间；不重算积分。
+- **内容适配**：每条事件都经 `snapshotOf` 脱敏手机号，并用 `TaskRunTimeline` 补记录时间；P14 起记录写入 `task_run_history`（新键），重启后保留，`clearTaskRunHistory()` 可清空；不重算积分。
 - **replay**：无显式 replay；`StateFlow` 订阅即发当前快照。
 - **取消**：`onCancel` 取消收集 job；Dart `TasksController` dispose 时取消订阅。
 

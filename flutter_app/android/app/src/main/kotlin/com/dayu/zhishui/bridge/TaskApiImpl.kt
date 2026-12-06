@@ -91,8 +91,7 @@ class TaskApiImpl(
     }
 
     /** 可运行账号统计 + 今日积分完成度（全部网络读取在 IO 线程，DTO 只带脱敏结果）。 */
-    override suspend fun taskOverview(): TaskOverview = withContext(Dispatchers.IO) {
-        val run = TaskRunRepository.state.value
+    override suspend fun taskOverview(): TaskOverview = withContext(Dispatchers.IO) {        val run = TaskRunRepository.state.value
         val accounts = AccountStore.list(context)
         val withToken = accounts.filter { it.hasToken() || it.hasAppToken() }
         val infos = TaskDailyInspector.inspect(withToken)
@@ -132,6 +131,13 @@ class TaskApiImpl(
         )
     }
 
+    override suspend fun clearTaskRunHistory() = withContext(Dispatchers.IO) {
+        if (TaskRunRepository.state.value.running) {
+            throw BridgeError.invalid("任务运行中，结束后再清空运行记录")
+        }
+        TaskRunTimeline.clear()
+    }
+
 }
 
 /** 兜底：11 位、1 开头的数字串按手机号处理（任务日志本身不含设备号/订单号）。 */
@@ -148,7 +154,7 @@ internal fun snapshotOf(context: Context, state: TaskRunState): TaskRunSnapshot 
         return mobileLike.replace(out) { maskPhone(it.value) }
     }
     // 记录时间线：幂等同步，保证无论事件流还是主动拉取都能拿到带时间的记录。
-    TaskRunTimeline.observe(state.logs)
+    TaskRunTimeline.observe(state.logs, running = state.running)
     return TaskRunSnapshot(
         running = state.running,
         totalGained = state.totalGained.toLong(),

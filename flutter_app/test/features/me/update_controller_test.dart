@@ -10,6 +10,14 @@ import 'package:dayu_zhishui/features/me/update_controller.dart';
 import 'package:dayu_zhishui/l10n/strings_me.dart';
 
 void main() {
+  test('默认每次打开应用检查，默认更新源为 Gitee', () {
+    final container = _container(FakeUpdateRepository(FakeScenario.data));
+    final state = container.read(updateControllerProvider);
+
+    expect(state.policy, AutoUpdateCheckEnum.onOpen);
+    expect(state.source, UpdateSourceEnum.gitee);
+  });
+
   test('加载当前版本与自动检查策略', () async {
     final container = _container(
       FakeUpdateRepository(

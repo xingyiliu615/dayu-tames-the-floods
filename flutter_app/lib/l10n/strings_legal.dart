@@ -66,6 +66,9 @@ abstract final class LegalStrings {
   // ============================ 欢迎 / 登录引导 ============================
   static const String welcomeTitle = '欢迎使用';
   static const String welcomeBody = '用手机号短信登录后，即可查看额度与消费统计、控制饮水设备并运行积分任务。';
+  static const String welcomeLoginTitle = '登录账户';
+  static const String welcomeLoginBody = '手机号 → 图形验证码 → 短信验证码，三步完成登录。';
+  static const String welcomeLoginCta = '使用手机号登录';
   static const String welcomeLater = '暂不登录，先看看';
   static const String welcomeLaterMessage = '未登录也可以先浏览界面；登录入口在「我的」页。';
   static const String welcomePrivacyLink = '阅读隐私说明';

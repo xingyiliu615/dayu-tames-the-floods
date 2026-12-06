@@ -348,6 +348,12 @@ class SpyTaskRepository implements TaskRepository {
 
   @override
   Future<Result<TaskOverview>> taskOverview() => _inner.taskOverview();
+
+  @override
+  Future<Result<void>> clearRunHistory() {
+    _spy.record('task.clearRunHistory');
+    return _inner.clearRunHistory();
+  }
 }
 
 class SpyTaskRunRepository implements TaskRunRepository {

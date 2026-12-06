@@ -166,3 +166,20 @@
 
 实现与参数见 `docs/PROGRESS.md` 的 P12 记录；通知文案在 `WaterNotificationTextFormatter.kt` / `TaskNotificationTextFormatter.kt`，构建在 `AppNotifications.java` / `TaskNotifications.kt`。
 
+## 9. 登录三级步骤（P14）
+
+> 目标：与首页同一套 MD3 视觉层级，而不是把三个输入框堆在一张长表单里。
+> 详细方案、交互与截图见 `docs/login-redesign.md`。
+
+| 项目 | 取值 / 实现 | 落点 |
+|---|---|---|
+| 步骤 | 手机号 → 图形验证码 → 短信验证码；每步一个输入框 | `LoginStep` / `LoginController` |
+| 步骤操作 | 每步「确定」+「返回上一级」；第 1 步返回即退出 | `LoginStepActions` |
+| 顶部进度 | 三段 `LinearProgressIndicator`（方案 A）/ 三级摘要（B）/ 时间线（C）/ 大号编号（D） | `lib/features/login/schemes/` |
+| 容器 | 官方 `CommonCard`（surfaceContainerHigh）+ 主操作 `FilledButton`，无阴影、无自绘形状 | `CommonCard` / `FilledButton` |
+| 焦点 | 进入下一步自动聚焦；图形码刷新后回到图形码输入框 | `LoginPage` |
+| 文案 | 步骤标题/说明/按钮/隐私说明全部在 `strings_login.dart` | `lib/l10n/strings_login.dart` |
+| 方案开关 | 发布版默认 `flow`；`--dart-define=LOGIN_SCHEME=...` 预览；debug 顶栏切换 | `login_scheme.dart` |
+| 动效 | 步骤切换 200ms（`Durations.short4`），系统移除动画时 0ms；无循环动画 | `LoginPage` |
+| 无障碍 | 错误 liveRegion、按钮启用态语义、触控 ≥48dp、200% 字体不截断 | 组件测试 + 设计审查 |
+| 与欢迎页 | 欢迎页不再内嵌旧表单，统一进入 `LoginPage` | `welcome_page.dart` |

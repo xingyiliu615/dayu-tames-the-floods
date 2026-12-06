@@ -40,10 +40,13 @@ class LoginController extends Notifier<LoginState> {
   void setPhone(String value) {
     final phone = value.trim();
     if (phone == state.phone) return;
-    // 沿用原 LoginActivity：手机号变化后需要重新发送短信。
+    // 沿用原 LoginActivity：手机号变化后需要重新发送短信；旧图形码也不能复用。
     state = state.copyWith(
       phone: phone,
+      step: LoginStep.phone,
       smsSent: false,
+      resendRemaining: 0,
+      clearCaptcha: true,
       clearCaptchaError: true,
       clearSendError: true,
       clearLoginError: true,
@@ -61,6 +64,66 @@ class LoginController extends Notifier<LoginState> {
   void setSmsCode(String value) {
     state = state.copyWith(smsCode: value.trim(), clearLoginError: true);
   }
+
+  /// 返回上一级；手机号步骤不处理（由页面决定退出）。
+  void backStep() {
+    final previous = switch (state.step) {
+      LoginStep.phone => null,
+      LoginStep.captcha => LoginStep.phone,
+      LoginStep.sms => LoginStep.captcha,
+    };
+    if (previous != null) state = state.copyWith(step: previous);
+  }
+
+  /// 步骤卡片回退（点击已完成的步骤）。
+  void goToStep(LoginStep step) {
+    if (step.index >= state.step.index) return;
+    state = state.copyWith(step: step);
+  }
+
+  /// 手机号步骤的「确定」：校验通过后加载图形码并进入下一步。
+  Future<LoginActionResult?> confirmPhone() async {
+    if (!state.phoneValid) {
+      return const LoginActionResult(
+        success: false,
+        message: LoginStrings.phoneError,
+      );
+    }
+    final result = await loadCaptcha();
+    if (!ref.mounted || result == null) return result;
+    if (result.success) state = state.copyWith(step: LoginStep.captcha);
+    return result;
+  }
+
+  /// 图形码步骤的「确定」：发送短信并进入最后一步。
+  Future<LoginActionResult?> confirmCaptcha() async {
+    if (state.smsSent) {
+      state = state.copyWith(step: LoginStep.sms);
+      return const LoginActionResult(
+        success: true,
+        message: LoginStrings.smsSent,
+      );
+    }
+    if (!state.captchaLoaded) {
+      return const LoginActionResult(
+        success: false,
+        message: LoginStrings.captchaInvalid,
+      );
+    }
+    if (state.graphCode.isEmpty) {
+      return const LoginActionResult(
+        success: false,
+        message: LoginStrings.graphCodeError,
+      );
+    }
+    final result = await sendSms();
+    if (!ref.mounted || result == null) return result;
+    if (result.success) state = state.copyWith(step: LoginStep.sms);
+    return result;
+  }
+
+  /// 短信步骤的「确定并登录」。
+  Future<LoginActionResult?> confirmSms() => login();
 
   Future<LoginActionResult?> loadCaptcha() async {
     if (state.loadingCaptcha) return null;

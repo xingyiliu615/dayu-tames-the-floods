@@ -39,6 +39,12 @@ class UpdateApiImpl(private val context: Context) : UpdateApi {
     private val preferences get() = context.getSharedPreferences("app_updates", 0)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /**
+     * 本次进程启动时刻。“每次打开应用时”以冷启动为一次：
+     * 只要上次检查发生在上一次进程里，就重新检查；同一次启动内回前台不重复请求。
+     */
+    private val processStartedAt = System.currentTimeMillis()
+
     @Volatile
     private var downloadJob: Job? = null
 
@@ -56,7 +62,14 @@ class UpdateApiImpl(private val context: Context) : UpdateApi {
     override suspend fun checkUpdateIfDue(): AutoCheckResult = withContext(Dispatchers.IO) {
         if (!hasNetwork()) return@withContext AutoCheckResult(checked = false, result = null)
         val policy = readPolicy()
-        if (!policy.isDue(System.currentTimeMillis(), preferences.getLong("last_attempt", 0L))) {
+        val lastAttempt = preferences.getLong("last_attempt", 0L)
+        // ON_OPEN 每次冷启动检查一次；DAILY/WEEKLY 仍按 24 小时/7 天下限。
+        val due = if (policy == AutoUpdateCheck.ON_OPEN) {
+            lastAttempt < processStartedAt
+        } else {
+            policy.isDue(System.currentTimeMillis(), lastAttempt)
+        }
+        if (!due) {
             return@withContext AutoCheckResult(checked = false, result = null)
         }
         preferences.edit().putLong("last_attempt", System.currentTimeMillis()).apply()
@@ -185,11 +198,11 @@ class UpdateApiImpl(private val context: Context) : UpdateApi {
 
     private fun readPolicy(): AutoUpdateCheck =
         AutoUpdateCheck.entries.firstOrNull { it.name == preferences.getString("policy", null) }
-            ?: AutoUpdateCheck.DAILY
+            ?: AutoUpdateCheck.ON_OPEN
 
     private fun readSource(): UpdateSource =
         UpdateSource.entries.firstOrNull { it.name == preferences.getString("source", null) }
-            ?: UpdateSource.AUTO
+            ?: UpdateSource.GITEE
 
     private fun performCheck(source: UpdateSource): UpdateCheckResult {
         val release = try {

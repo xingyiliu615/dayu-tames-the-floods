@@ -19,6 +19,8 @@ import 'package:dayu_zhishui/app/nav_bar_scope.dart';
 import 'package:dayu_zhishui/features/home/home_page.dart';
 import 'package:dayu_zhishui/features/me/me_page.dart';
 import 'package:dayu_zhishui/features/me/update_controller.dart';
+import 'package:dayu_zhishui/features/me/update_prompt_store.dart';
+import 'package:dayu_zhishui/features/tasks/task_activity.dart';
 import 'package:dayu_zhishui/features/tasks/tasks_page.dart';
 import 'package:dayu_zhishui/l10n/strings.dart';
 import 'package:dayu_zhishui/l10n/strings_me.dart';
@@ -64,6 +66,8 @@ class _AppShellState extends ConsumerState<AppShell>
     _nativeEntries = ref.read(nativeEntrySourceProvider);
     _nativeEntrySub = _nativeEntries!.entries.listen(_applyNativeEntry);
     unawaited(_consumeInitialEntry());
+    // 应用级任务同步：不依赖任务页是否打开，结束时也能刷新首页额度/统计。
+    ref.read(taskActivityProvider.notifier).ensureStarted();
     _autoCheckUpdate();
   }
 
@@ -76,8 +80,10 @@ class _AppShellState extends ConsumerState<AppShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    ref.read(taskActivityProvider.notifier).setForeground(resumed);
     // 沿用原 ConfigActivity.onResume 的自动检查时机；频率判断在 Kotlin。
-    if (state == AppLifecycleState.resumed) {
+    if (resumed) {
       _autoCheckUpdate();
       // 原生推送失败时参数会暂存在 MainActivity，回前台再取一次兜底。
       unawaited(_consumeInitialEntry());
@@ -132,6 +138,9 @@ class _AppShellState extends ConsumerState<AppShell>
         .read(updateControllerProvider.notifier)
         .checkIfDue();
     if (!mounted || result == null || result.availableVersion.isEmpty) return;
+    // 「稍后」后 24 小时内不再自动打扰；检查结果仍会更新到「我的 → 应用更新」。
+    if (!await UpdatePromptStore.shouldPrompt()) return;
+    if (!mounted) return;
     final open = await showCommonDialog(
       context,
       title: MeStrings.updateAvailableTitleOf(result.availableVersion),
@@ -139,7 +148,11 @@ class _AppShellState extends ConsumerState<AppShell>
       confirmText: MeStrings.updateDownloadAndInstall,
       cancelText: MeStrings.updateLater,
     );
-    if (open != true || !mounted) return;
+    if (open != true) {
+      await UpdatePromptStore.suppressForDay();
+      return;
+    }
+    if (!mounted) return;
     final outcome = await ref
         .read(updateControllerProvider.notifier)
         .startDownload();
@@ -183,7 +196,10 @@ class _AppShellState extends ConsumerState<AppShell>
   /// 同级页签切换用官方 FadeThrough（animations 包）；系统「移除动画」时为 0ms。
   Widget _pages() {
     final page = switch (_tab) {
-      AppTab.home => HomePage(onOpenMe: () => _select(AppTab.me)),
+      AppTab.home => HomePage(
+        onOpenMe: () => _select(AppTab.me),
+        onOpenTasks: () => _select(AppTab.tasks),
+      ),
       AppTab.tasks => TasksPage(
         isActive: true,
         onOpenMe: () => _select(AppTab.me),
@@ -249,9 +265,7 @@ class _AppShellState extends ConsumerState<AppShell>
           // MD3：Navigation bar 容器 = surfaceContainer；页面卡片 = surfaceContainerHigh。
           // 加一圈 outlineVariant 细描边，让悬浮底栏与页面/卡片各有一档层级。
           color: scheme.surfaceContainer,
-          shape: StadiumBorder(
-            side: BorderSide(color: scheme.outlineVariant),
-          ),
+          shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
           clipBehavior: Clip.antiAlias,
           elevation: 0,
           child: NavigationBar(
