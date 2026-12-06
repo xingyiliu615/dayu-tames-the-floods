@@ -1,43 +1,59 @@
-# 仓库元数据建议（About / Topics / 社交预览）
+# 仓库元数据（About / Topics / 社交预览）
 
-> 这些文字用于 GitHub/Gitee 仓库首页的「简介」、Topics 与社交预览。当前无法通过本地 Git 修改平台元数据，请在网页端或你有权限的 API 中设置。
+> 这些文字用于 GitHub、Gitee 仓库首页的简介、Topics 与社交预览。仓库默认分支目前仍是旧分支（GitHub `main`、Gitee `release-1.0.0`），README 更新推送到 `feature/v2-polish`；如果要在仓库首页直接看到新版 README，需要把默认分支切到 `feature/v2-polish`，或先把该分支合并到默认分支。
 
 ## GitHub
 
-**About（简介，建议直接粘贴）：**
+**About：**
 
-> 大禹治水：慧生活798 的非官方第三方 Android 客户端。Flutter 界面 + Kotlin 核心，支持设备控制、账户、钱包、积分任务、小部件与双源应用内更新。
+> 大禹治水：慧生活798 的非官方 Android 客户端。Flutter 界面 + Kotlin 核心，支持设备启停、钱包账单、积分任务、小部件与双源更新。
 
 **Topics：**
 
 ```text
-android flutter kotlin material-you material3 water-control unofficial
+android
+flutter
+kotlin
+material-you
+material3
+water-control
+android-app
+unofficial
 ```
 
-**Website：** 暂不填写（没有项目主页时留空）。
+**Website：**
 
-**Social preview：** 上传 `docs/logo/logo-512.png`（或 1280×640 版本，由该图居中留白生成）。
+```text
+https://github.com/xingyiliu615/dayu-tames-the-floods/releases
+```
 
-**仓库名：** `dayu-tames-the-floods`（与 Gitee 仓库同名；2026-12-05 完成改名后生效）。已同步：
+**Social preview：**
 
-1. `flutter_app/android/app/build.gradle.kts` 的 `UPDATE_GITHUB_REPO`；
-2. `README.md`、`NOTICE.md`、`THIRD_PARTY_NOTICES.md`、`SECURITY.md`、`flutter_app/assets/legal/*.md` 中的仓库/Issues 链接；
-3. 应用内更新与 Issue 入口。GitHub 会对旧仓库名提供重定向，但新版本应使用新地址。
+上传 `docs/logo/social-preview-1280x640.png`。README 顶部使用 `docs/logo/logo-512.png`。
 
 ## Gitee
 
-**仓库名称：** 大禹治水（已设置）。
+**仓库名称：** 大禹治水
 
 **简介：**
 
-> 慧生活798 的非官方第三方 Android 客户端：Flutter + Kotlin，设备启停、钱包、积分任务、小部件与双源更新。
+> 慧生活798 的非官方 Android 客户端：Flutter + Kotlin，设备启停、钱包账单、积分任务、小部件与双源更新。
 
-**标签：** `Android`、`Flutter`、`Kotlin`、`Material Design`、`开源`。
+**标签：** `Android`、`Flutter`、`Kotlin`、`Material Design`、`开源`
 
-**开源许可证：** GPL-3.0（与 `LICENSE` 一致）。
+**开源许可证：** GPL-3.0
 
-## 首屏文案（README 已使用）
+**社交预览/封面：** 使用 `docs/logo/social-preview-1280x640.png`。
 
-> 大禹治水是一个面向慧生活798用户的第三方 Android 设备控制客户端，提供多账户管理、饮水设备启动、钱包充值、用水消费统计、桌面小部件、快捷设置磁贴与设备二维码添加功能。
+## README 首屏文案
 
-> 非官方项目，与「慧生活798」服务提供方无隶属、合作或授权关系。请仅使用你本人有权访问的账户和设备，并遵守相关服务规则。
+> 大禹治水把校园饮水机的启停、余额、消费记录和每日积分任务放进一个 Android 应用。界面用 Flutter 重写，网络、签名、账号、设备控制、任务调度、通知、小部件和快捷设置磁贴仍由 Kotlin 完成。
+
+> 非官方项目，与「慧生活798」服务提供方没有隶属、合作或授权关系。请只使用你本人有权访问的账户和设备，并遵守服务规则与当地法律。
+
+## 发布状态
+
+- 最新正式版：`1.2.0`（versionCode 4）
+- 主开发分支：`feature/v2-polish`
+- GitHub 主仓库，Gitee 为代码镜像与 Release 副本
+- `feature/v2-polish` 比 1.2.0 多出的改动尚未打包为正式版
