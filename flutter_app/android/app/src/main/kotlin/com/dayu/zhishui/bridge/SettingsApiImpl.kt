@@ -108,4 +108,21 @@ class SettingsApiImpl(
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     }
+
+    override suspend fun requestNotificationPermission() = withContext(Dispatchers.Main) {
+        // 用户要求在应用打开时请求；BridgePermissions 已处理已授权/请求中/Android 12 以下。
+        permissions.requestNotificationsIfNeeded()
+    }
+
+    override suspend fun openNotificationSettings() = withContext(Dispatchers.Main) {
+        // 动态岛/实时更新没有运行时权限，只能由用户在系统通知设置中开启/关闭。
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (_: RuntimeException) {
+            throw BridgeError.invalid("无法打开系统通知设置")
+        }
+    }
 }

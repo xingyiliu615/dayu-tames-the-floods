@@ -18,6 +18,8 @@
 - 登录默认 A 方案；A 方案步骤图标容器改为 Material 3 Expressive 官方 `cookie9Sided` 不规则形。
 - 全应用图标替换为 seigaiha 水滴：桌面/主题图标、启动页、关于页、通知、任务动态岛、小部件、磁贴与预览；品牌底色 `#0A1B3D`。
 - 新增 Pigeon `DeviceApi.reconcileWaterSession`（B-059）与 `WaterControlSession.startedAtMillis`。
+- 应用打开时请求 Android 13+ 通知权限；「我的 → 通知与实时更新」打开系统通知设置（动态岛/实时更新由系统控制，没有运行时权限）。
+- 任务风险确认弹窗补充单轮 500 项/今日 500 分与 2 小时上限说明。
 
 ### 说明
 

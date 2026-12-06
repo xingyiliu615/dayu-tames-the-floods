@@ -4085,6 +4085,42 @@ class SettingsApi {
     )
     ;
   }
+
+  /// 应用打开时请求 Android 13+ 通知运行时权限；已授权/请求中时为空操作。
+  Future<void> requestNotificationPermission() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.requestNotificationPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// 打开本应用的通知系统设置页（动态岛/实时更新开关由系统控制）。
+  Future<void> openNotificationSettings() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.dayu_zhishui.SettingsApi.openNotificationSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 class UpdateApi {

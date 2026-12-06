@@ -2091,6 +2091,17 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
   B/C/D 仍保留圆形。
 - 重新渲染 A 的 3 个步骤截图；`docs/screenshots/login-designs/compare.png` 已更新。
 
+### 5b. 打开时请求通知权限 / 动态岛入口（用户追加要求）
+
+- `AppShell` 首帧后调用 `SettingsApi.requestNotificationPermission()`（B-060）→
+  `BridgePermissions.requestNotificationsIfNeeded()`；Android 13+ 首次打开会弹系统通知权限框，
+  已授权/请求中/Android 12 以下为空操作。
+- 动态岛/实时更新**没有运行时权限**（`POST_PROMOTED_NOTIFICATIONS` 是 non-runtime permission），
+  应用不能伪造“动态岛权限”弹窗；改为「我的 → 通知与实时更新」入口（`openNotificationSettings`，B-061），
+  打开本应用系统通知设置页，由用户开启/关闭实时更新。
+- 现有 `TaskRiskDialog` 增加第 4 条执行上限说明：单轮 500 项 / 今日 500 分、服务端限额优先、
+  受 30 秒间隔与 2 小时上限约束；不是“500 次请求”的授权。
+
 ### 6. 全应用图标替换为 seigaiha 水滴
 
 - 源：`docs/logo/source/dayu-4-seigaiha.svg`（用户提供，1024）。
@@ -2116,7 +2127,7 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 | `cd flutter_app && flutter analyze` | **No issues found!** |
 | `flutter test` | **356 通过** |
 | `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（236 tests） |
-| `flutter build apk --debug --target-platform android-arm64` | **成功**（160,925,364 bytes，SHA-256 `ADDD7885C9B968FA56F2EC75B3B0FDE5F5FDD8BD2EC2341F6D5EFC89AC5C3F41`） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（160,925,551 bytes，SHA-256 `81432AC2914680E03D347531F5CC3989A6D02479012D7F886D66A5151D736B5A`） |
 | `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（P15 5 个基线文件一致） |
 | `bash flutter_app/tool/check_core_vs_tag.sh` | **OK**（仅 3 个会话 0 前基线文件） |
 | `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |

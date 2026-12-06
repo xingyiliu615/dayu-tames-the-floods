@@ -18,6 +18,7 @@ import 'package:dayu_zhishui/app/native_entry.dart';
 import 'package:dayu_zhishui/app/native_entry_source.dart';
 import 'package:dayu_zhishui/app/nav_bar_scope.dart';
 import 'package:dayu_zhishui/data/account_revision.dart';
+import 'package:dayu_zhishui/data/providers.dart';
 import 'package:dayu_zhishui/features/home/home_page.dart';
 import 'package:dayu_zhishui/features/me/me_page.dart';
 import 'package:dayu_zhishui/features/me/update_controller.dart';
@@ -71,6 +72,12 @@ class _AppShellState extends ConsumerState<AppShell>
     // 应用级任务同步：不依赖任务页是否打开，结束时也能刷新首页额度/统计。
     ref.read(taskActivityProvider.notifier).ensureStarted();
     unawaited(_checkDayChange());
+    // 用户要求在应用打开时请求通知权限；实时更新/动态岛没有运行时权限，
+    // 由系统通知设置控制（见「我的 → 通知与实时更新」）。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_requestNotificationPermission());
+    });
     _autoCheckUpdate();
   }
 
@@ -100,6 +107,13 @@ class _AppShellState extends ConsumerState<AppShell>
     if (!mounted || !changed) return;
     ref.read(accountRevisionProvider.notifier).bump();
     unawaited(ref.read(taskActivityProvider.notifier).refresh());
+  }
+
+  /// 请求 Android 13+ 通知运行时权限；原生已做已授权/请求中短路。
+  Future<void> _requestNotificationPermission() async {
+    await ref
+        .read(settingsRepositoryProvider)
+        .requestNotificationPermission();
   }
 
   Future<void> _consumeInitialEntry() async {

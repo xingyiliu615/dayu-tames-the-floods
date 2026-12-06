@@ -2,7 +2,7 @@
 
 > **来源**：契约 `flutter_app/pigeons/bridge_api.dart`（Pigeon 30.0.4，见 `flutter_app/pubspec.yaml:48`）；Kotlin 适配层 `flutter_app/android/app/src/main/kotlin/com/dayu/zhishui/bridge/`（下文简写为 `bridge/`）；Dart 调用层 `flutter_app/lib/data/`（`repositories/**`、`providers.dart`、`app_error.dart`、`result.dart`）与页面 `flutter_app/lib/features/**`、`flutter_app/lib/app/**`。
 >
-> **编号规则**：严格按 `bridge_api.dart` 的声明顺序，每个 `@HostApi` 方法或 `@EventChannelApi` 事件流一条，从 B-001 起连续编号。共 **55 个 HostApi 方法**（10 个 `@HostApi` 类：Login 4、Account 6、Device 9、Scan 2、Wallet 8、Score 1、Task 6、Stats 3、Settings 10、Update 6）**+ 4 个事件流 = 59 条**。P14 的 `TaskApi.clearTaskRunHistory()`、P15 的 `DeviceApi.reconcileWaterSession()` 按时间追加为 B-058/B-059，不重排既有编号。
+> **编号规则**：严格按 `bridge_api.dart` 的声明顺序，每个 `@HostApi` 方法或 `@EventChannelApi` 事件流一条，从 B-001 起连续编号。共 **57 个 HostApi 方法**（10 个 `@HostApi` 类：Login 4、Account 6、Device 9、Scan 2、Wallet 8、Score 1、Task 6、Stats 3、Settings 12、Update 6）**+ 4 个事件流 = 61 条**。P14/P15 新增的 `TaskApi.clearTaskRunHistory()`、`DeviceApi.reconcileWaterSession()`、`SettingsApi.requestNotificationPermission()/openNotificationSettings()` 按时间追加为 B-058~B-061，不重排既有编号。
 >
 > **与旧 B 编号的关系**：旧 `docs/bridge-coverage.md` 的 B-001~B-049 按「UI 动作」聚合编号（一个动作可能覆盖多个通道方法）；本文改为「每个通道方法一个编号」，旧编号不再作为契约索引。旧 B-001~B-032 整体被本文取代；旧 B-033~B-049 的逐条对照见附录。
 >
@@ -95,7 +95,7 @@
 | B-036 | `loadBills(String accountId, int page) → BillPage` | `lib/features/consumption/consumption_controller.dart:121` | `StatsApiImpl.loadBills`（`StatsApiImpl.kt:45`） | `accountById()`、`IlifeApi.billListWithToken`、`TokenValidity.from`、`TokenValidity.expiredMessage`、`WaterBillUiStateFactory.records` | `withContext(IO)`；`IlifeApi` 线程 | `INVALID_INPUT`（账号不存在/无 appToken）、`UNKNOWN`（过期或请求/解析失败，继承核心 `require` 文案） |
 | B-037 | `loadBillPayment(String accountId, String billId) → BillRecord` | `lib/features/consumption/consumption_controller.dart:178` | `StatsApiImpl.loadBillPayment`（`StatsApiImpl.kt:85`） | `accountById()`、`IlifeApi.exchangeBillWithToken`、`WaterBillUiStateFactory.payment`、`WaterBillUiStateFactory.consumption`、`WaterUsageSettings.read`、`WaterEstimate.waterText` | `withContext(IO)`；`IlifeApi` 线程 | `INVALID_INPUT`、`UNKNOWN`（支付明细失败，核心 `require` 文案） |
 
-### 2.9 SettingsApi（B-038~B-047）
+### 2.9 SettingsApi（B-038~B-047、B-060~B-061）
 
 | 编号 | 通道方法（签名） | Dart 调用方（页面/provider，文件路径） | Kotlin 适配类.方法（文件:行） | 所调用的核心类.方法 | 线程模型 | 错误码 |
 |---|---|---|---|---|---|---|
@@ -109,6 +109,8 @@
 | B-045 | `setAutoTaskTime(int hour, int minute) → void` | `lib/features/me/auto_task_controller.dart:155` | `SettingsApiImpl.setAutoTaskTime`（`SettingsApiImpl.kt:89`） | `AutoTasks.setTime(LocalTime)` | `withContext(IO)` | —（`LocalTime.of` 对非法时分抛 `DateTimeException`，未捕获 → Pigeon 以异常类名为 code → Dart `unknown`） |
 | B-046 | `openExactAlarmSettings() → void` | `lib/features/me/auto_task_controller.dart:177`（`auto_task_page.dart:150`） | `SettingsApiImpl.openExactAlarmSettings`（`SettingsApiImpl.kt:94`） | 系统 `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM`（无核心调用） | `withContext(Dispatchers.Main)` | —（`ActivityNotFoundException` 未捕获 → Dart `unknown`） |
 | B-047 | `openBatteryOptimizationSettings() → void` | `lib/features/me/auto_task_controller.dart:191`（`auto_task_page.dart:177`） | `SettingsApiImpl.openBatteryOptimizationSettings`（`SettingsApiImpl.kt:103`） | 系统 `Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`（无核心调用） | `withContext(Dispatchers.Main)` | —（同上） |
+| B-060 | `requestNotificationPermission() → void` | `lib/app/app_shell.dart`（启动时） | `SettingsApiImpl.requestNotificationPermission` | `BridgePermissions.requestNotificationsIfNeeded`（Android 13+ runtime；已授权/请求中短路） | `withContext(Dispatchers.Main)` | — |
+| B-061 | `openNotificationSettings() → void` | `lib/features/me/me_page.dart`「通知与实时更新」 | `SettingsApiImpl.openNotificationSettings` | 系统 `Settings.ACTION_APP_NOTIFICATION_SETTINGS`（动态岛/实时更新由系统控制） | `withContext(Dispatchers.Main)` | `INVALID_INPUT`（无法打开） |
 
 ### 2.10 UpdateApi（B-048~B-053）
 

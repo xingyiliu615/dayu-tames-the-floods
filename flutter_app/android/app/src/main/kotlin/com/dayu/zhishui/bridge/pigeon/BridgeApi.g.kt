@@ -3949,6 +3949,10 @@ interface SettingsApi {
   suspend fun openExactAlarmSettings()
   /** 打开系统的电池优化设置（忽略电池优化）。 */
   suspend fun openBatteryOptimizationSettings()
+  /** 应用打开时请求 Android 13+ 通知运行时权限；已授权/请求中时为空操作。 */
+  suspend fun requestNotificationPermission()
+  /** 打开本应用的通知系统设置页（动态岛/实时更新开关由系统控制）。 */
+  suspend fun openNotificationSettings()
 
   companion object {
     /** The codec used by SettingsApi. */
@@ -4138,6 +4142,42 @@ interface SettingsApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.openBatteryOptimizationSettings()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.SettingsApi.requestNotificationPermission$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.requestNotificationPermission()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgeApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.dayu_zhishui.SettingsApi.openNotificationSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.openNotificationSettings()
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgeApiPigeonUtils.wrapError(exception)

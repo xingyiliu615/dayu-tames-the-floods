@@ -48,6 +48,8 @@ class TaskRiskDialog extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 Text(TasksStrings.riskItemAccount, style: body),
                 const SizedBox(height: AppSpacing.md),
+                Text(TasksStrings.riskItemLimits, style: body),
+                const SizedBox(height: AppSpacing.md),
                 Text(TasksStrings.riskOutro, style: body),
                 const SizedBox(height: AppSpacing.lg),
                 Text(

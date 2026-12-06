@@ -57,6 +57,9 @@ abstract final class MeStrings {
   static const String settingsWater = '水量显示与兑换比例';
   static const String settingsWaterHidden = '已隐藏预估水量';
   static const String settingsUpdate = '应用更新';
+  static const String settingsNotification = '通知与实时更新';
+  static const String settingsNotificationSubtitle =
+      '通知权限；动态岛/实时更新开关由系统控制';
   static const String settingsAbout = '关于';
   static const String settingsAboutSubtitle = '版本、开源地址与免责声明';
 

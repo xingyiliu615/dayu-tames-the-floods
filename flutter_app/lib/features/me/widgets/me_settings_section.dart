@@ -17,6 +17,7 @@ class MeSettingsSection extends StatelessWidget {
     required this.onWater,
     required this.onAutoTask,
     required this.onUpdate,
+    required this.onNotification,
     required this.onAbout,
   });
 
@@ -27,6 +28,7 @@ class MeSettingsSection extends StatelessWidget {
   final VoidCallback onWater;
   final VoidCallback onAutoTask;
   final VoidCallback onUpdate;
+  final VoidCallback onNotification;
   final VoidCallback onAbout;
 
   @override
@@ -79,6 +81,13 @@ class MeSettingsSection extends StatelessWidget {
                   showChevron: true,
                   onTap: onUpdate,
                 ),
+              ListItem(
+                title: MeStrings.settingsNotification,
+                subtitle: MeStrings.settingsNotificationSubtitle,
+                leading: const Icon(Icons.notifications_active_outlined),
+                showChevron: true,
+                onTap: onNotification,
+              ),
               ListItem(
                 title: MeStrings.settingsAbout,
                 subtitle: MeStrings.settingsAboutSubtitle,

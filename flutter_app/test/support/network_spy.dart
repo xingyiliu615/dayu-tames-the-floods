@@ -304,6 +304,14 @@ class SpySettingsRepository implements SettingsRepository {
   @override
   Future<Result<void>> openBatteryOptimizationSettings() =>
       _inner.openBatteryOptimizationSettings();
+
+  @override
+  Future<Result<void>> requestNotificationPermission() =>
+      _inner.requestNotificationPermission();
+
+  @override
+  Future<Result<void>> openNotificationSettings() =>
+      _inner.openNotificationSettings();
 }
 
 class SpyStatsRepository implements StatsRepository {

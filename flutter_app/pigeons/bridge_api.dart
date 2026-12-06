@@ -635,6 +635,14 @@ abstract class SettingsApi {
   /// 打开系统的电池优化设置（忽略电池优化）。
   @async
   void openBatteryOptimizationSettings();
+
+  /// 应用打开时请求 Android 13+ 通知运行时权限；已授权/请求中时为空操作。
+  @async
+  void requestNotificationPermission();
+
+  /// 打开本应用的通知系统设置页（动态岛/实时更新开关由系统控制）。
+  @async
+  void openNotificationSettings();
 }
 
 @HostApi()

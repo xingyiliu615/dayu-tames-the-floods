@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:dayu_zhishui/app/nav_bar_scope.dart';
 import 'package:dayu_zhishui/data/generated/bridge_api.g.dart';
+import 'package:dayu_zhishui/data/providers.dart';
+import 'package:dayu_zhishui/data/result.dart';
 import 'package:dayu_zhishui/features/login/login_page.dart';
 import 'package:dayu_zhishui/features/me/appearance_page.dart';
 import 'package:dayu_zhishui/features/me/about_page.dart';
@@ -186,6 +188,7 @@ class _MePageState extends ConsumerState<MePage> {
           onWater: _openWaterUsage,
           onAutoTask: _openAutoTask,
           onUpdate: () => _push(const UpdatePage()),
+          onNotification: _openNotificationSettings,
           onAbout: () => _push(const AboutPage()),
         ),
       ],
@@ -214,11 +217,20 @@ class _MePageState extends ConsumerState<MePage> {
         .push<void>(MaterialPageRoute<void>(builder: (_) => page));
   }
 
+  Future<void> _openNotificationSettings() async {
+    final result = await ref
+        .read(settingsRepositoryProvider)
+        .openNotificationSettings();
+    if (!mounted) return;
+    if (result case Err(:final error)) {
+      _show(MeActionResult(message: error.message, isError: true));
+    }
+  }
+
   Future<void> _openWaterUsage() async {
     await _push(const WaterUsagePage());
     if (!mounted) return;
-    await ref.read(meControllerProvider.notifier).reloadWaterUsage();
-  }
+    await ref.read(meControllerProvider.notifier).reloadWaterUsage();  }
 
   Future<void> _openAutoTask() async {
     await _push(const AutoTaskPage());

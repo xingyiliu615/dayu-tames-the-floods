@@ -30,6 +30,12 @@ abstract class SettingsRepository {
 
   /// 打开系统「电池优化」设置页。
   Future<Result<void>> openBatteryOptimizationSettings();
+
+  /// 应用打开时请求 Android 13+ 通知运行时权限；已授权/请求中时为空操作。
+  Future<Result<void>> requestNotificationPermission();
+
+  /// 打开本应用通知系统设置页（动态岛/实时更新开关由系统控制）。
+  Future<Result<void>> openNotificationSettings();
 }
 
 /// 通过 Pigeon 通道调用 Kotlin 原生核心。
@@ -82,6 +88,14 @@ class PigeonSettingsRepository implements SettingsRepository {
   @override
   Future<Result<void>> openBatteryOptimizationSettings() =>
       guardUnit(() => _api.openBatteryOptimizationSettings());
+
+  @override
+  Future<Result<void>> requestNotificationPermission() =>
+      guardUnit(() => _api.requestNotificationPermission());
+
+  @override
+  Future<Result<void>> openNotificationSettings() =>
+      guardUnit(() => _api.openNotificationSettings());
 }
 
 /// 内存假数据实现，用于契约测试与 debug。
@@ -190,5 +204,13 @@ class FakeSettingsRepository implements SettingsRepository {
 
   @override
   Future<Result<void>> openBatteryOptimizationSettings() =>
+      guardUnit(() => resolveFakeUnit(scenario));
+
+  @override
+  Future<Result<void>> requestNotificationPermission() =>
+      guardUnit(() => resolveFakeUnit(scenario));
+
+  @override
+  Future<Result<void>> openNotificationSettings() =>
       guardUnit(() => resolveFakeUnit(scenario));
 }
