@@ -1,6 +1,6 @@
 # 仓库元数据（About / Topics / 社交预览）
 
-> 这些文字用于 GitHub、Gitee 仓库首页的简介、Topics 与社交预览。仓库默认分支目前仍是旧分支（GitHub `main`、Gitee `release-1.0.0`），README 更新推送到 `feature/v2-polish`；如果要在仓库首页直接看到新版 README，需要把默认分支切到 `feature/v2-polish`，或先把该分支合并到默认分支。
+> 这些文字用于 GitHub、Gitee 仓库首页的简介、Topics 与社交预览。两个仓库的默认分支现在是精简落地页（GitHub `main`、Gitee `release-1.0.0`），只放新的品牌 Logo、下载入口和指向 `feature/v2-polish` 的链接；完整 README、源码与文档在 `feature/v2-polish`。
 
 ## GitHub
 
@@ -55,5 +55,6 @@ https://github.com/xingyiliu615/dayu-tames-the-floods/releases
 
 - 最新正式版：`1.2.0`（versionCode 4）
 - 主开发分支：`feature/v2-polish`
+- 默认分支：GitHub `main`、Gitee `release-1.0.0`，只放精简落地页与下载入口
 - GitHub 主仓库，Gitee 为代码镜像与 Release 副本
 - `feature/v2-polish` 比 1.2.0 多出的改动尚未打包为正式版
