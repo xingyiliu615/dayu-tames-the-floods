@@ -11,7 +11,7 @@
 - 分支 feature/flutter-hybrid；起点 tag pre-flutter；每个会话结束打 tag sN-done（如 s1-done）。
 - 原有 Compose 工程（src/main、src/test、app/ 等）保持原位，仅作参考与回退，会话 9 之前禁止修改。
 - 新工程在 flutter_app/：Flutter 宿主；android/app 内含从原仓库"复制"的 CORE 文件，加上新增的 com.dayu.zhishui.bridge 适配包。
-- 文档在 docs/：core-vs-ui.md、bridge-inventory.md、feature-checklist.md、bridge-coverage.md、design-spec.md、UI_SPEC.md、PROGRESS.md。
+- 文档在 docs/：core-vs-ui.md、bridge-inventory.md、feature-checklist.md、bridge-coverage.md、design-spec.md、UI_SPEC.md、PROGRESS.md、agent-lessons.md。
 
 ## 3. 绝对禁止
 1. 修改 CORE 文件的逻辑。CORE 清单见 docs/core-vs-ui.md。只允许在 bridge 包内新增文件。若必须改 CORE（例如为暴露方法而改可见性），先停下问我。
@@ -23,7 +23,7 @@
 7. 提交 secrets.properties、keystore、真实账号数据。
 
 ## 4. 工作流程（每个会话）
-1. 阅读 AGENTS.md、docs/PROGRESS.md，以及本次相关文档。
+1. 阅读 AGENTS.md、docs/PROGRESS.md、docs/agent-lessons.md，以及本次相关文档。
 2. 确认在 feature/flutter-hybrid 分支，工作区干净。
 3. 输出不超过 15 行的计划，然后直接执行。
 4. 执行后运行第 6 节验证命令，失败则修复，直到通过。
