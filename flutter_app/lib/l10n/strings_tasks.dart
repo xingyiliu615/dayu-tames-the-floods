@@ -110,7 +110,7 @@ abstract final class TasksStrings {
   static const String riskItemAccount =
       '3. 账号风控：账号可能被限制登录、限制功能或冻结，具体处理以官方平台为准。';
   static const String riskItemLimits =
-      '4. 执行上限：单轮最多 500 项、今日总分上限 500 分；实际以服务端任务限额为准，并受 30 秒间隔与 2 小时运行上限约束。提高上限只减少本地截断，不会绕过官方频率限制。';
+      '4. 执行上限：单轮最多 120 项、今日总分上限 240 分；实际以服务端任务限额为准，并受 30 秒间隔与 2 小时运行上限约束。提高上限只减少本地截断，不会绕过官方频率限制。';
   static const String riskOutro = '请谨慎使用重要账号，优先通过官方渠道完成任务；出现异常时立即停止任务，并联系官方核实。';
   static const String riskDisclaimerTitle = '免责声明';
   static const String riskDisclaimer =

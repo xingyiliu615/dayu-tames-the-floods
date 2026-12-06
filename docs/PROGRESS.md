@@ -2045,7 +2045,8 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - `loadPlatformTaskData` 在 mission-lst 成功后追加请求 `IlifeApi.accountScoreWithToken`；
 - `TaskMissionPlanner.completedFromScore`/`resolveCompleted` 优先使用 acc-score 的已完成次数，
   失败才回退 mission-lst 内嵌进度（并写一条日志提示）；
-- 单轮任务上限从 30 项提升到 500 项（`MAX_WORK_ITEMS`），今日总分单项上限从 100 提到 500；
+- 单轮任务上限从 30 项提升到 **120 项**（`MAX_WORK_ITEMS`），今日总分单项上限从 100 提到 **240**；
+  120 项 × 30 秒 ≈ 1 小时，已覆盖 205 分截图场景，避免 500 造成“可跑 500 次”的误导。
 - 任务安全运行上限从 1 小时放宽到 2 小时（205 分正常远低于此；仍保留防耗电兜底）。
 - 新增测试：`acc-score 的已完成次数优先于 mission-lst 内嵌 limits`、`acc-score 不可用时回退`、
   `任务数量过多时限制本轮最多五百次`。
@@ -2099,8 +2100,8 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - 动态岛/实时更新**没有运行时权限**（`POST_PROMOTED_NOTIFICATIONS` 是 non-runtime permission），
   应用不能伪造“动态岛权限”弹窗；改为「我的 → 通知与实时更新」入口（`openNotificationSettings`，B-061），
   打开本应用系统通知设置页，由用户开启/关闭实时更新。
-- 现有 `TaskRiskDialog` 增加第 4 条执行上限说明：单轮 500 项 / 今日 500 分、服务端限额优先、
-  受 30 秒间隔与 2 小时上限约束；不是“500 次请求”的授权。
+- 现有 `TaskRiskDialog` 增加第 4 条执行上限说明：单轮 120 项 / 今日 240 分、服务端限额优先、
+  受 30 秒间隔与 2 小时上限约束；不是“无限请求”的授权。
 
 ### 6. 全应用图标替换为 seigaiha 水滴
 
@@ -2127,7 +2128,7 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 | `cd flutter_app && flutter analyze` | **No issues found!** |
 | `flutter test` | **356 通过** |
 | `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL**（236 tests） |
-| `flutter build apk --debug --target-platform android-arm64` | **成功**（160,925,551 bytes，SHA-256 `81432AC2914680E03D347531F5CC3989A6D02479012D7F886D66A5151D736B5A`） |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（160,923,337 bytes，SHA-256 `300668840EB45D1F2D2E6B2BF0409804EE26C15747B9FBF474FDAD7FD67C682C`） |
 | `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（P15 5 个基线文件一致） |
 | `bash flutter_app/tool/check_core_vs_tag.sh` | **OK**（仅 3 个会话 0 前基线文件） |
 | `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
@@ -2139,7 +2140,7 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 
 - 5 分停止的根因基于用户截图 + 代码路径判断；修复后仍需真机真实账号验证完整一轮（尤其
   mission-lst 内嵌 limits 与 acc-score 不一致的账号）。
-- 任务安全上限仍为 2 小时/500 项；极端慢速或大量限流时仍需下一次手动运行。
+- 任务安全上限为 2 小时/120 项；极端慢速或大量限流时仍需下一次手动运行。
 - 小米回前台核对依赖账单列表第一页能查到本次完成账单；若账单生成很慢/翻页，仍可能延迟。
 - 通知双币种只覆盖「结算完成」；进行中仍显示「本次花费结算后显示」。
 - 新图标为 PNG 前景（seigaiha 是插画），不是纯 vector；`check_icon_padding.py` 已适配。

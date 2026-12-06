@@ -251,11 +251,14 @@ object TaskMissionPlanner {
         return if (calendarDay == java.util.Calendar.SUNDAY) 7 else calendarDay - 1
     }
 
-    private const val MAX_DAILY_ITEMS = 500
+    private const val MAX_DAILY_ITEMS = 240
     private const val VALID_WEEK_MASK = 0b1111111
 
-    /** 单轮安全上限：205 分的账号也远小于该值；防止异常响应无限循环。 */
-    const val MAX_WORK_ITEMS = 500
+    /**
+     * 单轮安全上限：120 项 × 最少 30 秒间隔 ≈ 1 小时，覆盖 205 分截图场景（约 41 项）；
+     * 不采用 500，避免给用户“可以跑 500 次”的误导。防止异常响应无限循环。
+     */
+    const val MAX_WORK_ITEMS = 120
 
     private fun shouldSkip(name: String): Boolean = listOf("免费权益", "借贷", "贷款").any { name.contains(it) }
 }

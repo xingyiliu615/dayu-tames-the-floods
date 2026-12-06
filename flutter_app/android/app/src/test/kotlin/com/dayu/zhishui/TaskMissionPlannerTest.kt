@@ -39,7 +39,7 @@ class TaskMissionPlannerTest {
     }
 
     @Test
-    fun `任务数量过多时限制本轮最多五百次`() {
+    fun `任务数量过多时限制本轮最多一百二十次`() {
         val missions = listOf(
             PlannedMission("A", "广告", 1, 50, TaskPlatform.MAIN),
             PlannedMission("B", "视频", 1, 900, TaskPlatform.APP)
