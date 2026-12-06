@@ -94,12 +94,10 @@ object TaskNotifications {
         if (state.running && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         }
-        if (allowPromotion &&
-            LiveUpdateSupport.isSupported(Build.VERSION.SDK_INT) &&
-            AppNotifications.canPromote(context)
-        ) {
-            builder.setRequestPromotedOngoing(true)
-            builder.setShortCriticalText(content.shortCriticalText)
+        if (allowPromotion) {
+            // 每次更新都重新写入提升请求与短芯片，避免部分 ROM 在后台把更新后的通知降级，
+            // 导致动态岛停在第一次发布的内容。用户关闭实时更新时由系统忽略。
+            LiveUpdateSupport.applyPromotion(builder, content.shortCriticalText)
         }
         return builder
     }

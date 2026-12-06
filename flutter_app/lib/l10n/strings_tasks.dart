@@ -5,9 +5,6 @@
 // - 状态副标题/说明：原 Compose 工程 ui/TaskScreen.kt
 abstract final class TasksStrings {
   static const String tasksTitle = '任务';
-  static const String taskRunningTopBar = '任务运行中，打开任务页查看进度';
-  static String taskRunningTopBarGained(int gained) =>
-      '任务运行中，已确认 +$gained 积分，打开任务页查看进度';
   static const String statusTitle = '今日任务';
   static const String runnableAccountsLabel = '可运行账号';
   static const String runnableAccountsUnit = '个';
@@ -35,6 +32,8 @@ abstract final class TasksStrings {
       '今日积分已领取 $earned 分，共 $total 分';
   static const String dailyPointsUnknown = '任务信息加载后显示今日积分进度';
   static const String dailyPointsEmpty = '暂无任务';
+  static const String dailyPointsTotalHint =
+      '今日上限 = 任务分值×每日次数 + 今日签到分；含运行前已领取，不是账号累计积分。';
   static const String dailyComplete = '今日积分已领取完成';
   static const String dailyCompleteMessage = '今日可领取的积分已全部到账，无需重复运行。';
   static String dailyCompleteAccounts(int done, int total) =>
@@ -48,8 +47,9 @@ abstract final class TasksStrings {
   static const String addAccountFirst = '请先在「我的」页添加账号';
 
   // ============================ 积分说明 ============================
-  static String gainedSummary(String total) => '已确认增加 $total 积分';
-  static const String gainedNote = '按官方累计积分确认，包含运行期间从其他途径获得的积分。';
+  static String gainedSummary(String total) => '本次已核验 +$total 积分';
+  static const String gainedNote =
+      '按官方累计积分核验，包含运行期间从其他途径获得的积分；今日进度另含运行前已领取的部分。';
   static const String noGainYet = '暂未确认有积分增加';
   static String verifiedChip(String gained) => '已核验 +$gained 分';
 

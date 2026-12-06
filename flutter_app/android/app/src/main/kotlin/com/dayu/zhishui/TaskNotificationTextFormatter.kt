@@ -22,7 +22,6 @@ data class TaskNotificationText(
 data class TaskNotificationProgress(
     val completedItems: Int = 0,
     val totalItems: Int = 0,
-    val earnedPoints: Int = 0,
     val dailyTotalPoints: Int = 0,
     val dailyEarnedPoints: Int = 0,
     val currentRound: Int = 0,
@@ -49,11 +48,13 @@ object TaskNotificationTextFormatter {
             it.phase != TaskLanePhase.COMPLETED && it.phase != TaskLanePhase.FAILED
         }
         val primary = active.firstOrNull() ?: state.lanes.firstOrNull()
-        val detail = when {
+        val baseDetail = when {
             primary == null -> "正在准备任务"
             active.size > 1 -> "${taskText(primary, progress)} · 另有 ${active.size - 1} 个账号"
             else -> taskText(primary, progress)
         }
+        val daily = dailyProgressText(progress)
+        val detail = if (daily.isNotEmpty()) "$baseDetail · $daily" else baseDetail
         return TaskNotificationText(
             title = runningTitle(state, progress),
             text = detail,
@@ -64,13 +65,27 @@ object TaskNotificationTextFormatter {
     }
 
     private fun runningTitle(state: TaskRunState, progress: TaskNotificationProgress?): String {
-        if (progress != null && progress.dailyTotalPoints > 0) {
-            val total = progress.dailyTotalPoints
-            val earned = progress.dailyEarnedPoints.coerceIn(0, total)
-            return "积分任务 · 今日 $earned/$total"
-        }
-        val gained = maxOf(progress?.earnedPoints ?: 0, state.totalGained)
-        return if (gained > 0) "积分任务 · 已确认 +$gained 分" else "积分任务运行中"
+        // 收起态和展开态必须来自同一个数：优先“今日已增”，没有今日分母时才退回“本次”。
+        val today = todayGained(progress)
+        if (today != null && today > 0) return "积分任务 · 今日已增 $today 分"
+        if (state.totalGained > 0) return "积分任务 · 本次 +${state.totalGained} 分"
+        return "积分任务运行中"
+    }
+
+    /**
+     * 今日已领取的积分（含运行前已签到/已完成的部分）。
+     * 返回 null 表示服务端没有给出今日分母，此时只能退回“本次已核验”。
+     */
+    private fun todayGained(progress: TaskNotificationProgress?): Int? {
+        if (progress == null || progress.dailyTotalPoints <= 0) return null
+        return progress.dailyEarnedPoints.coerceIn(0, progress.dailyTotalPoints)
+    }
+
+    private fun dailyProgressText(progress: TaskNotificationProgress?): String {
+        if (progress == null || progress.dailyTotalPoints <= 0) return ""
+        val total = progress.dailyTotalPoints
+        val earned = progress.dailyEarnedPoints.coerceIn(0, total)
+        return "今日 $earned/$total"
     }
 
     private fun taskText(lane: TaskLaneState, progress: TaskNotificationProgress?): String {
@@ -81,20 +96,15 @@ object TaskNotificationTextFormatter {
     }
 
     private fun runningChip(state: TaskRunState, progress: TaskNotificationProgress?): String {
-        if (progress != null) {
-            if (progress.dailyTotalPoints > 0) {
-                val total = progress.dailyTotalPoints
-                val value = "${progress.dailyEarnedPoints.coerceIn(0, total)}/$total"
-                if (value.length <= CHIP_MAX) return value
-                return fitChip("+${progress.earnedPoints}分")
-            }
-            if (progress.totalItems > 0) {
-                val value = "${progress.completedItems.coerceIn(0, progress.totalItems)}/${progress.totalItems}"
-                if (value.length <= CHIP_MAX) return value
-            }
-            if (progress.earnedPoints > 0) return fitChip("+${progress.earnedPoints}分")
+        // 与 runningTitle 同源：有今日分母时显示“今日已增”，否则显示“本次已核验”。
+        val today = todayGained(progress)
+        if (today != null && today > 0) return fitChip("+${today}分")
+        if (state.totalGained > 0) return fitChip("+${state.totalGained}分")
+        if (progress != null && progress.totalItems > 0) {
+            val value = "${progress.completedItems.coerceIn(0, progress.totalItems)}/${progress.totalItems}"
+            if (value.length <= CHIP_MAX) return value
         }
-        return if (state.totalGained > 0) fitChip("+${state.totalGained}分") else "任务中"
+        return "任务中"
     }
 
     private fun finished(state: TaskRunState, progress: TaskNotificationProgress?): TaskNotificationText =
@@ -105,7 +115,7 @@ object TaskNotificationTextFormatter {
                 text = finishedDetail(
                     state,
                     progress,
-                    "本次 +${state.totalGained} 分",
+                    todayGainText(progress) ?: "本次 +${state.totalGained} 分",
                     "暂未确认有积分增加"
                 ),
                 shortCriticalText = "部分完成",
@@ -165,12 +175,20 @@ object TaskNotificationTextFormatter {
         } else {
             TaskNotificationText(
                 title = "今日任务已完成",
-                text = if (state.totalGained > 0) "本次已确认增加 ${state.totalGained} 分" else "本次任务已全部完成",
+                text = todayGainText(progress)
+                    ?: if (state.totalGained > 0) "本次已确认增加 ${state.totalGained} 分"
+                    else "本次任务已全部完成",
                 shortCriticalText = "已完成",
                 publicTitle = "今日任务已完成",
                 publicText = "详情请打开应用查看"
             )
         }
+    }
+
+    /** 有今日分母时优先展示“今日已增”，与运行中的标题/芯片保持同一口径。 */
+    private fun todayGainText(progress: TaskNotificationProgress?): String? {
+        val today = todayGained(progress) ?: return null
+        return if (today > 0) "今日已增 $today 分" else null
     }
 
     private fun finishedDetail(

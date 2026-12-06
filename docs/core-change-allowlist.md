@@ -15,6 +15,8 @@
 > **P13（2026-12-05）**：自动任务入口前置拦截需要改 `AutoTasks.kt`，并新增共享只读检查 `TaskDailyInspector.kt`；经用户明确授权，`AutoTasks.kt` 改为与 `flutter_app/tool/core-baseline-p13/` 逐字节比较。新文件不属于 legacy 的 34 个 CORE 文件，但属于核心逻辑，登记在本表。
 >
 > **P15（2026-12-06）**：用户明确授权「全部 CORE」，用于修复任务领取 5 分后停止/接近 200 分停止、接水完成通知双币种、以及物理停止后的本机监测清理。`TaskForegroundService.kt`、`TaskMissionPlanner.kt`、`WaterConsumptionParser.kt`、`WaterControlState.kt` 改为与 `tool/core-baseline-p15/` 逐字节比较；`WaterNotificationTextFormatter.kt` 为新通知呈现层，加入 `P15_NEW_FILES` 校验。未改登录、签名、网络域名、存储键名。
+>
+> **P16（2026-12-06）**：动态岛收起/展开数字口径不一致，需要统一为“今日已增”；同时删除通知进度里已废弃的 `earnedPoints` 字段（只影响通知展示，不参与计分）。`TaskNotificationTextFormatter.kt`、`TaskForegroundService.kt` 改为与 `tool/core-baseline-p16/` 逐字节比较。未改任务调度、限流、登录、签名、网络域名与存储键名。
 
 | 文件（相对 `legacy/src/main`） | 行范围 | 原因 | 日期 | 会话 |
 |---|---|---|---|---|
@@ -74,3 +76,5 @@
 | `kotlin/com/water/widget/WaterConsumptionParser.kt` | `WaterConsumption` 的积分/金额拆分与文案；`WaterBillParser.latestSince` | P15：接水完成通知按「积分数量 / 支付宝金额 / 两者」展示，不再把积分折算成 ¥ | 2026-12-06 | P15 |
 | `kotlin/com/water/widget/WaterControlState.kt` | `WaterControlSession.startedAtMillis`、`begin` 重载 | P15：应用回前台只读核对本次会话开始后的完成账单，供 bridge `reconcileWaterSession` 使用 | 2026-12-06 | P15 |
 | `WaterNotificationTextFormatter.kt`（新增，无 legacy 对应文件） | `settled`、`chipText` | P15：结算通知/动态岛使用双币种文案，芯片 ≤6 字符（混合支付显示「已结算」） | 2026-12-06 | P15 |
+| `kotlin/com/water/widget/TaskNotificationTextFormatter.kt` | `TaskNotificationProgress`、`format`、`runningTitle`、`runningChip`、`completed`、`partial` | P16：收起态与展开态统一显示“今日已增 N 分”（含运行前已领取），不再一边显示今日进度、一边显示本次核验；删除已废弃的 `earnedPoints` | 2026-12-06 | P16 |
+| `kotlin/com/water/widget/TaskForegroundService.kt` | `verifyAccountIncrease` 与 `runMissionItems` 的 `runProgress.copy` | P16：只删除不再参与通知展示的 `earnedPoints` 赋值；任务调度、计分、限流不变 | 2026-12-06 | P16 |

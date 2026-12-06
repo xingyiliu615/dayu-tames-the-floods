@@ -222,6 +222,13 @@ class TaskStatusCard extends StatelessWidget {
             backgroundColor: content.withValues(alpha: 0.2),
             semanticsLabel: TasksStrings.dailyPointsSemantics(earned, total),
           ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            TasksStrings.dailyPointsTotalHint,
+            style: text.bodySmall!.copyWith(
+              color: content.withValues(alpha: 0.72),
+            ),
+          ),
           if (state.dailyAccountCount > 1) ...[
             const SizedBox(height: AppSpacing.xxs),
             Text(

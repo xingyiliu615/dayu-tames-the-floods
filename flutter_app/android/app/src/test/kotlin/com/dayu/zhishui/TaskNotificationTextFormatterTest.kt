@@ -39,7 +39,7 @@ class TaskNotificationTextFormatterTest {
 
         assertEquals(
             TaskNotificationText(
-                title = "积分任务 · 已确认 +15 分",
+                title = "积分任务 · 本次 +15 分",
                 text = "[APP] 每日浏览（2/3）",
                 shortCriticalText = "+15分",
                 publicTitle = "积分任务进行中",
@@ -68,7 +68,6 @@ class TaskNotificationTextFormatterTest {
         val progress = TaskNotificationProgress(
             completedItems = 3,
             totalItems = 10,
-            earnedPoints = 5,
             dailyTotalPoints = 25,
             dailyEarnedPoints = 10,
             currentRound = 2,
@@ -76,9 +75,62 @@ class TaskNotificationTextFormatterTest {
         )
 
         val content = TaskNotificationTextFormatter.format(state, progress)
-        assertEquals("积分任务 · 今日 10/25", content.title)
-        assertEquals("看视频 2/3", content.text)
-        assertEquals("10/25", content.shortCriticalText)
+        assertEquals("积分任务 · 今日已增 10 分", content.title)
+        assertEquals("看视频 2/3 · 今日 10/25", content.text)
+        assertEquals("+10分", content.shortCriticalText)
+    }
+
+    @Test
+    fun todayGainIncludesPointsClaimedBeforeThisRun() {
+        // 用户场景：更新前已领 5 分，本次再核验 +5；收起与展开都应显示今日共 10 分。
+        val state = TaskRunState(
+            running = true,
+            totalGained = 5,
+            lanes = listOf(
+                TaskLaneState(
+                    laneId = 1,
+                    laneCount = 1,
+                    accountCount = 1,
+                    accountLabel = "测试账号",
+                    currentTask = "看视频",
+                    phase = TaskLanePhase.RUNNING_MISSION
+                )
+            )
+        )
+        val progress = TaskNotificationProgress(
+            dailyTotalPoints = 205,
+            dailyEarnedPoints = 10
+        )
+
+        val content = TaskNotificationTextFormatter.format(state, progress)
+        assertEquals("积分任务 · 今日已增 10 分", content.title)
+        assertEquals("+10分", content.shortCriticalText)
+        assertEquals("看视频 · 今日 10/205", content.text)
+    }
+
+    @Test
+    fun collapsedChipAndExpandedTitleUseTheSameConfirmedGain() {
+        val state = TaskRunState(
+            running = true,
+            totalGained = 7,
+            lanes = listOf(
+                TaskLaneState(
+                    laneId = 1,
+                    laneCount = 1,
+                    accountCount = 1,
+                    accountLabel = "测试账号",
+                    currentTask = "看视频",
+                    phase = TaskLanePhase.RUNNING_MISSION
+                )
+            )
+        )
+
+        val content = TaskNotificationTextFormatter.format(
+            state,
+            TaskNotificationProgress(totalItems = 10, completedItems = 4)
+        )
+        assertEquals("积分任务 · 本次 +7 分", content.title)
+        assertEquals("+7分", content.shortCriticalText)
     }
 
     @Test
@@ -135,7 +187,6 @@ class TaskNotificationTextFormatterTest {
             TaskRunState(running = true, totalGained = 5)
         )
         val progress = TaskNotificationProgress(
-            earnedPoints = 5,
             dailyTotalPoints = 25,
             dailyEarnedPoints = 25,
             dailyComplete = true
@@ -212,7 +263,7 @@ class TaskNotificationTextFormatterTest {
             TaskNotificationProgress(dailyTotalPoints = 30, dailyEarnedPoints = 12)
         )
         assertTrue(content.shortCriticalText.length <= 6)
-        assertEquals("12/30", content.shortCriticalText)
+        assertEquals("+12分", content.shortCriticalText)
     }
 
     @Test

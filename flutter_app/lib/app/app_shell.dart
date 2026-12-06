@@ -224,7 +224,6 @@ class _AppShellState extends ConsumerState<AppShell>
     final page = switch (_tab) {
       AppTab.home => HomePage(
         onOpenMe: () => _select(AppTab.me),
-        onOpenTasks: () => _select(AppTab.tasks),
       ),
       AppTab.tasks => TasksPage(
         isActive: true,

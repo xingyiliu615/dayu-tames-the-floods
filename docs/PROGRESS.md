@@ -1948,7 +1948,7 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - 任务页只在被创建/激活时订阅事件流；用户停留在首页/我的页时，任务结束不会触发首页额度/统计刷新（只有任务页 `TasksController` 在结束时 bump `accountRevision`）。
 - 本轮修复（不碰 CORE）：
   - 新增 `TaskActivityController`（`lib/features/tasks/task_activity.dart`），由 `AppShell` 启动即订阅原生任务快照；运行中每 5 秒用 `currentTaskRun()` 兜底（仅前台），回前台立即对齐，结束后 bump 数据页刷新。任务页不再独自承担结束刷新。
-  - 首页大顶栏新增 `TaskRunIndicator`（MD3 `IconButton.filledTonal` + `Badge`），运行中显示「任务运行中 / 已确认 +N」，点击进任务页；不在静止页面创建计时器。
+  - 首页大顶栏新增 `TaskRunIndicator`（MD3 `IconButton.filledTonal` + `Badge`），运行中显示「任务运行中 / 已确认 +N」，点击进任务页；不在静止页面创建计时器。（P16 已按用户要求移除）
 - 仍未统一：通知栏的「今日 X/Y」与应用内任务页的「今日 X/Y」分母/已领取口径仍来自两套 native 状态；要彻底一致需在 `TaskRunSnapshot` 暴露 `runProgress`（CORE/DTO 改动，待授权）。
 
 ### 4. 接水消费展示（用户规则：积分→积分数量；支付宝→金额；两者都有→都写）
@@ -2181,5 +2181,113 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - 包名 `com.dayu.zhishui`，versionCode 5，versionName 1.3.0，minSdk 33，targetSdk 35，native-code 仅 `arm64-v8a`。
 - Gitee Release：<https://gitee.com/liu-xingyi-starrr/dayu-tames-the-floods/releases/tag/v1.3.0>（id 1413961），已上传同名 APK 与 `.sha256`，下载后哈希一致。
 - 发布说明：`docs/releases/v1.3.0.md`。
+
+## P16（阶段二）：动态岛数字口径、首页图标移除与积分上限说明
+
+> 日期：2026-12-06。分支 `feature/v2-polish`。用户报告 1.3.0 的三个问题：
+> ① 动态岛收起/展开显示的增加积分数不一样；② 首页右上角任务图标要求去掉；
+> ③ 部分机型动态岛不随任务自动更新，打开 App 后才更新；④ 任务页“积分增加数”和 205 对不上。
+> 本轮修改通知呈现层与两处 CORE 展示字段，**不改任务调度、限流、登录、签名、网络域名与存储键名**。
+
+### 1. 收起/展开数字不一致：根因与修复
+
+1.3.0 的 `TaskNotificationTextFormatter` 有两个不同口径：
+- 展开标题优先显示“今日 X/Y”；芯片在 `X/Y` 超过 6 个字符时退回 `+earnedPoints分`；
+- `earnedPoints` 是单个通道的累计核验值，`state.totalGained` 是所有通道的合计。
+
+因此会出现“芯片 +5 分、展开今日 10/205”或“芯片 +10、展开 +5”这类不一致；多账号时还会把
+单通道与全账号合计混在一起。
+
+修复：
+- `TaskNotificationProgress` 删除 `earnedPoints`（只用于通知，不参与计分）；
+- 新增 `todayGained(progress)`：`dailyTotalPoints > 0` 时取 `dailyEarnedPoints`（含运行前签到/任务），
+  否则返回 null；
+- 运行中标题与芯片使用同一个数：`今日已增 N 分` / `+N分`；没有今日分母时才退回 `本次 +N 分`；
+- 展开正文追加 `今日 X/Y` 作为进度说明，不再承担“增加数”；
+- 部分完成/完成态在有今日分母时同样优先显示“今日已增 N 分”。
+
+### 2. 首页右上角任务图标移除
+
+按用户要求删除 P14 新增的 `TaskRunIndicator`（首页大顶栏 `IconButton` + Badge）：
+`HomePage` 去掉 `onOpenTasks` 参数与 appBar actions，`AppShell` 不再传入，删除
+`lib/features/tasks/widgets/task_run_indicator.dart` 与两条顶栏文案。
+`TaskActivityController` 保留：它仍负责应用级快照同步与任务结束后的数据页刷新，只是不再有首页图标。
+
+### 3. 动态岛不自动更新：两代 Android 16 模型与 OEM 边界
+
+查证 [Android Live Updates 文档](https://developer.android.com/develop/ui/views/notifications/live-update)
+与 AOSP `Notification.hasPromotableCharacteristics()`（android-16.0.0_r1）：
+- **36.0（Android 16 GA，例如 ColorOS 16）旧模型**：`hasPromotableCharacteristics()` 要求
+  `android.colorized=true`；`canPostPromotedNotifications()` 在旧模型上可能恒为 false；
+- **36.1+/17 新模型**：要求 `android.requestPromotedOngoing=true`，且 `colorized` 必须为 false；
+- 官方文档也明确：OEM 可追加自己的实时更新条件。
+
+1.3.0 用 `AppNotifications.canPromote()`（`canPostPromotedNotifications()`）决定是否写提升请求。
+在旧模型/部分 ROM 后台，该查询返回 false，更新后的通知就不再带请求位，可能被系统降级，
+动态岛停在第一次发布的内容；打开 App 后状态刷新，看起来才“更新”。
+
+修复（`LiveUpdateSupport` + `TaskNotifications`）：
+- 用 `Notification.Builder` 是否存在 `setRequestPromotedOngoing` 判断新旧模型，不再用权限查询当模型判据；
+- 每次构建运行中/完成态通知都写入 `setShortCriticalText` 与 extras：
+  `android.requestPromotedOngoing=true`，`android.colorized = !新模型`；
+- 不再用 `canPostPromotedNotifications()` 阻止写请求；用户关闭实时更新时由系统忽略，通知仍是普通通知；
+- 任何增强异常都退回原通知，不影响任务本身。
+
+**仍不能覆盖的边界**：HyperOS 2 / Android 15 及以下没有 AOSP Live Updates；小米超级岛、OPPO 流体云等
+厂商岛若只认 `miui.focus.param` / 厂商白名单，属于 D102 已决定不接入的私有 API。标准 API 只能覆盖
+Android 16/17 上按 AOSP promoted ongoing 渲染的机型（含 HyperOS 3.0.300+/4、ColorOS 16、OriginOS 6/7
+的公开兼容路径）。这部分需真机验证，不能仅凭代码声称“所有机型都自动更新”。
+
+### 4. 205 的算法与“增加数”口径
+
+任务页“今日积分 X/205”的 205 是**今日可领上限**，不是账号累计积分：
+- `TaskMissionPlanner.dailyPoints()`：对任务目录里可执行的任务，累加 `score × limit`
+  （limit 来自服务端每日次数，单项上限 240，排除“免费权益/借贷/贷款”），再加今日签到分
+  （未签到：基础分 + 今日可触发连签奖励；已签到：基础分 + 今日新增连签奖励）；
+- 用户截图场景：任务分合计 200 + 签到 5 = **205**；
+- “已确认增加/本次已核验 +N”是**本次运行期间**服务端 `totalScore` 的增量（只算新到账，含运行期间
+  其他渠道入账，见 `TaskPointsTracker`）；
+- 如果更新前已经领过 5 分：这 5 分已经包含在 205 的上限内，也已经计入运行前的 `5/205`；
+  本次再核验 +5，正确的进度是 **10/205**，而不是 5/205。两个数不是同一个维度，不需要“相等”。
+
+UI 补充：任务状态卡在进度条下新增说明“今日上限 = 任务分值×每日次数 + 今日签到分；含运行前已领取，
+不是账号累计积分”；积分摘要改为“本次已核验 +N 积分”，并说明今日进度另含运行前已领取部分。
+
+### 5. 验证（本机实测，2026-12-06）
+
+| 命令/检查 | 结果 |
+|---|---|
+| `cd flutter_app && flutter analyze` | **No issues found!** |
+| `flutter test` | **356 通过** |
+| `cd flutter_app/android && ./gradlew.bat testDebugUnitTest` | **BUILD SUCCESSFUL** |
+| `flutter build apk --debug --target-platform android-arm64` | **成功**（`build\app\outputs\flutter-apk\app-debug.apk`） |
+| `bash flutter_app/tool/check_core_unchanged.sh` | **OK**（34 个 CORE；P16 基线一致） |
+| `bash flutter_app/tool/check_rename.sh` | **OK**（0 处残留） |
+| `bash flutter_app/tool/check_forbidden_terms.sh` | **OK**（白名单外 0 命中） |
+| `python flutter_app/tool/check_icon_padding.py` | **OK**（前景 34.50×50dp、单色 34.20×50dp、启动页 69.44%） |
+| 密钥检查 | `git check-ignore -v secrets.properties` 有输出；`git log --all -- secrets.properties` 为空 |
+
+### 6. 风险与已知问题
+
+- 本机无 Android 16 真机/模拟器连接，动态岛更新只能做到“标准 API 两代模型都写请求位”，
+  离线无法证明 OEM 一定刷新；ColorOS 16 / HyperOS 3 / OriginOS 6/7 需真机复验。
+- 36.0 旧模型要求 `colorized=true`，任务通知在旧模型上可能以彩色通知样式显示；这是平台准入条件，
+  不是本项目新增的视觉设计。
+- HyperOS 2 / Android 15 及以下、只认厂商私有 extras 的“岛”仍不会自动更新；标准 API 无解，
+  除非将来厂商提供无需白名单的公开接口（D102 仍然有效）。
+- 任务页“今日积分”来自 `TaskOverview`（服务端快照），通知来自 `runProgress`；两者仍可能在
+  结束后的几秒内不同步，本轮只统一了通知内部口径并补充说明。
+- 首页图标移除后，运行中只能从任务页/通知进入；这是用户明确要求的行为。
+
+### 7. 需要在真机验证的清单
+
+1. 运行任务，收起动态岛看芯片、展开看标题：两处都应显示“今日已增 N 分 / +N分”，
+   不应再出现一处 `X/Y`、一处 `+N`。若运行前已领 5 分、本次 +5，两处都应是 10。
+2. 首页大顶栏只有“饮水控制中心”，右上角没有任务图标；任务运行中也不出现。
+3. ColorOS 16 / HyperOS 3 / OriginOS 6/7：退到桌面，任务每完成一项（约 30 秒）后，
+   不打开 App 看芯片/展开内容是否跟进；若仍不动，请记录机型、系统版本、任务是否仍在执行。
+4. HyperOS 2 / Android 15 及以下：应只有普通通知，不出现 AOSP 实时更新芯片；这是系统能力差异。
+5. 任务页“今日积分”进度条下出现上限说明；205 不再被理解为账号累计积分。
+6. 关闭系统“实时活动/动态岛”开关：任务通知仍应作为普通通知更新，不崩溃、不残留旧岛。
 
 

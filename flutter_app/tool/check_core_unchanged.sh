@@ -48,6 +48,10 @@
 # TaskMissionPlanner.kt、WaterConsumptionParser.kt、WaterControlState.kt 改为与
 # tool/core-baseline-p15/ 逐字节比较；WaterNotificationTextFormatter.kt 为通知呈现层
 # 新文件，也加入 P15_NEW_FILES 校验。经用户 2026-12-06 明确授权。
+#
+# P16（动态岛数字口径/更新可靠性）：TaskNotificationTextFormatter.kt 统一收起/展开的
+# “今日已增”口径；TaskForegroundService.kt 只删除已废弃的 earnedPoints 通知字段，
+# 不改任务调度/计分。两文件改为与 tool/core-baseline-p16/ 逐字节比较（2026-12-06）。
 set -euo pipefail
 
 # 仓库根目录（本脚本位于 flutter_app/tool/）
@@ -160,6 +164,13 @@ P15_NEW_FILES=(
   "kotlin/$NEW_PKG/WaterNotificationTextFormatter.kt"
 )
 
+# P16 动态岛数字口径/更新可靠性：与 P16 基线比较（优先于 P15/P12）。
+P16_BASELINE=(
+  "kotlin/$LEGACY_PKG/TaskForegroundService.kt"
+  "kotlin/$LEGACY_PKG/TaskNotificationTextFormatter.kt"
+)
+P16_BASELINE_DIR="$ROOT/flutter_app/tool/core-baseline-p16"
+
 is_allowed() {
   local rel="$1"
   for item in "${ALLOWED[@]}"; do
@@ -216,6 +227,14 @@ is_p15_baseline() {
   return 1
 }
 
+is_p16_baseline() {
+  local rel="$1"
+  for item in "${P16_BASELINE[@]}"; do
+    [ "$item" = "$rel" ] && return 0
+  done
+  return 1
+}
+
 # 把 R1 改名与会话 8 允许的改动归一化掉，再逐字节比较。
 # R1：新包名 → 旧包名；品牌串/占位更新源 → 上游原文。
 # 会话 8：MainActivity 目标、路由 extra、恢复常量归属、通知颜色、对应 import 与空行。
@@ -248,6 +267,18 @@ for rel in "${FILES[@]}"; do
   if [ ! -f "$b" ]; then
     echo "ERROR: Flutter 工程缺少 CORE 文件：$rel_new" >&2
     fail=1
+    continue
+  fi
+  if is_p16_baseline "$rel"; then
+    base="$P16_BASELINE_DIR/$(basename "$rel")"
+    if [ ! -f "$base" ]; then
+      echo "ERROR: 缺少 P16 基线文件：tool/core-baseline-p16/$(basename "$rel")" >&2
+      fail=1
+    elif ! cmp -s "$base" "$b"; then
+      echo "DIFF（P16 动态岛数字口径与更新可靠性与 P16 基线不一致）：$rel_new" >&2
+      diff -u "$base" "$b" >&2 || true
+      fail=1
+    fi
     continue
   fi
   if is_p15_baseline "$rel"; then
@@ -364,4 +395,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；P15 的任务进度/消费双币种/会话时间文件与 P15 基线一致，P13 的 AutoTasks.kt 与 P13 基线一致，P12 的 6 个实时更新/停止同步文件与 P12 基线一致，P11 的 IlifeApi 与 P11 基线一致，F5 剩余通知文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"
+echo "check_core_unchanged: OK（${#FILES[@]} 个 CORE 文件；P16 的动态岛数字口径/更新可靠性文件与 P16 基线一致，P15 的任务进度/消费双币种/会话时间文件与 P15 基线一致，P13 的 AutoTasks.kt 与 P13 基线一致，P12 的 6 个实时更新/停止同步文件与 P12 基线一致，P11 的 IlifeApi 与 P11 基线一致，F5 剩余通知文件与 F5 基线一致，AppUpdates.kt 与 F9 基线一致，其余归一化后与 legacy 一致）"

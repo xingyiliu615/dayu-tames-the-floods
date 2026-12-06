@@ -361,7 +361,6 @@ class TaskForegroundService : Service() {
                 } else {
                     TaskRunRepository.addPoints(laneId, added)
                     runProgress = runProgress.copy(
-                        earnedPoints = points.total,
                         dailyEarnedPoints = runProgress.dailyEarnedPoints + added
                     )
                     updateNotification(TaskRunRepository.state.value)
@@ -541,8 +540,7 @@ class TaskForegroundService : Service() {
                                 (runProgress.completedItems + 1).coerceAtMost(runProgress.totalItems)
                             } else {
                                 runProgress.completedItems
-                            },
-                            earnedPoints = points.total
+                            }
                         )
                         updateNotification(TaskRunRepository.state.value)
                         TaskRunRepository.updateLane(

@@ -21,20 +21,16 @@ import 'package:dayu_zhishui/features/home/widgets/home_skeleton.dart';
 import 'package:dayu_zhishui/features/home/widgets/points_activation_card.dart';
 import 'package:dayu_zhishui/features/login/login_page.dart';
 import 'package:dayu_zhishui/features/points/points_activation_sheet.dart';
-import 'package:dayu_zhishui/features/tasks/widgets/task_run_indicator.dart';
 import 'package:dayu_zhishui/l10n/strings.dart';
 import 'package:dayu_zhishui/theme/app_haptics.dart';
 import 'package:dayu_zhishui/theme/app_tokens.dart';
 import 'package:dayu_zhishui/widgets/widgets.dart';
 
 class HomePage extends ConsumerStatefulWidget {
-  const HomePage({super.key, required this.onOpenMe, this.onOpenTasks});
+  const HomePage({super.key, required this.onOpenMe});
 
   /// 切换到「我的」页（登录失效 / 未登录 / 需完成用水登录时使用）。
   final VoidCallback onOpenMe;
-
-  /// 顶栏任务指示点击后切换到「任务」页。
-  final VoidCallback? onOpenTasks;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -92,12 +88,7 @@ class _HomePageState extends ConsumerState<HomePage>
     final controller = ref.read(homeControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppTopBar.largeFlexible(
-        title: AppStrings.homeTitle,
-        actions: widget.onOpenTasks == null
-            ? null
-            : [TaskRunIndicator(onOpenTasks: widget.onOpenTasks!)],
-      ),
+      appBar: AppTopBar.largeFlexible(title: AppStrings.homeTitle),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
