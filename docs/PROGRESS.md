@@ -2170,3 +2170,16 @@ base64 -w0 ~/dayu-release.jks > ~/dayu-release.jks.base64
 - 推送：`feature/v2-polish` 与 `p15-done` 已同步到 GitHub 和 Gitee。
 - GitHub/Gitee 的社交预览图仍需在网页端手动上传 `docs/logo/social-preview-1280x640.png`，两家都没有公开 API。
 
+### 11. 1.3.0 正式发布（2026-12-06）
+
+- 版本升至 `1.3.0`（versionCode 5），仅 `arm64-v8a`，Android 13+。
+- tag `v1.3.0` 已推送 GitHub/Gitee；GitHub Actions run `47608851328` 成功完成 Flutter/Kotlin/lint 检查、签名构建、签名校验与 GitHub Release 发布。
+- GitHub Release：<https://github.com/xingyiliu615/dayu-tames-the-floods/releases/tag/v1.3.0>
+- APK：`DayuZhishui-1.3.0-arm64-v8a.apk`，30,560,010 bytes。
+- SHA-256：`8aaaadcbd95c6513cd32cdf42e07dd1807578e75dc9fb1059e975decb5c2c8c1`。
+- 签名证书 SHA-256：`4e7a330c37e4149186fd02f2df6b08434b315daadca8d0223700b84a73bf9edd`（CN=DayuZhishui）。
+- 包名 `com.dayu.zhishui`，versionCode 5，versionName 1.3.0，minSdk 33，targetSdk 35，native-code 仅 `arm64-v8a`。
+- Gitee 已同步 `feature/v2-polish` 与 `v1.3.0` tag；Gitee Release 附件需维护者登录后上传（当前无私用 token）。
+- 发布说明：`docs/releases/v1.3.0.md`。
+
+
