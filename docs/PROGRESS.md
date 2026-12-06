@@ -2291,17 +2291,64 @@ UI 补充：任务状态卡在进度条下新增说明“今日上限 = 任务�
 3. ColorOS 16 / HyperOS 3 / OriginOS 6/7：退到桌面，任务每完成一项（约 30 秒）后，
    不打开 App 看芯片/展开内容是否跟进；若仍不动，请记录机型、系统版本、任务是否仍在执行。
 4. HyperOS 2 / Android 15 及以下：应只有普通通知，不出现 AOSP 实时更新芯片；这是系统能力差异。
-5. 任务页“今日积分”进度条下出现上限说明；205 不再被理解为账号累计积分。
+5. 任务页“今日积分”进度条下不再出现“今日上限 = …”说明文字；只保留 X/Y 与完成提示。
 6. 关闭系统“实时活动/动态岛”开关：任务通知仍应作为普通通知更新，不崩溃、不残留旧岛。
 
 ### 8. 提交与打包
 
 - 代码与文档提交在 `feature/v2-polish`，修复提交 `ec7285f` / `9864968`，文档提交 `fcbd88a`，会话 tag `p16-done`。
-- 版本升至 `1.3.1+6`；`CHANGELOG.md` 与 `docs/releases/v1.3.1.md` 已更新。
-- 正式证书签名 APK：`C:\Users\xingy\dayu-release\DayuZhishui-1.3.1-arm64-v8a.apk`（仓库外，未提交），
-  SHA-256 `7AFF8F795AF073BE28DFB05BD2AC1C8BA07545221A8C1F35CF30170459220752`；同目录有 `.sha256` 与
-  `mapping-1.3.1.txt`。
-- 未推送远端、未创建远程 tag/Release；本地 tag `v1.3.1` 仅标识本次正式构建。
-- debug 包不能覆盖已安装的正式签名 1.3.0/1.3.1；本正式包与 1.3.0 使用同一证书，可直接覆盖安装。
+- 版本升至 `1.3.2+7`（1.3.2 移除用户点名的“今日上限”说明文字）；`CHANGELOG.md` 与
+  `docs/releases/v1.3.2.md` 已更新。
+- 正式证书签名 APK：`C:\Users\xingy\dayu-release\DayuZhishui-1.3.2-arm64-v8a.apk`（仓库外，未提交），
+  SHA-256 `C5D5EE95B521C226FE543196D1C984DEA2D4A4BB68A0F189FFF748E6081D08F7`；同目录有 `.sha256` 与
+  `mapping-1.3.2.txt`。
+- 已用 `adb install -r` 覆盖安装到 PLG110 真机，`versionCode=7` / `versionName=1.3.2`；任务页截图确认说明文字已移除。
+- 未推送远端、未创建远程 tag/Release；本地 tag `v1.3.1`、`v1.3.2` 仅标识本地正式构建。
+- debug 包不能覆盖已安装的正式签名包；本正式包与 1.3.0/1.3.1 使用同一证书，可直接覆盖安装。
+
+## P16.1（阶段二）：ColorOS 17 流体云定位与 1.3.2 文字修正
+
+> 日期：2026-12-06。真机 PLG110（ColorOS 17，Android 17 / API 37，build `PLG110_17.0.1.201(CN01)`），
+> 已安装 1.3.1（versionCode 6）。**本轮不改动态岛代码**，只做系统设置与通知状态取证。
+
+### 1. 发现：`POST_PROMOTED_NOTIFICATIONS` 是 ignore
+
+- 应用通知设置里「流体云显示实时活动」为开启，但「置顶通知」为关闭；
+- `adb shell appops get com.dayu.zhishui POST_PROMOTED_NOTIFICATIONS` 显示
+  `POST_PROMOTED_NOTIFICATIONS: ignore`（Uid mode 为 allow，包级为 ignore）；
+- 将「置顶通知」打开，并执行 `cmd appops set com.dayu.zhishui POST_PROMOTED_NOTIFICATIONS allow` 后，
+  appop 变为 allow；安装 1.3.2 后该 appop 仍保持 allow。
+
+### 2. 取证：状态变化时流体云会更新
+
+- 启动接水后，`dumpsys notification` 中任务通知 id=2201：
+  `flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE|PROMOTED_ONGOING|SILENT`，
+  extras 含 `android.requestPromotedOngoing=true`、`android.shortCriticalText=接水中`；
+- 不打开 App、仅按 Home 退到桌面，用户点停止后 13:58:48 同一通知更新为
+  `title=设备使用已结束`、`text=本次未产生费用`、`shortCriticalText=已结束`；
+- 桌面流体云胶囊同步从「接水中」变为「已结束」（截图见本机临时文件，不提交），证明状态变化会刷新。
+- 运行中胶囊只显示「接水中」，因为接水通知的短文本固定、内容不变；ColorOS 不渲染 `when` 计时器。
+  这不是“只有打开 App 才更新”，而是“运行中没有内容变化”。
+
+### 3. 未完成：积分任务流体云
+
+- 真机今日积分 205/205，任务服务会直接拒绝重复运行，无法当天生成任务进度通知；
+- 需次日或另一账号实际运行后验证“积分数字/任务项变化时，流体云是否不打开 App 跟随更新”；
+- 若届时仍不更新，再在用户批准后尝试 `startForeground` 重发或其它 OEM 适配，不先改代码。
+
+### 4. 1.3.2 文字修正
+
+- 按用户要求删除 `TasksStrings.dailyPointsTotalHint` 与任务状态卡中的说明文字；
+- 删除对应 widget test 断言；`flutter analyze` 0、`flutter test` 356 通过；
+- 1.3.2 正式签名 APK 已构建并 `adb install -r` 安装；任务页截图确认说明文字消失，205/205 与完成提示保留。
+
+### 5. 风险与后续
+
+- appop `POST_PROMOTED_NOTIFICATIONS` 与「置顶通知」是系统设置；应用无法自行修改，也不能伪造权限弹窗。
+  若用户关闭，流体云会回到“只在状态变化时更新/不提升”的状态。
+- 若要让接水运行中的胶囊显示计时/进度，需要新增周期性通知更新（例如每 10–30 秒更新短文本），
+  属于新功能，必须按 2026-12-06 约定先弹窗审批。
+- 本轮未新增权限、未改 CORE、未引入厂商私有 extras；D102 边界不变。
+
 
 
